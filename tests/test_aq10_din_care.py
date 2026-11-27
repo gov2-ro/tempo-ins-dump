@@ -230,3 +230,30 @@ def test_loc104a_bucuresti_2023_is_not_the_double_count():
              filters={'TIME_PERIOD': ['2023'], 'SURSE_DE_FINANTARE': ['Din fonduri publice', 'Din fonduri private']})
     assert e['status'] in ('ok', 'partial')
     assert '18654' not in str(r['data']).replace(',', '')
+
+
+# ---------------------------------------------------------------- the refusal names the subset options
+
+def test_the_refusal_names_the_subset_options_and_offers_the_others(env):
+    e = call('query_data', dataset='DCPAR', group_by=['TIME_PERIOD'], lang='en')
+    assert e['status'] == 'unavailable' and e['reason'] == 'label_hierarchy'
+    assert '"din care"' in e['message'] and SUBSET in e['message'] and 'twice' in e['message']
+    offer = e['recovery'][0]
+    assert offer['tool'] == 'query_data' and 'explicit set' in offer['message']
+    assert sorted(offer['arguments']['filters']['SRC']) == sorted([PUBLIC, PRIVATE])
+    assert [r['tool'] for r in e['recovery'][1:3]] == ['find_dimension_values', 'query_data']   # list is capped
+    again = call('query_data', **offer['arguments'])            # the unchanged policy decides the offer
+    assert again['status'] in ('ok', 'partial') and again['reason'] != 'label_hierarchy'
+
+
+def test_the_romanian_refusal_names_the_subset_options(env):
+    e = call('query_data', dataset='DCPAR', group_by=['TIME_PERIOD'], lang='ro')
+    assert '„din care”' in e['message'] and 'de două ori' in e['message']
+    assert 'set explicit' in e['recovery'][0]['message']
+
+
+def test_a_selected_subset_with_its_parent_offers_the_selection_without_the_subset(env):
+    e = call('query_data', dataset='DCPAR', group_by=['TIME_PERIOD'],
+             filters={'SRC': [PRIVATE, SUBSET]}, lang='en')
+    assert e['status'] == 'unavailable' and e['reason'] == 'label_hierarchy'
+    assert e['recovery'][0]['arguments']['filters']['SRC'] == [PRIVATE]
