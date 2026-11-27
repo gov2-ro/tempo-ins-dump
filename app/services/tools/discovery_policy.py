@@ -520,6 +520,14 @@ def _level_default(pol: Policy, query: str, lang: str, by_id: dict, geo: Geograp
         return
 
 
+def _names_other_concept(query: str, lang: str, pol: Policy) -> bool:
+    """The question names another concept by one of its specific aliases ("populatia scolara" is pupils):
+    the generic population default must not be put in front of it. Without this guard the default phrase
+    "populatia rezidenta" tied with that alias on length and won the tie (RO)."""
+    return any(not h["generic"] and h["concept"]["id"] not in pol.term_res
+               for h in cs.match_concepts(cs.fold(query), lang))
+
+
 def _usable(by_id: dict, rule: dict) -> bool:
     """A rule applies only while its concept and phrase exist in the catalogue in use. An
     absent concept is a normal inert rule; a present concept without the phrase is a
@@ -566,7 +574,7 @@ def plan(intent: dict, query: str, by_id: dict, lang: str, policy: Policy | None
         if not _usable(by_id, route):
             _refuse("unavailable", "recipe_unavailable", M.t(lang, "policy.recipe_unavailable"))
         out.query, out.recipe = route["phrase"] + " " + query, route["concept"]
-    elif intent["population"] and not named:
+    elif intent["population"] and not named and (intent["cities"] or not _names_other_concept(query, lang, pol)):
         # the city series is injected whatever the phrase does, so it is a disclosed default either way
         rule = cities if intent["cities"] else pop["default"]
         usable = _usable(by_id, rule)
