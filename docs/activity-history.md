@@ -5,6 +5,19 @@
 
 
 
+## 2026-11-27 — DP-08 and DP-09 (built by the peer sessions ins-local-2711-3 and -2)
+
+- **DP-08 (merge, Sonnet session):** the axis tooltip shows the series-break note on the two periods next to a break
+  (the 1.5 px line itself is not a usable target, mostly on phones); the table filter and sort rules moved to
+  `table-filter-core.js` with Node tests, plus `tests/browser/audit_dp02_table_filters.py`; a map-only page keeps its year
+  in `t[mapId].y`; a width change that alters the layout plan re-renders from the slices on screen (no data request);
+  `audit_pa01_races.py` drives the page year bar.
+- **DP-09 (merge ca84619, Opus session):** after a miss, `/dataset/X_judet` and `/dataset-v2.html?code=X_judet` answer 301
+  to `X_localitate`, else `X` (`pages.judet_successor`, same rule as `API.judetSuccessor`). The static `.htaccess`
+  redirects to a built page with `-f` tests and otherwise serves `dataset-v2.html` so the JS fallback runs; `serve.py`
+  mirrors it. 419 old codes: app 95 → `_localitate`, 324 → parent. Checked on a local Apache 2.4; not uploaded.
+- **Briefs:** written by the Opus peer session (d5de670), reviewed here.
+
 ## 2026-11-27 — DP-07 series breaks; small backlog items
 
 - **DP-07:** insights no longer compute `yoy`, `prev` or `overall` across a recorded `series_break` note

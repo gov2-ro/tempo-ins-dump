@@ -54,10 +54,11 @@ see also [charting-ideas.md](charting-ideas.md)
 - [x] **P2 — Dataset charts across a series break.** *Done 2026-11-27 (DP-07): markers and suppressed changes. Left: the note text as a hover tooltip on the break line (the chart's axis tooltip hides markLine tooltips; needs a shared tooltip formatter); break markers on `time`-type axes, if any.* Line charts and the KPI change cross `series_break` notes
   (leu 2005, census 2021/2022). Mark the break on the time axis (a vertical line with the note as tooltip), and
   do not compute a change across it in insights.
-- [ ] **P3 — DP-05 follow-ups.** `tests/browser/audit_pa01_races.py` still drives the per-tile year slider, which
-  following tiles no longer have: update it. Keep the page year in the URL on a map-only page. Re-plan the layout on
-  window resize (today only on the next refresh). Tune the empty margin inside the map tile; decide whether a lone
-  hero map should be narrower than full width (TAA0111 at 1440 px).
+- [ ] **P3 — DP-05 follow-ups (rest after DP-08).** Done in DP-08: the races script, the map-only page year in the URL,
+  re-plan on a width change. Left: tune the empty margin inside the map tile; decide whether a lone hero map should be
+  narrower than full width (TAA0111 at 1440 px); re-render when the estimated heights change even if the plan does not
+  (TUR105E 1024 → 360 keeps 952 px heights); a map with fewer periods than the page bar shows its latest period on load
+  when the page year is not in its list.
 - [ ] **P3 — Static site: two redirect hops for `/dataset/X`.** On a local Apache 2.4, `mod_dir` DirectorySlash first
   sends `/dataset/X` to `/dataset/X/` before the canonical rewrite, so a DP-09 redirect takes 2 hops. Check DreamHost;
   `DirectorySlash Off` or a slash-less rule order may fix it.
@@ -73,7 +74,7 @@ see also [charting-ideas.md](charting-ideas.md)
   value history that we do not keep. County rank and share of the parent total (card part 3). A share link for a
   summed KPI or a grouped chart point (only where `data_query` allows the sum). Hover values on the card's chart.
   Social preview: decided (PHP on DreamHost writes the tags, the API draws the image), not built.
-- [ ] **P3 — Tests for the table header filters (DP-02).** No regression test covers them: the sort survives a
+- [x] **P3 — Tests for the table header filters (DP-02).** *Done 2026-11-27 (DP-08): `table-filter-core.js` + Node tests, browser audit script.* No regression test covers them: the sort survives a
   filter change, Escape closes the popover, a null value fails a min or max bound, the Excel model of the
   checkboxes. A Playwright test, or move the filter rules into a module that Node can load (like `number-core.js`).
 - [x] **P2 — The full pytest suite is too slow for agent work.** *Measured 2026-11-27 with the corpus: 2692 passed in 17.9 min. One test takes 236 s (`test_static_parity::test_static_api_matches_server_on_real_sample`, now marked `slow`); no other test takes more than 13 s. The 25+ min runs came from two suites overlapping. Agents: `-m "not slow"`, and never two suites at once.* About 2755 tests; one run took more than 25
