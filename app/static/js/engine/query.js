@@ -87,7 +87,9 @@ function cmpDesc(a, b) {
     return a < b ? 1 : -1;
 }
 
-function rowsPerPeriod(dimensions, groupBy, filters, timeDim, rowCount, nPeriods) {
+/** data_query._rows_per_period. A grouped column with no recorded option_count (0 or 1:
+ *  split children's REF_AREA_2) takes its distinct count in the file (`distinct`). */
+export function rowsPerPeriod(dimensions, groupBy, filters, timeDim, rowCount, nPeriods, distinct) {
     if (!groupBy || !groupBy.length) return rowCount / Math.max(nPeriods, 1);
     const declared = {};
     for (const d of dimensions) declared[d.dim_column_name] = Math.max(declared[d.dim_column_name] || 1, d.option_count || 1);
@@ -95,7 +97,8 @@ function rowsPerPeriod(dimensions, groupBy, filters, timeDim, rowCount, nPeriods
     for (const col of groupBy) {
         if (col === timeDim) continue;
         const picked = filters[col];
-        const n = (picked && picked.length) ? picked.length : (declared[col] || 1);
+        let n = (picked && picked.length) ? picked.length : (declared[col] || 1);
+        if (!(picked && picked.length) && n <= 1 && distinct && distinct[col]) n = distinct[col].length;
         cells *= Math.max(n, 1);
     }
     return cells;
@@ -269,7 +272,7 @@ export async function runQuery(loader, code, filters = MISSING, groupBy = MISSIN
         if (meta.hasNullTime) timeVals.push(null);
         if (timeVals.length) {
             const n = timeVals.length;
-            const rpp = rowsPerPeriod(dimensions, groupCols, filterDict, timeCol, rowCount, n);
+            const rpp = rowsPerPeriod(dimensions, groupCols, filterDict, timeCol, rowCount, n, meta.distinct);
             const minPeriods = rowCount > 5_000_000 ? 2 : 5;
             let safe = Math.max(minPeriods, Math.trunc(MAX / Math.max(rpp, 1)));
             safe = Math.min(safe, n);
