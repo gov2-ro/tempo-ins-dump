@@ -849,3 +849,22 @@ body.sidebar-open .dbv2-main {
 .dbv2-table-hint { color: var(--text-2); }
 .dbv2-td-val a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
 .dbv2-td-val a:hover, .dbv2-td-val a:focus-visible { border-bottom-style: solid; }
+
+/* ===== DP-06: KPI per option (dimension without a total) ===== */
+.dbv2-kpi-byopt { flex: 1 1 100%; max-width: 560px; }
+.dbv2-byopt-list { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+.dbv2-byopt-item {
+    position: relative; display: flex; justify-content: space-between; gap: 12px;
+    align-items: baseline; padding: 2px 6px 5px; font: inherit; font-size: 0.8rem;
+    color: var(--text-0); background: none; border: 0; text-align: left; width: 100%;
+}
+button.dbv2-byopt-item { cursor: pointer; border-radius: 4px; }
+button.dbv2-byopt-item:hover, button.dbv2-byopt-item:focus-visible { background: var(--bg-2, rgba(128,128,128,.12)); }
+.dbv2-byopt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dbv2-byopt-val { font-variant-numeric: tabular-nums; font-weight: 600; flex-shrink: 0; }
+.dbv2-byopt-bar {
+    position: absolute; left: 6px; bottom: 1px; height: 2px; max-width: calc(100% - 12px);
+    background: var(--accent); opacity: .55; border-radius: 1px;
+}
+.dbv2-byopt-more { font-size: 0.72rem; color: var(--text-2); padding: 2px 6px; }
+.dbv2-byopt-note { color: var(--text-2); margin-top: 6px; }

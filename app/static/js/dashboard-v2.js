@@ -19,6 +19,7 @@ const UI_STRINGS = {
         brief: 'Pe scurt:',
         noDataTile: 'Fără date pentru această selecție',
         latest: 'Ultima valoare', yoy: 'Față de perioada anterioară', overall: 'Schimbare totală',
+        byOptionMore: n => `+${n} altele`, byOptionNote: 'INS nu publică un total pentru această dimensiune.',
         selection: 'Selecția ta', wholeDataset: 'întregul set (fără selecție)',
         vsPrev: p => `față de ${p}`, selUnavailable: 'Valoare indisponibilă pentru selecție',
         noSelData: 'Fără date pentru selecție', commonPeriod: 'ultima perioadă comună',
@@ -109,6 +110,7 @@ const UI_STRINGS = {
         brief: 'In brief:',
         noDataTile: 'No data for this selection',
         latest: 'Latest value', yoy: 'vs. previous period', overall: 'Overall change',
+        byOptionMore: n => `+${n} more`, byOptionNote: 'INS publishes no total for this dimension.',
         selection: 'Your selection', wholeDataset: 'whole dataset (no selection)',
         vsPrev: p => `vs ${p}`, selUnavailable: 'Value unavailable for the selection',
         noSelData: 'No data for the selection', commonPeriod: 'latest common period',
@@ -745,6 +747,7 @@ class DashboardV2 {
         const kpiEl = document.getElementById('dbv2-kpis');
         const cards = (ins.kpis || []).map(k => {
             let value = '', sub = '';
+            if (k.key === 'latest_by_option') return this.byOptionCardHTML(k);
             if (k.key === 'latest') {
                 value = `${formatNumber(k.value)}${this.sparklineSVG(k.sparkline, k.sparkline_periods)}`;
                 // context = non-total pins ("Masculin") — without them the
@@ -777,6 +780,8 @@ class DashboardV2 {
         // change cards is routine (single period) and stays quiet.
         const keyLabel = { latest: this.ui.latest, yoy: this.ui.yoy, prev: this.ui.yoy, overall: this.ui.overall };
         const have = new Set((ins.kpis || []).map(k => k.key));
+        // DP-06: the per-option card stands in for the withheld headline total
+        if (have.has('latest_by_option')) have.add('latest');
         // With a selection the cards describe the whole dataset (PA-02b), so a
         // whole-dataset refusal of the headline total would sit beside the
         // "Selecția ta" card and contradict it: hide it. Without a selection
@@ -794,6 +799,9 @@ class DashboardV2 {
         if (cards.length || unavailCards.length) {
             kpiEl.innerHTML = [...lead, ...cards, ...rest].join('');
             kpiEl.classList.remove('hidden');
+            kpiEl.querySelectorAll('.dbv2-byopt-item[data-value]').forEach(btn =>
+                btn.addEventListener('click', () =>
+                    this.setCrossFilter(btn.dataset.column, btn.dataset.value)));
         }
         const ranking = (ins.suppressed || []).find(x => x.key === 'ranking');
         if (ranking && !ins.sentences?.length) {
@@ -809,6 +817,34 @@ class DashboardV2 {
             sEl.classList.remove('hidden');
             this.renderNotables(ins.notables || [], sEl);
         }
+    }
+
+    /** DP-06: latest value per option for a dimension INS gives no total for.
+     *  Items are clickable only when the page has a filter control for it. */
+    byOptionCardHTML(k) {
+        const items = k.items || [];
+        const max = Math.max(...items.map(i => Math.abs(i.value) || 0), 0) || 1;
+        const col = k.dimension;
+        const clickable = (this.composition?.filter_dims || []).some(f => f.column === col)
+            || (this.composition?.charts || []).some(ch => !ch.data.group_by.includes(col)
+                && (ch.controls || []).some(c => c.column === col));
+        const rows = items.map(i => {
+            const w = Math.max(2, Math.round(Math.abs(i.value) / max * 100));
+            const inner = `<span class="dbv2-byopt-label">${_escHtml(i.label)}</span>`
+                + `<span class="dbv2-byopt-val">${formatNumber(i.value)}</span>`
+                + `<span class="dbv2-byopt-bar" style="width:${w}%"></span>`;
+            return clickable
+                ? `<button type="button" class="dbv2-byopt-item" data-column="${_escHtml(col)}" data-value="${_escHtml(i.value_code)}">${inner}</button>`
+                : `<div class="dbv2-byopt-item">${inner}</div>`;
+        }).join('');
+        const more = k.more > 0 ? `<div class="dbv2-byopt-more">${this.ui.byOptionMore(k.more)}</div>` : '';
+        const sub = [k.unit, k.period].filter(Boolean).map(_escHtml).join(' · ');
+        return `<div class="dbv2-kpi dbv2-kpi-byopt" ${k.provenance ? `title="${_escHtml(aggMethodTitle(k.provenance, this.lang))}"` : ''}>
+            <div class="dbv2-kpi-label">${_escHtml(k.label)}</div>
+            ${sub ? `<div class="dbv2-kpi-sub">${sub}</div>` : ''}
+            <div class="dbv2-byopt-list">${rows}</div>${more}
+            <div class="dbv2-kpi-sub dbv2-byopt-note">${this.ui.byOptionNote}</div>
+        </div>`;
     }
 
     /** Actionable notable-slice chips (top/bottom entity) appended to the
