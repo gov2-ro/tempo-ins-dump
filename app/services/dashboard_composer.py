@@ -1046,10 +1046,15 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
 
 
 def _tile_controls(spec: dict, dimensions: list, actual_values: dict | None,
-                   struct: dict | None = None) -> list:
+                   struct: dict | None = None,
+                   probe: '_SliceProbe | None' = None) -> list:
     """One control per constrained dim of a tile — the constraint is a default
     the user can change, not a verdict. Options are data-grounded; values
     match the slice filter values exactly.
+
+    With a `probe`, a period control also lists `empty_periods`: those with no
+    rows under the tile's composed (default) filters. They stay in `options`,
+    because another choice of another control may hold them.
 
     Two kinds of constraint, and they must not be rendered the same way:
       mode 'pin'   — the dim is held at one option; the control picks another.
@@ -1085,6 +1090,14 @@ def _tile_controls(spec: dict, dimensions: list, actual_values: dict | None,
             'default': applied[0],
             'mode': 'pin',
         })
+        if probe is not None and dim.get('dim_type') == 'time':
+            others = {k: v for k, v in spec['filters'].items() if k != c}
+            present = probe.values_with(c, others)
+            # No answer from the probe: mark nothing.
+            empty = [o['value'] for o in options if str(o['value']) not in present] \
+                if present else []
+            if empty:
+                controls[-1]['empty_periods'] = empty
     return controls
 
 
@@ -1280,7 +1293,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             'score': entry.get('score'),
             'roles': roles,
             'data': spec,
-            'controls': _tile_controls(spec, dimensions, actual_values, struct),
+            'controls': _tile_controls(spec, dimensions, actual_values, struct, probe),
             'annotations': _annotations_for(axis, spec['group_by'], time_col, trend),
         })
         if band_set:
@@ -1328,7 +1341,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
                 'synthesized': True,
                 'roles': roles,
                 'data': spec,
-                'controls': _tile_controls(spec, dimensions, actual_values, struct),
+                'controls': _tile_controls(spec, dimensions, actual_values, struct, probe),
                 'annotations': _annotations_for('temporal', spec['group_by'],
                                                 time_col, trend),
             })
@@ -1372,7 +1385,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
                 'synthesized': True,
                 'roles': roles,
                 'data': spec,
-                'controls': _tile_controls(spec, dimensions, actual_values, struct),
+                'controls': _tile_controls(spec, dimensions, actual_values, struct, probe),
                 'annotations': [],
                 **({'band_set': band_set} if band_set else {}),
             })

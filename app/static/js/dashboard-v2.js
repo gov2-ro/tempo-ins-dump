@@ -78,6 +78,9 @@ const UI_STRINGS = {
         sortTooltip: 'Bare ordonate după valoare în fiecare grupă; apasă pentru ordinea INS',
         play: 'Redă anii', pause: 'Pauză',
         yearBarLabel: 'Perioada afișată', ownPeriod: 'perioadă proprie',
+        noPeriodData: 'fără date',
+        noPeriodDataTip: 'Graficul nu are date pentru această perioadă cu selecția implicită. Alt filtru poate avea date.',
+        noPeriodDataSome: n => `fără date în ${n} ${n === 1 ? 'grafic' : 'grafice'}`,
         ownPeriodTip: 'Alte perioade decât controlul paginii: acest grafic are propriul control.',
         yearDrives: n => `${n} ${n === 1 ? 'grafic urmează' : 'grafice urmează'} perioada`,
         notableTop: 'cea mai mare valoare',
@@ -176,6 +179,9 @@ const UI_STRINGS = {
         sortTooltip: 'Bars sorted by value within each group; click for INS order',
         play: 'Play the years', pause: 'Pause',
         yearBarLabel: 'Period shown', ownPeriod: 'own period',
+        noPeriodData: 'no data',
+        noPeriodDataTip: 'The chart has no data for this period under its default selection. Another filter may have data.',
+        noPeriodDataSome: n => `no data in ${n} ${n === 1 ? 'chart' : 'charts'}`,
         ownPeriodTip: 'Other periods than the page control: this chart has its own control.',
         yearDrives: n => `${n} ${n === 1 ? 'chart follows' : 'charts follow'} this period`,
         notableTop: 'highest value',
@@ -993,6 +999,7 @@ class DashboardV2 {
                 b.className = 'dbv2-chip-btn dbv2-opt-pill' + (on ? ' active' : '');
                 b.setAttribute('aria-pressed', on ? 'true' : 'false');
                 b.textContent = String(opt.label).trim();
+                if (opt.empty) this._markEmpty(b, true);
                 b.addEventListener('click', () => {
                     btns.forEach(x => {
                         const a = x === b;
@@ -1014,11 +1021,31 @@ class DashboardV2 {
             const o = document.createElement('option');
             o.value = opt.value;
             o.textContent = String(opt.label).trim();
+            if (opt.empty) this._markEmpty(o, true);
             sel.appendChild(o);
         }
         sel.value = current;
         sel.addEventListener('change', () => onPick(sel.value));
         return sel;
+    }
+
+    /** Periods of a period control that hold no data for this tile (composer
+     *  `empty_periods`). They are true only under the tile's default selection:
+     *  once the reader changes another control or filter, none is marked. */
+    emptyPeriods(chart, ctrl) {
+        // A global value arrives as a list of label variants; a tile value as one.
+        const changed = ([col, v]) => col !== ctrl.column && [].concat(v).some(
+            x => String(x).trim() !== String(chart.data.filters[col]?.[0]).trim());
+        if ([this.tileFilters[chart.id], this.expandedUserFilters()]
+            .some(f => Object.entries(f || {}).some(changed))) return new Set();
+        return new Set((ctrl.empty_periods || []).map(String));
+    }
+
+    /** Grey a period that has no data. It stays selectable. */
+    _markEmpty(el, empty) {
+        el.classList.toggle('dbv2-empty-period', !!empty);
+        if (empty) el.title = this.ui.noPeriodDataTip;
+        else if (el.title === this.ui.noPeriodDataTip) el.removeAttribute('title');
     }
 
     /** Inline pickers for the tile's pinned dims (composer `controls`) —
@@ -1039,7 +1066,10 @@ class DashboardV2 {
                 continue;
             }
             const current = () => String(this.tileFilters[chart.id]?.[ctrl.column] ?? ctrl.default);
-            frag.appendChild(this._optionPicker(ctrl.options, current(), ctrl.label || ctrl.column, v => {
+            const empty = ctrl.dim_type === 'time' ? this.emptyPeriods(chart, ctrl) : null;
+            const options = !empty?.size ? ctrl.options : ctrl.options.map(o => empty.has(String(o.value))
+                ? { ...o, empty: true, label: `${String(o.label).trim()} · ${this.ui.noPeriodData}` } : o);
+            frag.appendChild(this._optionPicker(options, current(), ctrl.label || ctrl.column, v => {
                 const tf = this.tileFilters[chart.id] ||= {};
                 if (v === String(ctrl.default)) delete tf[ctrl.column];
                 else tf[ctrl.column] = v;
@@ -1071,7 +1101,12 @@ class DashboardV2 {
         range.value = Math.max(0, values.indexOf(current()));
         range.setAttribute('aria-label', ctrl.label || ctrl.column);
         const out = document.createElement('output');
-        const show = i => { out.textContent = opts[i].label.replace(/^Anul\s+/i, ''); };
+        const show = i => {
+            const empty = this.emptyPeriods(chart, ctrl).has(values[i]);
+            out.textContent = opts[i].label.replace(/^Anul\s+/i, '')
+                + (empty ? ` · ${this.ui.noPeriodData}` : '');
+            this._markEmpty(out, empty);
+        };
         show(+range.value);
         const syncBtn = () => {
             const on = !!this._players[chart.id];
@@ -1669,11 +1704,27 @@ class DashboardV2 {
         range.step = 1;
         range.value = Math.max(0, labels.indexOf(yf.current));
         range.setAttribute('aria-label', this.ui.yearBarLabel);
-        out.textContent = shownOf(+range.value);
+        const gap = document.createElement('span');
+        gap.className = 'dbv2-yearbar-gap';
+        // Mark a year the followed tiles cannot show under their default selection.
+        const show = i => {
+            out.textContent = shownOf(i);
+            let n = 0;
+            for (const [id, ctrl] of yf.ctrls) {
+                const chart = this.composition.charts.find(c => c.id === id);
+                if (chart && this.emptyPeriods(chart, ctrl).has(labels[i])) n++;
+            }
+            const all = n > 0 && n === yf.ctrls.size + yf.maps.size;
+            this._markEmpty(out, all);
+            gap.textContent = !n ? '' : all ? this.ui.noPeriodData : this.ui.noPeriodDataSome(n);
+            if (n) gap.title = this.ui.noPeriodDataTip;
+            else gap.removeAttribute('title');
+        };
+        show(+range.value);
         const note = document.createElement('span');
         note.className = 'dbv2-yearbar-note';
         note.textContent = this.ui.yearDrives(yf.ctrls.size + yf.maps.size);
-        bar.append(btn, out, range, note);
+        bar.append(btn, out, gap, range, note);
         const syncBtn = () => {
             const on = !!this._players.page;
             btn.textContent = on ? '❚❚' : '▶';
@@ -1684,7 +1735,7 @@ class DashboardV2 {
         const setYear = async i => {
             yf.current = labels[i];
             range.value = i;
-            out.textContent = shownOf(i);
+            show(i);
             const jobs = [];
             for (const [id, ctrl] of yf.ctrls) {
                 const chart = this.composition.charts.find(c => c.id === id);
@@ -1705,7 +1756,7 @@ class DashboardV2 {
             this.applyYearMarkers();
             await Promise.all(jobs);
         };
-        range.addEventListener('input', () => { out.textContent = shownOf(+range.value); });
+        range.addEventListener('input', () => show(+range.value));
         range.addEventListener('change', () => { this.stopPlayer('page'); syncBtn(); setYear(+range.value); });
         btn.addEventListener('click', async () => {
             if (this._players.page) { this.stopPlayer('page'); syncBtn(); return; }
