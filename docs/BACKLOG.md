@@ -30,6 +30,9 @@ see also [charting-ideas.md](charting-ideas.md)
   DreamHost has no server, so counts need a cookieless third-party counter with a public API (for example
   GoatCounter or Plausible) or a Cloudflare Worker; disclose it on the privacy page; low counts on most cards
   may look bad, so show them only above a threshold.
+- [ ] **P4 — Dev notes: pick an element (2026-11-27).** After DP-04: mark a page element, not only the URL.
+  The note keeps a CSS selector and the element's text; the list page reopens the URL and highlights it.
+  See "Later" in `docs/plans/dataset-page-v2-fixes/brief-dp04-dev-notes.md`.
 - [ ] **P4 — Choose the index base year.** DP-01 keeps the index base at the first period in the data
   (owner decision 2026-11-26, option A). If users ask: click a year to make it 100, kept in the URL.
 - [ ] **P1 — DP-01: total inside a label, index notes, option pills, table filters.** Brief:

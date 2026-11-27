@@ -25,7 +25,7 @@ Work in a worktree. Commit only your own files. Do not deploy, and do not change
      If the user has selected text on the page, prefill a quote of it (at most 300 characters).
    - Each note stores: `id`, `created` (ISO time), `url` (full, with the query string), `title`
      (`document.title`), `comment`, `selection` (or empty), `viewport` (`innerWidth×innerHeight`),
-     `status` (`open` by default).
+     `status` (`open` by default), `selector` (empty now; see "Later").
    - Store: one `localStorage` key, `tempo.devnotes.v1`, a JSON array. Wrap every read and write in
      try/catch. If storage fails, say so in the panel and keep the text in the textarea.
    - A short confirmation after save ("Salvat · 12 note"), with a link to the list page.
@@ -59,3 +59,10 @@ Work in a worktree. Commit only your own files. Do not deploy, and do not change
   - 360 px width.
 - Report what you measured and what you assumed. Stop and ask if a step would change a spec, an ADR, an
   invariant, or a file outside `app/static/`, `scripts/build-static.py`, `scripts/deploy-static.sh` and tests.
+
+## Later (not in this brief)
+
+Element picking (owner, 2026-11-27): the user clicks "Marchează o zonă", hovers to highlight an element, and
+clicks it. The note stores a short CSS selector (`selector`) and the element's text (truncated). On the list
+page, "Arată" opens the URL and highlights the element. Keep the `selector` field in the CSV now, so the
+later version needs no migration.
