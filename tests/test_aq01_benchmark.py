@@ -11,6 +11,8 @@ import threading
 import time
 from pathlib import Path
 
+from ports import free_port
+
 import duckdb
 import pytest
 
@@ -507,7 +509,7 @@ def local_child(tmp_path, code, port, **kw):
 
 
 def test_a_child_that_never_starts_listening_is_killed_and_unregistered(tmp_path):
-    child = local_child(tmp_path, "import time; print('up but deaf', flush=True); time.sleep(120)", 8111)
+    child = local_child(tmp_path, "import time; print('up but deaf', flush=True); time.sleep(120)", free_port())
     with pytest.raises(B.HarnessError, match="did not listen"):
         child.start()
     assert child.pid and not alive(child.pid) and child not in B.CHILDREN.children
@@ -515,7 +517,7 @@ def test_a_child_that_never_starts_listening_is_killed_and_unregistered(tmp_path
 
 
 def test_a_child_that_dies_during_startup_reports_its_log_tail(tmp_path):
-    child = local_child(tmp_path, "import sys; print('port already in use', flush=True); sys.exit(3)", 8112,
+    child = local_child(tmp_path, "import sys; print('port already in use', flush=True); sys.exit(3)", free_port(),
                         startup_timeout=5.0)
     with pytest.raises(B.HarnessError, match="exited before.*port already in use"):
         child.start()
@@ -527,8 +529,9 @@ LISTEN = ("import socket, signal, time; s = socket.socket(); s.setsockopt(socket
 
 
 def test_the_registry_kills_a_running_child_even_when_it_ignores_sigterm(tmp_path):
-    code = LISTEN.format(port=8113, ignore="signal.signal(signal.SIGTERM, signal.SIG_IGN);")
-    child = local_child(tmp_path, code, 8113, startup_timeout=10.0)
+    port = free_port()
+    code = LISTEN.format(port=port, ignore="signal.signal(signal.SIGTERM, signal.SIG_IGN);")
+    child = local_child(tmp_path, code, port, startup_timeout=10.0)
     child.start()
     assert child.alive() and child in B.CHILDREN.children and child.startup_s is not None
     assert child.sample()["rss_tree_bytes"] > 1_000_000 and child.cpu_seconds() is not None
@@ -540,7 +543,8 @@ def test_the_registry_kills_a_running_child_even_when_it_ignores_sigterm(tmp_pat
 
 
 def test_an_unrequested_sigkill_is_reported_as_a_suspected_oom_kill(tmp_path):
-    child = local_child(tmp_path, LISTEN.format(port=8114, ignore=""), 8114, startup_timeout=10.0)
+    port = free_port()
+    child = local_child(tmp_path, LISTEN.format(port=port, ignore=""), port, startup_timeout=10.0)
     child.start()
     os.kill(child.pid, 9)
     deadline = time.monotonic() + 5

@@ -1,7 +1,7 @@
 """Tiny ASGI app for the FIX-08 browser test: the real Ask router + real static files,
 with the provider mocked (no network, no keys, no corpus needed).
 
-Run: uvicorn fix08_browser_app:app --app-dir tests --port 8098
+Run: uvicorn fix08_browser_app:app --app-dir tests --port <free port>
 """
 from pathlib import Path
 
