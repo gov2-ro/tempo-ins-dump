@@ -1,4 +1,4 @@
-"""PKG-TOOLS probes on the served corpus (read-only), pinned to generation 062bd2b0.
+"""PKG-TOOLS probes on the served corpus (read-only), pinned to generation 24871b06 (re-pinned from 062bd2b0).
 
 Golden discovery phrases for the births and consumer-price concepts (F2, F5), the national
 registered-unemployment route (F3) and the index unit type (F5).
@@ -7,7 +7,7 @@ import pytest
 
 from at01_fixtures import call
 
-PINNED = "062bd2b0"
+PINNED = "24871b06"
 
 
 @pytest.fixture

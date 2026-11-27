@@ -1,4 +1,4 @@
-"""PKG-TOOLS F8-F13 on the served corpus (read-only), pinned to generation 062bd2b0."""
+"""PKG-TOOLS F8-F13 on the served corpus (read-only), pinned to generation 24871b06 (re-pinned from 062bd2b0)."""
 import pytest
 
 from at01_fixtures import call
@@ -51,12 +51,16 @@ def test_rate_refusals_route_to_the_published_recipe(real, code, recipe):
 
 @pytest.mark.corpus
 def test_missing_weights_routes_to_the_recipe_and_compare_too(real):
+    # Until 062bd2b0 query_data refused this (missing_weights). Since AQ-13 it serves INS's own published
+    # cell (app/data/published_totals.json, FOM106E-total), which needs no weights.
     q = call("query_data", dataset="FOM106E_judete", filters={"REF_AREA": ["Cluj"], "TIME_PERIOD": ["2024"]},
              group_by=["REF_AREA"], lang="en")
-    assert q["reason"] == "missing_weights" and q["recovery"][0]["arguments"]["recipe"] == "net_earnings_county"
+    assert q["status"] == "ok" and q["provenance"]["selection"]["value_source"] == "ins_published"
+    assert "published_total" in [w["code"] for w in q["warnings"]] and len(q["data"]["rows"]) == 1
     c = call("compare_periods", dataset="FOM106E_judete", entity_columns=["REF_AREA"],
              intervals=[{"from": "2020", "to": "2024"}], lang="en")
-    assert c["recovery"][0]["tool"] == "run_recipe"
+    assert c["reason"] == "missing_weights" and c["recovery"][0]["tool"] == "run_recipe"
+    assert c["recovery"][0]["arguments"]["recipe"] == "net_earnings_county"
 
 
 @pytest.mark.corpus

@@ -1064,14 +1064,14 @@ def test_a_restricted_source_scope_makes_the_result_partial(env, monkeypatch):
 
 # ------------------------------------------------------------ real corpus (read-only, generation-pinned)
 
-PINNED = "9b3e065d"
+PINNED = "24871b06"
 
 
 @pytest.fixture
 def real():
     from app.services import generation
     if not (generation.current().get("id") or "").startswith(PINNED):
-        pytest.skip("probe numbers are for corpus generation 9b3e065d")
+        pytest.skip(f"probe numbers are for corpus generation {PINNED}")
 
 
 @pytest.mark.corpus
@@ -1108,10 +1108,17 @@ def test_real_refusals(real):
         kw.setdefault("entity_columns", ["REF_AREA"])
         kw.setdefault("intervals", [iv("2015", "2020")])
         return call("compare_periods", dataset=code, lang="en", **kw)
-    e = run("POP107A")                                            # AGE spans singles and bands
-    assert (e["reason"], e["provenance"]["aggregation"]["blocking_dimension"]) == (
-        "overlapping_levels", "AGE")
-    assert run("SOM103A")["reason"] == "unsupported_measure"      # unemployment rate
+    # POP107A's AGE spans singles and bands. Until 9b3e065d it was refused (overlapping_levels); since the
+    # 2026-11-22 structure profile both levels are verified (age_w1, age_w5), so the policy keeps one level
+    # and the result is partial. No geo dataset in 24871b06 is still refused for overlapping levels: the
+    # refusal itself is covered by the synthetic tests above.
+    e = run("POP107A")
+    agg = e["provenance"]["aggregation"]
+    assert e["reason"] != "overlapping_levels" and agg["blocking_dimension"] is None
+    assert any(a["column"] == "AGE" and a["treatment"] == "level" for a in agg["dimensions"])
+    # unemployment rate: unsupported_measure until 9b3e065d, missing_weights since AQ-09 A (as in
+    # test_audit_tools_recovery.test_rate_refusals_route_to_the_published_recipe)
+    assert run("SOM103A")["reason"] in ("unsupported_measure", "missing_weights")
     assert run("SOM101E_lunar_localitate", entity_columns=["REF_AREA", "REF_AREA_2"])["reason"] == \
         "unsupported_frequency"
     e = run("POP105A", intervals=[iv("1990", "2020")])

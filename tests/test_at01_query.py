@@ -1008,24 +1008,30 @@ def test_the_selection_it_reports_is_accepted_by_the_evidence_tool(env):
 
 # ================================================================== real corpus (read-only)
 
-PINNED = "9b3e065d"
+PINNED = "24871b06"
 
 
 def _pinned():
     from app.services import generation
     if not (generation.summary()["id"] or "").startswith(PINNED):
-        pytest.skip(f"pinned to generation {PINNED} (copied 2026-10-12 corpus)")
+        pytest.skip(f"pinned to generation {PINNED} (served 2026-11-25)")
 
 
 @pytest.mark.corpus
-def test_real_pop107a_overlap_is_refused_with_a_compatible_complete_child():
+def test_real_overlap_is_refused_and_pop107a_keeps_one_verified_level():
     _pinned()
-    e = call("query_data", dataset="POP107A", group_by=["TIME_PERIOD"])
+    # Until 9b3e065d POP107A was the real overlap example (refused, with its _grupe children as recovery).
+    # Since the 2026-11-22 structure profile its AGE levels are verified, so the policy keeps one level
+    # (a verified level is not a pin) and the total stays partial: SEX and RESIDENCE rest on metadata.
+    e = call("query_data", dataset="POP107A", group_by=["TIME_PERIOD"], filters={"TIME_PERIOD": ["2025"]})
+    assert (e["status"], e["reason"]) == ("partial", "unverified_total")
+    assert {a["column"]: a["treatment"] for a in e["provenance"]["aggregation"]["dimensions"]}["AGE"] == "level"
+    assert len(e["data"]["rows"]) == 1
+    # SCL102A (school enrolment rate; AGE has overlapping bands such as 3-5 and 3-6 ani) is still refused
+    e = call("query_data", dataset="SCL102A", group_by=["TIME_PERIOD"])
     assert e["status"] == "unavailable" and e["reason"] == "overlapping_levels"
     assert e["provenance"]["aggregation"]["blocking_dimension"] == "AGE" and e["data"]["rows"] == []
-    targets = [r["arguments"]["dataset"] for r in recs(e, "query_data")]
-    assert targets and all(t.startswith("POP107A_") and t.endswith("_grupe") for t in targets)
-    assert all(r["arguments"]["group_by"] == ["TIME_PERIOD"] for r in recs(e, "query_data"))
+    assert recs(e) and all(r["arguments"]["dataset"] == "SCL102A" for r in recs(e))
 
 
 @pytest.mark.corpus

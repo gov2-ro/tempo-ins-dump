@@ -1026,8 +1026,8 @@ def test_the_other_links_open_and_agree_with_the_tool_selection(links_env):
 def _pinned_generation():
     from app.services import generation
     g = generation.current()
-    if g["status"] != "present" or not str(g["id"]).startswith("9b3e065d"):
-        pytest.skip("pinned to generation 9b3e065d (the PA-00 refresh)")
+    if g["status"] != "present" or not str(g["id"]).startswith("24871b06"):
+        pytest.skip("pinned to generation 24871b06 (served 2026-11-25)")
     return g["id"]
 
 
