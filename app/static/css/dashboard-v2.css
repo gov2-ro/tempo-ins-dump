@@ -194,6 +194,8 @@ div.dbv2-grid.layout-dyn {
 }
 .dbv2-yearbar input[type=range] { flex: 1 1 160px; min-width: 120px; max-width: 520px; accent-color: var(--accent); }
 .dbv2-yearbar-note { font-size: 0.72rem; color: var(--text-2); }
+.dbv2-yearbar-gap { font-size: 0.72rem; color: var(--text-2); }
+.dbv2-yearbar-gap:empty { display: none; }
 .dbv2-own-period {
     font-size: 0.68rem;
     color: var(--text-2);
@@ -256,6 +258,9 @@ div.dbv2-grid.layout-dyn {
 /* Year slider + play on tiles pinned to one period */
 .dbv2-time-slider { display: inline-flex; align-items: center; gap: 6px; }
 .dbv2-time-slider input[type=range] { width: 140px; accent-color: var(--accent); }
+/* A period with no data under the tile's default selection: greyed, still selectable. */
+.dbv2-yearbar .dbv2-empty-period, .dbv2-time-slider output.dbv2-empty-period,
+.dbv2-chip-btn.dbv2-empty-period, option.dbv2-empty-period { color: var(--text-2); opacity: 0.65; }
 .dbv2-time-slider output { font-size: 0.72rem; color: var(--text-1); min-width: 3.5em;
                            font-variant-numeric: tabular-nums; }
 .dbv2-play { min-width: 28px; }
