@@ -13,6 +13,8 @@
               edit: 'Edit', del: 'Delete', sure: 'Sure?', yes: 'Yes, delete', no: 'No', save: 'Save', cancel: 'Cancel',
               empty: 'No notes.', added: 'added', copied: 'Copied', notes: 'notes', failw: 'Cannot write to browser storage.' },
     };
+    // Imported CSV is untrusted: only http(s) links, never javascript: or data:.
+    const safeUrl = (u) => { try { const x = new URL(String(u), location.href); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch { return '#'; } };
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const DN = window.devNotesLoad ? await window.devNotesLoad() : null;
     const t = L[DN ? DN.lang() : (new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ro')];
@@ -31,15 +33,15 @@
             .sort((a, b) => (b.created > a.created ? 1 : -1));
         const body = rows.map((n) => {
             const comment = editing === n.id
-                ? `<textarea data-ed="${n.id}">${esc(n.comment)}</textarea><div class="acts"><button data-a="esave" data-id="${n.id}">${t.save}</button><button data-a="ecancel">${t.cancel}</button></div>`
+                ? `<textarea data-ed="${esc(n.id)}">${esc(n.comment)}</textarea><div class="acts"><button data-a="esave" data-id="${esc(n.id)}">${t.save}</button><button data-a="ecancel">${t.cancel}</button></div>`
                 : esc(n.comment).replace(/\n/g, '<br>');
             const del = confirming === n.id
-                ? `${t.sure} <button data-a="dyes" data-id="${n.id}">${t.yes}</button><button data-a="dno">${t.no}</button>`
-                : `<button data-a="del" data-id="${n.id}">${t.del}</button>`;
+                ? `${t.sure} <button data-a="dyes" data-id="${esc(n.id)}">${t.yes}</button><button data-a="dno">${t.no}</button>`
+                : `<button data-a="del" data-id="${esc(n.id)}">${t.del}</button>`;
             return `<tr class="${n.status === 'done' ? 'done' : ''}"><td class="nw">${esc(fmt(n.created))}<br><span class="quote">${esc(n.viewport)}</span></td>
-<td><a href="${esc(n.url)}">${esc(n.title || n.url)}</a><br><span class="quote">${esc(n.url)}</span></td>
+<td><a href="${esc(safeUrl(n.url))}">${esc(n.title || n.url)}</a><br><span class="quote">${esc(n.url)}</span></td>
 <td>${comment}</td><td class="quote">${esc(n.selection)}</td><td class="nw">${esc(n.status === 'done' ? t.done : t.open)}</td>
-<td><div class="acts"><button data-a="tog" data-id="${n.id}">${n.status === 'done' ? t.toOpen : t.toDone}</button><button data-a="edit" data-id="${n.id}">${t.edit}</button>${del}</div></td></tr>`;
+<td><div class="acts"><button data-a="tog" data-id="${esc(n.id)}">${n.status === 'done' ? t.toOpen : t.toDone}</button><button data-a="edit" data-id="${esc(n.id)}">${t.edit}</button>${del}</div></td></tr>`;
         }).join('');
         const sel = (v, l) => `<option value="${v}"${st === v ? ' selected' : ''}>${l}</option>`;
         root.innerHTML = `<h1>${t.title} <span class="dn-status">${notes.length} ${t.notes}</span></h1>
