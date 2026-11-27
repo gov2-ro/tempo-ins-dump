@@ -209,6 +209,69 @@ def _level_filter(dim, effective, struct: dict | None,
     return members if len(members) >= 2 else None
 
 
+# Bars stack or rank the options of a dimension, so overlapping options mislead.
+# Line, area and small-multiple tiles draw each published series on its own.
+BAND_SET_CHARTS = frozenset({
+    'population_pyramid', 'bar_vertical', 'horizontal_bar', 'stacked_bar', 'grouped_bar'})
+_GEO_FINEST_LAST = ('macroregion', 'region', 'county', 'locality')
+
+
+def _disjoint_ages(effective) -> list | None:
+    """The largest set of pairwise disjoint age ranges, the one covering more
+    years on a tie. None when an option has no parsed range or none overlap."""
+    if ap.age_ranges_overlap([o for o, _ in effective]) is not True:
+        return None
+    spans = []
+    for entry in effective:
+        p = entry[0].get('parsed') or {}
+        lo, hi = p.get('age_min'), p.get('age_max')
+        spans.append((lo if lo is not None else 0, hi if hi is not None else 10 ** 6, entry))
+    spans.sort(key=lambda s: (s[1], s[0]))
+    # best[i]: ((count, years), entries) over the first i ranges, by upper age.
+    best = [((0, 0), [])]
+    for i, (lo, hi, entry) in enumerate(spans):
+        before = sum(1 for s in spans[:i] if s[1] < lo)
+        (n, years), kept = best[before]
+        take = ((n + 1, years + hi - lo + 1), kept + [entry])
+        best.append(max(best[i], take, key=lambda b: b[0]))
+    return best[-1][1]
+
+
+def _finest_geo(effective) -> list | None:
+    """The members of the finest geo level, when the options mix levels. A
+    national Total is not a level. None when an option's level is unknown."""
+    rest = [(o, v) for o, v in effective
+            if (o.get('parsed') or {}).get('geo_level') != 'national']
+    levels = {(o.get('parsed') or {}).get('geo_level') for o, _ in rest}
+    if len(levels) < 2 or not levels <= set(_GEO_FINEST_LAST):
+        return None
+    finest = max(levels, key=_GEO_FINEST_LAST.index)
+    return [(o, v) for o, v in rest if o['parsed']['geo_level'] == finest]
+
+
+def _axis_band_filter(dim, effective) -> list[str] | None:
+    """Filter values for one set of non-overlapping options of an age or geo
+    dimension with no verified level (DP-10), or None (nothing to restrict).
+
+    A disjoint set is not a verified partition: never sum over it.
+    """
+    pick = {'age': _disjoint_ages, 'geo': _finest_geo}.get(dim.get('dim_type'))
+    kept = pick(effective) if pick else None
+    if not kept or len(kept) < 2:
+        return None
+    return list(dict.fromkeys(
+        x for o, v in kept for x in _pin_values(dim, o, v)))
+
+
+def _band_set(dim, effective, values: list) -> dict:
+    """What a band filter keeps and leaves out, as labels (for the tile badge)."""
+    kept, omitted = [], []
+    for o, v in effective:
+        used = any(x in values for x in _pin_values(dim, o, v))
+        (kept if used else omitted).append((o.get('label') or '').strip())
+    return {'column': _col(dim), 'kept': kept, 'omitted': omitted}
+
+
 def _pin_values(dim, opt, data_value) -> list[str]:
     """Filter values that pin a dimension to one option.
 
@@ -790,7 +853,8 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
                  struct: dict | None = None,
                  levels: dict | None = None,
                  time_gran: dict | None = None,
-                 drop_series_total: bool = False) -> dict:
+                 drop_series_total: bool = False,
+                 band_sets: bool = False) -> dict:
     """Declarative data spec for one chart: GROUP BY its role dims, pin every
     other dim to its Total option (avoids double-count sums), pin time to the
     latest period when time is not an axis.
@@ -799,6 +863,9 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
     one periodicity, on an axis and in the latest-period pin alike.
     `drop_series_total` leaves the Total out of the series dim (dashboard tiles;
     see _series_without_total).
+    `band_sets` (dashboard tiles only, never a sum) keeps a bar or pyramid axis
+    with no verified level to non-overlapping options (_axis_band_filter) and
+    reports it under `band_set`.
 
     Pins only use values present in the parquet. When a dim has no Total in
     the data, additive values are left unfiltered (sum = total) while
@@ -820,6 +887,7 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
             group_by.append(c)
 
     filters: dict = {}
+    banded: list = []
 
     levels = levels or {}
     gran_col = time_gran['column'] if time_gran else None
@@ -838,9 +906,20 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
             # exclude_total cannot reach this case — sibling levels are not
             # spelled "total", they are just a coarser grain of the same thing.
             lvl = _level_filter(dim, eff, struct, levels.get(c))
+            band_axis = (band_sets and lvl is None and not levels.get(c)
+                         and chart_type in BAND_SET_CHARTS
+                         and c in (roles.get('x_axis'), roles.get('series'), roles.get('facet')))
             if drop_series_total and c == roles.get('series') \
                     and dim.get('dim_type') != 'time':
                 lvl = _series_without_total(dim, eff, struct, lvl) or lvl
+            if band_axis:
+                # The options the tile would draw: a dropped series Total is gone.
+                drawn = [(o, v) for o, v in eff
+                         if lvl is None or any(x in lvl for x in _pin_values(dim, o, v))]
+                band = _axis_band_filter(dim, drawn)
+                if band:
+                    lvl = band
+                    banded.append(_band_set(dim, drawn, band))
             if lvl:
                 filters[c] = lvl
             continue
@@ -886,11 +965,17 @@ def _build_slice(roles: dict, dimensions: list, time_dim,
             if root:
                 filters[c] = _pin_values(dim, *root)
 
-    return {
+    spec = {
         'group_by': group_by,
         'filters': filters,
         'slice_id': _slice_id(group_by, filters),
     }
+    if banded:
+        # One entry per tile; two restricted axes are listed together.
+        spec['band_set'] = {'column': banded[0]['column'],
+                            'kept': [x for b in banded for x in b['kept']],
+                            'omitted': [x for b in banded for x in b['omitted']]}
+    return spec
 
 
 def _tile_controls(spec: dict, dimensions: list, actual_values: dict | None,
@@ -1100,7 +1185,9 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             axis = _chart_axis(chart_type, roles, time_col, geo_col)
         spec = _build_slice(roles, dimensions, time_dim, chart_type,
                             actual_values, non_additive, struct,
-                            time_gran=time_gran, drop_series_total=True)
+                            time_gran=time_gran, drop_series_total=True,
+                            band_sets=True)
+        band_set = spec.pop('band_set', None)
         spec, decision, refusal = settle(spec)
         if not decision.available:
             suppressed.append(_suppressed(entry['chart_type'], axis, decision))
@@ -1120,6 +1207,8 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             'controls': _tile_controls(spec, dimensions, actual_values, struct),
             'annotations': _annotations_for(axis, spec['group_by'], time_col, trend),
         })
+        if band_set:
+            charts[-1]['band_set'] = band_set
         if views and default_view:
             charts[-1]['views'] = views
             charts[-1]['default_view'] = default_view
@@ -1190,7 +1279,9 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             roles = {'x_axis': _col(rank_dim)}
             spec = _build_slice(roles, dimensions, time_dim, 'horizontal_bar',
                                 actual_values, non_additive, struct,
-                                time_gran=time_gran, drop_series_total=True)
+                                time_gran=time_gran, drop_series_total=True,
+                                band_sets=True)
+            band_set = spec.pop('band_set', None)
             spec, decision, refusal = settle(spec)
             if not decision.available or refusal:
                 suppressed.append(_refused('ranking', 'ranking', refusal) if refusal
@@ -1209,6 +1300,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
                 'data': spec,
                 'controls': _tile_controls(spec, dimensions, actual_values, struct),
                 'annotations': [],
+                **({'band_set': band_set} if band_set else {}),
             })
             axes_used.add('ranking')
 

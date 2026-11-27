@@ -60,6 +60,8 @@ const UI_STRINGS = {
                        quarterly: { only: 'doar date trimestriale', name: 'trimestriale' },
                        monthly: { only: 'doar date lunare', name: 'lunare' } },
         granularityTip: l => `Datele conțin mai multe periodicități; acest grafic o arată pe una singură. Omise: ${l}.`,
+        bandSet: 'Grupe fără suprapunere',
+        bandSetTip: l => `Graficul arată doar grupe care nu se suprapun. Omise: ${l}.`,
         mixedGrain: 'niveluri amestecate',
         mixedGrainTip: 'Axa amestecă niveluri sau intervale suprapuse (ex. regiuni și județe, 15-24 și 15-74 ani). Barele nu sunt direct comparabile.',
         perCapitaDropped: n => `${n} valori fără populație în același an`,
@@ -155,6 +157,8 @@ const UI_STRINGS = {
                        quarterly: { only: 'quarterly data only', name: 'quarterly' },
                        monthly: { only: 'monthly data only', name: 'monthly' } },
         granularityTip: l => `The data mix several periodicities; this chart shows one. Left out: ${l}.`,
+        bandSet: 'Non-overlapping groups',
+        bandSetTip: l => `The chart shows only groups that do not overlap. Omitted: ${l}.`,
         mixedGrain: 'mixed levels',
         mixedGrainTip: 'The axis mixes levels or overlapping ranges (e.g. regions and counties, 15-24 and 15-74 years). Bars are not directly comparable.',
         perCapitaDropped: n => `${n} values without same-year population`,
@@ -1377,12 +1381,21 @@ class DashboardV2 {
         return `<span class="agg-badge agg-badge-granularity" title="${_escHtml(tip)}">${_escHtml(label)}</span>`;
     }
 
+    /** The tile draws non-overlapping groups only (DP-10); name what was left out.
+     *  Silent once the reader's own selection replaces the composed one. */
+    bandSetBadgeHTML(chart) {
+        const b = chart?.band_set;
+        if (!b || this.tileFilters[chart.id]?.[b.column] || this.expandedUserFilters()[b.column]) return '';
+        const tip = this.ui.bandSetTip(b.omitted.join(', '));
+        return `<span class="agg-badge agg-badge-bands" title="${_escHtml(tip)}">${_escHtml(this.ui.bandSet)}</span>`;
+    }
+
     sliceBadge(data, chart) {
         // Mixed grains stay on the axis when the dim has no verified level (C06): say so.
         const mixed = (data?.aggregation?.warnings || []).some(w => w.code === 'mixed_grain_on_axis')
             ? `<span class="agg-badge agg-badge-mixed" title="${_escHtml(this.ui.mixedGrainTip)}">${_escHtml(this.ui.mixedGrain)}</span>` : '';
         const html = aggBadgeHTML(data?.aggregation, this.lang) + scopeNoteHTML(data?.scope, this.lang) + mixed
-            + this.granularityBadgeHTML(chart);
+            + this.granularityBadgeHTML(chart) + this.bandSetBadgeHTML(chart);
         if (!html) return null;
         const tmp = document.createElement('template');
         tmp.innerHTML = html;
