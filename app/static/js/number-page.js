@@ -231,10 +231,11 @@ const NumberPage = {
         if (ti === -1 || vi === -1) return;
         const values = new Map();
         for (const r of data.rows) if (typeof r[vi] === 'number') values.set(String(r[ti]), r[vi]);
-        const periods = [...(timeDim.options || [])]
-            .sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0))
-            .map(o => ({ value: String(o.sdmx_value ?? o.nom_item_id), label: String(o.label).trim(), parsed: o.parsed || {} }));
         const current = fixed[tcol];
+        const periods = NumberCore.sameGrain([...(timeDim.options || [])]
+            .sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0))
+            .map(o => ({ value: String(o.sdmx_value ?? o.nom_item_id), label: String(o.label).trim(), parsed: o.parsed || {} })),
+            current);
         const cfg = meta.chart_config || {};
         const points = ['percentage', 'index'].includes(cfg.primary_unit_type) || /indice|index/i.test(unit);
         const ctx = NumberCore.seriesContext(periods, values, current, points);

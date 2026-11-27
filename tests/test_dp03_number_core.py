@@ -90,3 +90,15 @@ def test_unit_from_dimension_or_dataset_name_bracket():
     assert _js("NumberCore.unitOf('Litri','x [Kg]')") == "Litri"
     assert _js("NumberCore.unitOf('','Consum [Litri alcool pur (100%)]')") == "Litri alcool pur (100%)"
     assert _js("NumberCore.unitOf(null,'Consum')") == ""
+
+
+def test_mixed_grain_dimension_compares_like_with_like():
+    # PPA103A lists "Luna decembrie 2007" right before "Trimestrul I 2008" in one time dimension.
+    r = _js("(()=>{const P=[{value:'2007Q4',parsed:{year:2007,quarter:4}},{value:'2007-12',parsed:{year:2007,month:12}},"
+            "{value:'2008Q1',parsed:{year:2008,quarter:1}},{value:'2008-01',parsed:{year:2008,month:1}},"
+            "{value:'2008',parsed:{year:2008}}];"
+            "const q=NumberCore.sameGrain(P,'2008Q1');"
+            "const c=NumberCore.seriesContext(q,new Map([['2007Q4',5],['2007-12',9],['2008Q1',6]]),'2008Q1',false);"
+            "return {kept:q.map(p=>p.value),prev:c.previous&&c.previous.period.value,"
+            "year:NumberCore.sameGrain(P,'2008').map(p=>p.value)};})()")
+    assert r == {"kept": ["2007Q4", "2008Q1"], "prev": "2007Q4", "year": ["2008"]}

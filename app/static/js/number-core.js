@@ -76,6 +76,24 @@ const NumberCore = (() => {
         return out;
     }
 
+    /** Grain of a parsed period: 'M' month, 'Q' quarter, 'S' semester, 'Y' year. */
+    function grainOf(parsed) {
+        const p = parsed || {};
+        if (p.month != null) return 'M';
+        if (p.quarter != null) return 'Q';
+        if (p.semester != null) return 'S';
+        return 'Y';
+    }
+
+    /** Keep the periods with the grain of `current`. A few INS time dimensions mix
+     *  months, quarters and years (PPA103A); a quarter's previous period is the quarter before. */
+    function sameGrain(periods, current) {
+        const cur = periods.find(p => p.value === current);
+        if (!cur) return periods;
+        const g = grainOf(cur.parsed);
+        return periods.filter(p => grainOf(p.parsed) === g);
+    }
+
     /** Unit of the card: the unit dimension's label, else the dataset name's last [bracket]. */
     function unitOf(unitLabel, matrixName) {
         if (unitLabel && String(unitLabel).trim()) return String(unitLabel).trim();
@@ -83,6 +101,6 @@ const NumberCore = (() => {
         return m ? m[1].trim() : '';
     }
 
-    return { buildLink, parseParams, change, seriesContext, unitOf };
+    return { buildLink, parseParams, change, seriesContext, sameGrain, unitOf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = NumberCore;
