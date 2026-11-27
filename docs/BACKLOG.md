@@ -45,6 +45,20 @@ see also [charting-ideas.md](charting-ideas.md)
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
   labelled as our grouping, not INS's, and summed only where the parts are verified additive.
+- [ ] **P2 — Leu redenomination (2005) is not a dataset note.** The number card for PPA103A (wheat, Lei/kg)
+  shows the series high as "6.716 Lei / kg · Trimestrul I 2004": old lei, before 10,000 ROL = 1 RON. No note in
+  `app/data/dataset_notes.json` mentions it. Find the datasets with lei values before 2005 and add a
+  `series_break` note; the card's high/low and change (and the dataset charts) should not cross that break.
+- [ ] **P3 — Number card follow-ups (DP-03, 2026-11-27).** Revisions ("INS revised this value on …") need a
+  value history that we do not keep. County rank and share of the parent total (card part 3). A share link for a
+  summed KPI or a grouped chart point (only where `data_query` allows the sum). Hover values on the card's chart.
+  Social preview: decided (PHP on DreamHost writes the tags, the API draws the image), not built.
+- [ ] **P3 — Tests for the table header filters (DP-02).** No regression test covers them: the sort survives a
+  filter change, Escape closes the popover, a null value fails a min or max bound, the Excel model of the
+  checkboxes. A Playwright test, or move the filter rules into a module that Node can load (like `number-core.js`).
+- [ ] **P2 — The full pytest suite is too slow for agent work.** About 2755 tests; one run took more than 25
+  minutes on the Mac (2026-11-27). Find the slow files (`--durations=30`), mark them, and document a fast subset
+  for frontend work.
 - [ ] **P4 — Choose the index base year.** DP-01 keeps the index base at the first period in the data
   (owner decision 2026-11-26, option A). If users ask: click a year to make it 100, kept in the URL.
 - [ ] **P1 — DP-01: total inside a label, index notes, option pills, table filters.** Brief:
