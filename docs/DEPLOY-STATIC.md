@@ -67,6 +67,10 @@ mod_rewrite and mod_headers. It:
 - answers `/api/*` and `/sdmx/*` with 404;
 - redirects `/dataset.html` to `/dataset-v2.html`;
 - maps `/dataset/{code}` to the pre-rendered page (`en.html` when `lang=en`);
+- redirects an old `X_judet` link (`/dataset/X_judet` or `/dataset-v2.html?code=X_judet`) with 301 to the
+  built page of `X_localitate`, else of `X`, and keeps only `lang=en`. Without a built page, `/dataset/X_judet`
+  serves `dataset-v2.html`, and its JS fallback redirects (DP-09). The `-f` tests need `%{DOCUMENT_ROOT}` to be
+  the site root; check one old link with `curl -I` after an upload;
 - maps `/place/{type}/{slug}` and `/places` to their pages;
 - serves `.gz` files as opaque bytes (the page gunzips them itself, so any
   server setting works);

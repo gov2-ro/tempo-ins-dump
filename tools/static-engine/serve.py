@@ -7,6 +7,8 @@ makes (dev and tests only; no Python app, no /api).
   /dataset/{code}        -> dataset/{code}/index.html (en.html with lang=en)
   /place/{type}/{slug}   -> place.html          /places -> places.html
   /dataset.html?…        -> 301 /dataset-v2.html?…
+  /dataset/X_judet, /dataset-v2.html?code=X_judet
+                         -> 301 to a built X_localitate (else X) page (DP-09)
   /api/…, /sdmx/…        -> 404 (and logged: a static page must never ask)
 """
 import argparse
@@ -15,6 +17,30 @@ import re
 import sys
 from functools import partial
 from pathlib import Path
+
+
+_JUDET_PATH = re.compile(r"/dataset/([A-Za-z0-9_]+)_judet/?")
+_JUDET_CODE = re.compile(r"(?:^|&)code=([A-Za-z0-9_]+)_judet(?:&|$)")
+_LANG_EN = re.compile(r"(^|&)lang=en(&|$)")
+
+
+def judet_redirect(path: str, query: str, root: Path) -> str | None:
+    """DP-09, as the .htaccess rules: an old X_judet link goes to the built page of
+    X_localitate, else X (the path form only). Keeps only lang=en; drops the rest."""
+    lang = "?lang=en" if _LANG_EN.search(query) else ""
+    built = lambda c: (root / "dataset" / c / "index.html").is_file()
+    m = _JUDET_PATH.fullmatch(path)
+    if m:
+        if built(f"{m.group(1)}_judet"):
+            return None                    # a built X_judet page wins
+        for c in (f"{m.group(1)}_localitate", m.group(1)):
+            if built(c):
+                return f"/dataset/{c}{lang}"
+        return None
+    m = _JUDET_CODE.search(query) if path == "/dataset-v2.html" else None
+    if m and not built(f"{m.group(1)}_judet") and built(f"{m.group(1)}_localitate"):
+        return f"/dataset/{m.group(1)}_localitate{lang}"
+    return None
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -33,6 +59,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/dataset.html":
             self.send_response(301)
             self.send_header("Location", "/dataset-v2.html" + (f"?{query}" if query else ""))
+            self.end_headers()
+            return
+        to = judet_redirect(path, query, Path(self.directory))
+        if to:
+            self.send_response(301)
+            self.send_header("Location", to)
             self.end_headers()
             return
         m = re.fullmatch(r"/dataset/([A-Za-z0-9_]+)/?", path)
