@@ -183,6 +183,7 @@ def test_static_api_matches_server_on_synthetic_corpus(tmp_path):
 
 
 @pytest.mark.corpus
+@pytest.mark.slow
 def test_static_api_matches_server_on_real_sample(tmp_path):
     data_dir = Path(os.environ.get("TEMPO_DATA_DIR", ROOT / "data"))
     _api_parity(data_dir, tmp_path, ["POP105A_judete_grupe", "FOM106E_judete", "FOM104F_judete",

@@ -193,6 +193,7 @@ so a fresh clone has to add it.
 source ~/devbox/envs/240826/bin/activate          # always
 uvicorn app.main:app --reload --port 8080          # app → http://localhost:8080
 python -m pytest tests -q                          # tests; `corpus`-marked ones skip without data/
+python -m pytest tests -q -m "not slow"           # same minus the ~4 min real-sample parity run (full suite ~18 min)
 pip install -r requirements-dev.txt                # runtime + pytest/httpx (pipeline: requirements-pipeline.txt)
 python 9-csv-to-parquet.py --matrix ACC101B        # single-matrix pipeline run
 python 12-split-datasets.py --matrix ACC101B --dry-run

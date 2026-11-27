@@ -67,7 +67,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 — Tests for the table header filters (DP-02).** No regression test covers them: the sort survives a
   filter change, Escape closes the popover, a null value fails a min or max bound, the Excel model of the
   checkboxes. A Playwright test, or move the filter rules into a module that Node can load (like `number-core.js`).
-- [ ] **P2 — The full pytest suite is too slow for agent work.** About 2755 tests; one run took more than 25
+- [x] **P2 — The full pytest suite is too slow for agent work.** *Measured 2026-11-27 with the corpus: 2692 passed in 17.9 min. One test takes 236 s (`test_static_parity::test_static_api_matches_server_on_real_sample`, now marked `slow`); no other test takes more than 13 s. The 25+ min runs came from two suites overlapping. Agents: `-m "not slow"`, and never two suites at once.* About 2755 tests; one run took more than 25
   minutes on the Mac (2026-11-27). Find the slow files (`--durations=30`), mark them, and document a fast subset
   for frontend work.
 - [x] **P1 — DP-05: layout by content size, one year control, map zoom (2026-11-27).** *Done 2026-11-27 (merge f628f33): TUR105E hero 2,271 → 668 px, small multiples full width, sticky page year bar, map zoom 0.8–6 with reset (v1 too).* Brief:
