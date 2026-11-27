@@ -1,7 +1,7 @@
 """AT-02 in a real browser: the Ask page renders every terminal outcome, tables with links,
 follow-up context and reset, at phone, small-phone and desktop widths.
 
-The page and router are the real ones (tests/fix08_browser_app.py, port 8098); `/api/ask` is
+The page and router are the real ones (tests/fix08_browser_app.py, on a free port); `/api/ask` is
 answered by Playwright with crafted responses of the server's exact shape, so each state is
 exercised deterministically. Skipped when playwright/chromium is unavailable.
 """

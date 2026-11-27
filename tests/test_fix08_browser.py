@@ -1,6 +1,6 @@
 """FIX-08 item 5/6 in a real browser (Playwright, headless Chromium).
 
-Serves the real Ask page + router on port 8098 with the provider mocked. Skipped
+Serves the real Ask page + router on a free port with the provider mocked. Skipped
 when playwright/chromium is unavailable. Fake key only.
 """
 import os
@@ -14,8 +14,10 @@ import pytest
 
 pw = pytest.importorskip("playwright.sync_api")
 
+from ports import free_port  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8098
+PORT = free_port()                          # never a fixed port (parallel suites)
 URL = f"http://127.0.0.1:{PORT}"
 KEY = "sk-ant-BROWSERSENTINEL0123456789"
 

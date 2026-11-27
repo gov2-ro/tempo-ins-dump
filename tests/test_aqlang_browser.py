@@ -29,8 +29,10 @@ from test_at02_browser import WIDTHS, ask, no_sideways_scroll
 from app import config
 from app.services import agent
 
+from ports import free_port  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8191                                  # this step's range is 8191-8195
+PORT = free_port()                          # never a fixed port (parallel suites)
 URL = f"http://127.0.0.1:{PORT}"
 KEY = {"provider": "anthropic", "model": "claude-sonnet-5-5", "api_key": "k-123456"}
 

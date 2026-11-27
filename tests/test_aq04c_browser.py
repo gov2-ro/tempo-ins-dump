@@ -28,8 +28,10 @@ from app.services import agent
 from test_at01_query import base_corpus, env  # noqa: F401 — the AT-01 query corpus (AGEC: single ages 0-2 only)
 from test_at02_browser import Server, WIDTHS, ask, no_sideways_scroll
 
+from ports import free_port  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8171                                  # this step's range is 8171-8175
+PORT = free_port()                          # never a fixed port (parallel suites)
 URL = f"http://127.0.0.1:{PORT}"
 
 

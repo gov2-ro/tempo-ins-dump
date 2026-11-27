@@ -25,8 +25,10 @@ pw = pytest.importorskip("playwright.sync_api")
 
 from test_at02_browser import result, table  # noqa: E402
 
+from ports import free_port  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-API_PORT, SITE_PORT, FOREIGN_PORT = 8096, 8095, 8094
+API_PORT, SITE_PORT, FOREIGN_PORT = free_port(), free_port(), free_port()
 API = f"http://127.0.0.1:{API_PORT}"
 SITE = f"http://127.0.0.1:{SITE_PORT}"
 FOREIGN = f"http://127.0.0.1:{FOREIGN_PORT}"

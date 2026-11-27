@@ -84,8 +84,32 @@ def _resolve_time_column(conn, dimensions, schema, matrix_code: str) -> str | No
     return None
 
 
+def _unrecorded_group_cols(dimensions, group_by_cols, filter_dict, time_dim) -> list[str]:
+    """Grouped, unfiltered columns whose `option_count` is not recorded (0 or 1).
+
+    Split children's locality columns (REF_AREA_2) store 0, so the metadata
+    bound would count 3,000 localities as one. Their cardinality must come from
+    the data. The static engine applies the same rule (engine/query.js)."""
+    declared: dict[str, int] = {}
+    for d in dimensions:
+        col = d['dim_column_name']
+        declared[col] = max(declared.get(col, 0), d.get('option_count') or 0)
+    return [c for c in group_by_cols
+            if c != time_dim and not filter_dict.get(c) and declared.get(c, 0) <= 1]
+
+
+def _distinct_counts(conn, matrix_code, cols) -> dict:
+    """Exact distinct non-NULL values per column in the whole file (one scan)."""
+    if not cols:
+        return {}
+    row = conn.execute(
+        "SELECT " + ", ".join(f"count(DISTINCT {quote_ident(c)})" for c in cols)
+        + " FROM read_parquet(?)", [str(PARQUET_DIR / f"{matrix_code}.parquet")]).fetchone()
+    return {c: int(n or 0) for c, n in zip(cols, row)}
+
+
 def _rows_per_period(dimensions, group_by_cols, filter_dict, time_dim,
-                     row_count: int, n_periods: int) -> float:
+                     row_count: int, n_periods: int, distinct: dict | None = None) -> float:
     """How many result rows one time period is expected to contribute.
 
     Ungrouped, that is just the parquet's rows spread over its periods.
@@ -97,7 +121,9 @@ def _rows_per_period(dimensions, group_by_cols, filter_dict, time_dim,
     therefore an upper bound: it counts every option the dataset declares,
     including combinations that never occur in the data. Over-estimating is
     the safe direction here — it windows a period or two more than strictly
-    needed rather than letting the query blow past the cap.
+    needed rather than letting the query blow past the cap. A column with no
+    recorded count (0 or 1) takes its distinct count in the data (`distinct`,
+    from `_distinct_counts`) instead of 1.
     """
     if not group_by_cols:
         return row_count / max(n_periods, 1)
@@ -115,6 +141,8 @@ def _rows_per_period(dimensions, group_by_cols, filter_dict, time_dim,
             continue
         picked = filter_dict.get(col)
         n = len(picked) if picked else declared.get(col, 1)
+        if not picked and n <= 1 and distinct and col in distinct:
+            n = distinct[col]
         cells *= max(n, 1)
     return float(cells)
 
@@ -342,9 +370,16 @@ def run_query(conn, matrix_code: str, filters=MISSING, group_by=MISSING,
                     time_vals = [str(y) for y in range(yr_row[1], yr_row[0] - 1, -1)]
             if time_vals:
                 n_periods = len(time_vals)
+                distinct = {}
+                unrecorded = _unrecorded_group_cols(dimensions, group_by_cols or [], filter_dict, time_dim)
+                if unrecorded:
+                    try:
+                        distinct = _distinct_counts(conn, matrix_code, unrecorded)
+                    except Exception:
+                        log.warning("distinct count failed for %s %s", matrix_code, unrecorded)
                 rows_per_period = _rows_per_period(
                     dimensions, group_by_cols, filter_dict, time_dim,
-                    row_count, n_periods)
+                    row_count, n_periods, distinct)
                 # For extremely large datasets, allow a smaller minimum to avoid OOM
                 min_periods = 2 if row_count > 5_000_000 else 5
                 safe_periods = max(min_periods, int(MAX_DATA_ROWS / max(rows_per_period, 1)))

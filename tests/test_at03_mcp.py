@@ -485,10 +485,7 @@ def serve(app, port):
     raise RuntimeError("server did not start")
 
 
-def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+from ports import free_port  # noqa: E402,F401  (also imported from here by other MCP tests)
 
 
 def test_a_real_server_starts_serves_mcp_and_shuts_down_cleanly(tmp_path, monkeypatch):
