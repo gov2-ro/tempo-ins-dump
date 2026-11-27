@@ -37,6 +37,7 @@ const UI_STRINGS = {
         since: 'din',
         tableCount: (n, cap) => `${n} rânduri${n >= cap ? ` (primele ${cap})` : ''}`,
         shareHint: 'Apăsați o valoare pentru a o partaja.',
+        seriesBreak: 'Ruptură de serie',
         shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
         value: 'Valoare',
@@ -131,6 +132,7 @@ const UI_STRINGS = {
         since: 'since',
         tableCount: (n, cap) => `${n} rows${n >= cap ? ` (first ${cap})` : ''}`,
         shareHint: 'Click a value to share it.',
+        seriesBreak: 'Series break',
         shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
         value: 'Value',
@@ -1658,12 +1660,14 @@ class DashboardV2 {
         const axes = opt?.xAxis || [];
         const label = this.lang === 'en' ? 'break' : 'ruptur\u0103';
         const seen = new Set();
+        const byAxis = inst.__breakPos = {};   // x axis index → break positions (tooltip)
         const patch = (opt?.series || []).map(s => {
             const xi = s.xAxisIndex || 0;
             const ax = axes[xi];
             if (!['line', 'bar'].includes(s.type) || ax?.type !== 'category' || seen.has(xi)) return {};
             seen.add(xi);
             const pos = breakPositions(ax.data || [], parsedOf, breaks);
+            if (pos.length) byAxis[xi] = pos;
             const prev = (s.markLine?.data || []).filter(d => d.name !== '__break');
             if (!pos.length && prev.length === (s.markLine?.data || []).length) return {};
             return {
@@ -1678,7 +1682,47 @@ class DashboardV2 {
                 },
             };
         });
-        if (patch.some(p => p.markLine)) inst.setOption({ series: patch });
+        const update = {};
+        if (patch.some(p => p.markLine)) update.series = patch;
+        const tooltip = this.breakTooltip(inst, opt);
+        if (tooltip) update.tooltip = tooltip;
+        if (Object.keys(update).length) inst.setOption(update);
+    }
+
+    /** DP-08: add the break note to the axis tooltip on the two periods next to a break
+     *  (the line itself is not hoverable). Returns the tooltip patch, or null. Always
+     *  wraps the chart's own formatter, never an earlier wrapper. */
+    breakTooltip(inst, opt) {
+        if (!Object.keys(inst.__breakPos || {}).length) return null;
+        const tip = opt.tooltip?.[0];
+        const current = tip?.formatter;
+        const base = current?.__breakWrapper ? inst.__tipBase : current;
+        if (typeof base !== 'function') {
+            console.debug('No tooltip formatter for the series break note:', opt.series?.[0]?.type);
+            return null;
+        }
+        inst.__tipBase = base;
+        const title = this.ui.seriesBreak;
+        const formatter = function (params, ...rest) {
+            const html = base.call(this, params, ...rest);
+            const p = Array.isArray(params) ? params[0] : params;
+            if (!p || typeof html !== 'string' || !html) return html;
+            const notes = breakNoteAt(p.dataIndex, inst.__breakPos[p.axisIndex || 0]);
+            return html + notes.map(n => {
+                let text = String(n?._text || '').trim();
+                if (text.length > 220) text = text.slice(0, 219).trimEnd() + '…';
+                return '<div style="max-width:300px;white-space:normal">'
+                    + '<hr style="margin:4px 0;border-color:currentColor;opacity:0.15"/>'
+                    + `<b style="color:#ef4444">${title}</b><br/>${_escHtml(text)}</div>`;
+            }).join('');
+        };
+        formatter.__breakWrapper = true;
+        const css = String(tip.extraCssText || '');
+        const wrap = 'max-width:320px;white-space:normal;';
+        return {
+            formatter, confine: true,
+            extraCssText: css.includes(wrap) ? css : `${css}${css && !css.trim().endsWith(';') ? ';' : ''}${wrap}`,
+        };
     }
 
     /** A vertical line at the chosen year on the line and column charts that
