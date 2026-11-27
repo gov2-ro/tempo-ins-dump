@@ -5,6 +5,20 @@
 
 
 
+## 2026-11-27 — DP-10: one band set per tile, one periodicity in insights and trends (peer session ins-local-2711-3)
+
+- **Bands (CH-08):** bar and pyramid tiles with no verified level keep one non-overlapping age set or one geo level,
+  disclosed with a badge, never used to sum. The set is chosen among the options with rows in the period the tile
+  draws; with fewer than two there is no set. For geo, the drawn period picks the level and the filter keeps every area
+  of it; a geo tile with a year control gets no set when a selectable period has no rows at that level (AGR116A 2001).
+  Three review rounds: the first rule (options anywhere in the file) emptied TIC105D/TIC108D rankings and cut AMG
+  pyramids to one band. Result: 223 tiles in 188 datasets get a set; no banded tile has 0 rows or fewer than 2 options at
+  its default period; every other tile equals its pre-DP-10 form. Extra query: about 1 ms per banded geo tile.
+- **Periodicity (CH-05):** insights use the tiles' `time_granularity`; annual wins (brief default; owner point). LMV102E's
+  headline moves from 2026-Q2 to 2025, and "overall" from −56.3% (2018 annual vs 2026-Q2) to −48.9%. Six headlines move
+  from the latest sub-period to 2025 (AMG111A/B, AMG131A/B, LMV102E, SOM101E). `detect_trends` shares
+  `pick_granularity` and needs every sub-period of a year; the table changes at the next profile run.
+
 ## 2026-11-27 — Re-pinned probes, free test ports, REST windowing for locality columns (peer session ins-local-2711-2)
 
 - **Re-pin (merge 0ec8c18):** 13 corpus test files pinned to 24871b06; 71 skips now pass. One INS revision surfaced:

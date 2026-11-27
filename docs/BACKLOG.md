@@ -74,6 +74,11 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 — REST windowing estimate is a cross product** (night1, 2026-11-27): about 44× the real group count for
   POP107D_grupe_localitate. A joint distinct count (HLL of the column tuple) would be tighter, but the static engine
   cannot match it cheaply; keep parity unless it matters.
+- [ ] **P2 — Owner: "annual wins" for mixed-periodicity headlines (DP-10 default).** Six headlines moved from the
+  latest sub-period to the last full year (AMG111A/B, AMG131A/B, LMV102E, SOM101E: monthly 2026-09 → 2025). For monthly
+  unemployment the latest month may be what readers want. Decide: annual wins, or the finest latest period.
+- [ ] **P3 — Empty selectable years on some tiles** (pre-existing, found in DP-10): INT104C (7 years), INT105B (7),
+  INT105C (2), SAR118B (17) offer years with no rows. Hide those years in the tile's control.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
@@ -526,9 +531,9 @@ are recorded next to each item.
 - [x] **P2 — Re-pin the remaining 9b3e065d probes** *Done 2026-11-27 (peer session, merge of test/repin-24871b06): 13 files re-pinned to 24871b06, 71 skips now pass; values that changed are explained in the commit (an INS revision: POP201A births 2024 148,916 → 157,270). Left skipped on purpose: test_aq02_tasks/_pinned/_runner and test_pa03_recipe_evidence (recorded eval fixtures; re-recording is an eval-baseline task).* (test_at01_discovery, test_at01_changes,
   test_at01_scope, test_at01_recipes_links, test_aq04b, test_aq_discovery_county_unemployment,
   test_aq05a) so they run on 062bd2b0 instead of skipping.
-- [ ] **P2 — Pyramid and bar tiles over overlapping bands** (CH-08): `mixed_grain_on_axis` is now a
+- [x] **P2 — Pyramid and bar tiles over overlapping bands** (CH-08) *Done 2026-11-27 (DP-10).*: `mixed_grain_on_axis` is now a
   visible badge; the tile should restrict to one band set (AMG130M, AMG155F).
-- [ ] **P2 — Insights and `detect_trends` on one periodicity** (CH-05 remainder): the KPI change and
+- [x] **P2 — Insights and `detect_trends` on one periodicity** (CH-05 remainder) *Done 2026-11-27 (DP-10); `dataset_trends` changes at the next profile run.*: the KPI change and
   breakpoints still read mixed TIME_PERIOD values; the composer's time pin can disagree with them.
 - [ ] **P3 — Periodicity switch on the dataset page** (annual default, finest as toggle); show
   `aggregation.source_check.message` in the UI and in the tools' text; ranking chips should carry the
