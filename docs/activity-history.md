@@ -5,6 +5,27 @@
 
 
 
+## 2026-11-27 — DP-02 header filters, DP-03 share one number, DP-04 dev notes
+
+- **DP-02:** the data table's filters moved from a bar into a second header row: a checklist per dimension column
+  (search above 8 values), a from/to period range, min/max on the value. The header is built once per loaded
+  dataset and a redraw replaces only `<tbody>`, so open controls and the sort survive. Review change: the
+  checklist follows the Excel model (every box starts ticked; ticked = included), because "Niciuna" gave 0 rows
+  while unticking the last box gave all rows.
+- **DP-03:** a click on a value cell opens `/number.html`, a card for one raw INS cell: value and unit, full label,
+  "published by INS", notes, definition (a split child falls back to its parent's), source, data version, copy
+  link and citation, a series chart with the point marked, change from the previous period and a year earlier,
+  high and low. It uses only `/datasets/{code}`, `/data` and `/health`, so the static site needs no engine change.
+  Raw cells only; no OG tags yet (decided: PHP on DreamHost writes the tags, the API draws the image). Review
+  change: the previous period is taken within the same grain, because 2 of 4,068 time dimensions mix months,
+  quarters and years (PPA103A put "Luna decembrie 2007" before "Trimestrul I 2008").
+- **DP-04:** a dev-notes tool (`dev-notes.js`, `/notes.html`): URL + comment in `localStorage`, CSV export/import,
+  Markdown copy. On for localhost; elsewhere only after `?devnotes=1`; visitors never load it. Review change:
+  imported CSV is untrusted, so note ids are escaped and links allow only http(s).
+- **Checks:** full suite on DP-02 without the corpus, 2608 passed / 147 skipped (13.5 min); frontend files on the
+  final branch, 112 passed / 3 skipped; Playwright smokes by the agents and the review.
+- **Found:** the 2005 leu redenomination has no series-break note (PPA103A's high is in old lei); backlog.
+
 ## 2026-11-26 — DP-01 part 1 (option B): curated total options
 
 - **What:** `app/data/curated_totals.json` lists 16 datasets' total options that `TOTAL_RE` cannot recognise.
