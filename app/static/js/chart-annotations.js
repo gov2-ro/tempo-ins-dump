@@ -68,3 +68,29 @@ function applyAnnotations(chart, annotations) {
     // Series-index merge: attaches to the first series, leaves the rest as-is
     chart.setOption({ series: [patch] });
 }
+
+/**
+ * DP-07: a dashed line between the last old and the first new period of a recorded series
+ * break (curated `series_break` note). Does not change data. The side rule is
+ * NumberCore.sameSegment (one rule for the page and the share card).
+ *
+ * breakPosition(cats, parsedOf, breaks): cats = category labels in axis order;
+ * parsedOf(cat) = {year, month, quarter}; breaks = notes' `data` objects with a note `text`.
+ * Returns [{ x: fractional category index, note }] for each break inside the axis.
+ */
+function breakPositions(cats, parsedOf, breaks, core) {
+    core = core || (typeof NumberCore !== 'undefined' ? NumberCore : null);
+    if (!core || !cats?.length || !breaks?.length) return [];
+    const periods = cats.map((c, i) => ({ value: String(i), parsed: parsedOf(c) || {} }));
+    const out = [];
+    for (const b of breaks) {
+        const kept = core.sameSegment(periods, '0', [b]).periods;
+        // the first category's side must be a leading run: [0..k-1]
+        if (kept.length === periods.length || !kept.length || kept.length >= periods.length) continue;
+        if (!kept.every((p, i) => p.value === String(i))) continue;
+        out.push({ x: kept.length - 0.5, note: b });
+    }
+    return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { applyAnnotations, breakPositions };

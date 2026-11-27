@@ -1495,6 +1495,9 @@ class LensApp {
             await this.fetchAndRender();
             this._urlFilters = {}; // consume after first render
         } catch (err) {
+            // Old `X_judet` link: the dataset was folded into X_localitate (DP-07)
+            const next = err.status === 404 ? await API.judetSuccessor(code) : null;
+            if (next) { window.location.replace(API.codeSwapUrl(window.location.href, code, next)); return; }
             document.getElementById('dash-header').innerHTML =
                 `<div class="dash-title" style="color:var(--red)">Error loading dataset: ${err.message}</div>`;
         }
