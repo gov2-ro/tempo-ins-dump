@@ -30,6 +30,12 @@ see also [charting-ideas.md](charting-ideas.md)
   DreamHost has no server, so counts need a cookieless third-party counter with a public API (for example
   GoatCounter or Plausible) or a Cloudflare Worker; disclose it on the privacy page; low counts on most cards
   may look bad, so show them only above a threshold.
+- [ ] **P3 — Spin off the dev-notes widget as a product (owner, 2026-11-27).** A drop-in feedback widget for all
+  gov2.ro sites and beyond (DP-04 is the prototype: `app/static/js/dev-notes.js`, `/notes.html`). First research what
+  already exists. Starting list, not verified: Marker.io, BugHerd, Usersnap, Userback, Feedbucket, Ruttl, Pastel
+  (hosted visual feedback); open-source or self-hostable widgets to search for. Compare: no server vs hosted, element
+  picking, screenshots, export, privacy (no third-party calls on public sites), licence. Then decide build or adopt.
+  If build: its own repo, one script tag, no dependencies, config by `data-` attributes.
 - [ ] **P4 — Dev notes: pick an element (2026-11-27).** After DP-04: mark a page element, not only the URL.
   The note keeps a CSS selector and the element's text; the list page reopens the URL and highlights it.
   See "Later" in `docs/plans/dataset-page-v2-fixes/brief-dp04-dev-notes.md`.
