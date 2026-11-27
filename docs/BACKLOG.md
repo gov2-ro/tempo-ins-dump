@@ -51,7 +51,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P2 — Per-option KPI follow-ups (DP-06).** The card describes the whole dataset and does not follow the
   page filter (PA-02b rule: decide). 908 `arbitrary_pin` datasets still show "Total indisponibil": two or more pinned
   dimensions, or a dimension with more than 40 options. Review a sample for a better presentation.
-- [ ] **P2 — Dataset charts across a series break.** Line charts and the KPI change cross `series_break` notes
+- [x] **P2 — Dataset charts across a series break.** *Done 2026-11-27 (DP-07): markers and suppressed changes. Left: the note text as a hover tooltip on the break line (the chart's axis tooltip hides markLine tooltips; needs a shared tooltip formatter); break markers on `time`-type axes, if any.* Line charts and the KPI change cross `series_break` notes
   (leu 2005, census 2021/2022). Mark the break on the time axis (a vertical line with the note as tooltip), and
   do not compute a change across it in insights.
 - [ ] **P3 — DP-05 follow-ups.** `tests/browser/audit_pa01_races.py` still drives the per-tile year slider, which
@@ -461,7 +461,7 @@ are recorded next to each item.
   `dataset_coverage`, `kpi_total_checks`, nor its `view-profiles/*.json` and its `_index.json` entry
   (`generate_view_profiles.py --matrix` merges into the old index). AQ-11 deleted them by hand on the copy.
   Fix: let `swap_children` delete them, and test it.
-- [ ] **P2 — Redirect old `/dataset-v2.html?code=X_judet` links** (AQ-11). The served `sitemap.xml` lists all 95
+- [x] **P2 — Redirect old `/dataset-v2.html?code=X_judet` links** (AQ-11). *Done 2026-11-27 (DP-07): the page redirects in JS (v2 and v1); the sitemap lists only served codes. Left: `pages.py` answers HTTP 404 before the JS redirect; a server-side 301 would be cleaner.* The served `sitemap.xml` lists all 95
   removed `_judet` codes. Send each to its `_localitate` sibling (or the parent) in the static build and
   the app; drop the codes from the sitemap.
 - [ ] **P3 — `data/eval/agent_search_baseline.json` is stale** (found in AQ-11). All 17 questions already

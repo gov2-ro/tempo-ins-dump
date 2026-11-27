@@ -5,6 +5,21 @@
 
 
 
+## 2026-11-27 — DP-07 series breaks; small backlog items
+
+- **DP-07:** insights no longer compute `yoy`, `prev` or `overall` across a recorded `series_break` note
+  (`insights.breaks_between`, aware of `first_month`); `suppressed` gets `reason='series_break'` with `between`. The trend
+  sentence drops a breakpoint year that a note already records. Time-axis charts get a dashed "ruptură" markLine
+  (`__break`, from `chart-annotations.js` `breakPositions`, reusing `NumberCore.sameSegment`), merged with DP-05's
+  year marker. An old `X_judet` link that answers 404 redirects to `X_localitate`, then `X` (v2 and v1), keeping `lang`
+  and dropping `f`. Not done: the note text as a hover tooltip on the break line (the axis tooltip wins).
+- **Ask chat log** rotates past `TEMPO_ASK_LOG_MAX_BYTES` (256 MiB) to `.1`, like the MCP call log.
+- **Tests:** the full suite with the corpus took 17.9 min (2692 passed). One test takes 236 s
+  (`test_static_parity` real sample), now marked `slow`; AGENTS.md documents `-m "not slow"`. The agents' 25+ min runs
+  came from overlapping suites.
+- **Owner items:** push (nothing pushed), the leu note text (`decided.by` pending), the published-totals hero needs the
+  static build to record published cells or stays API-only.
+
 ## 2026-11-27 — DP-05 layout, DP-06 KPI per option, leu redenomination note
 
 - **DP-05 (merge f628f33):** `renderGrid` plans the layout from each tile's estimated content height (bars by
