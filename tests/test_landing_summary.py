@@ -7,7 +7,6 @@ import duckdb
 
 from at01_fixtures import add_dataset, add_search_columns, make_env
 
-TODAY = date.today()
 TIME = ("TIME_PERIOD", "Perioade", "time", [("Anul 2024", {"year": 2024})])
 # code: (days since its update, context code). Contexts: 10 > 1012 and 63 > 6025.
 UPDATES = {"P1": (0, "1012"), "P2": (1, "1012"), "P3": (2, "10"), "P4": (3, "1012"),
@@ -24,7 +23,7 @@ def build(corpus):
     db.execute("UPDATE matrices SET ultima_actualizare = NULL")
     for code, (days, ctx) in UPDATES.items():
         db.execute("UPDATE matrices SET ultima_actualizare = ?, context_code = ? WHERE matrix_code = ?",
-                   [str(TODAY - timedelta(days=days)), ctx, code])
+                   [str(date.today() - timedelta(days=days)), ctx, code])
     db.executemany("INSERT INTO contexts (context_code, context_name, parent_code, level) VALUES (?, ?, ?, ?)",
                    [("1", "A", "0", 0), ("10", "A.1", "1", 1), ("1012", "A.1.2", "10", 2),
                     ("2", "B", "0", 0), ("63", "B.18", "2", 1), ("6025", "B.18.1", "63", 2)])
@@ -39,7 +38,7 @@ def test_recent_updates_keep_30_days_and_three_per_category_with_context(tmp_pat
     # A.1 keeps its 3 latest (P4 is fourth); B.18 keeps day 30, not day 31; newest first
     assert [(r["matrix_code"], r["context_code"]) for r in recent] == [
         ("P1", "1012"), ("P2", "1012"), ("P3", "10"), ("T1", "6025"), ("T2", "6025")]
-    assert recent[0]["ultima_actualizare"] == str(TODAY)
+    assert recent[0]["ultima_actualizare"] == str(date.today())
 
 
 def test_latest_updates_are_the_two_newest_whatever_their_age(tmp_path, monkeypatch):
@@ -60,6 +59,6 @@ def test_latest_updates_are_the_two_newest_whatever_their_age(tmp_path, monkeypa
     summary = env.client.get("/api/corpus/summary").json()
     assert summary["recently_updated"] == []
     assert [(r["matrix_code"], r["ultima_actualizare"]) for r in summary["latest_updates"]] == [
-        ("P2", str(TODAY - timedelta(days=101))), ("P4", str(TODAY - timedelta(days=103)))]
+        ("P2", str(date.today() - timedelta(days=101))), ("P4", str(date.today() - timedelta(days=103)))]
     english = env.client.get("/api/corpus/summary", params={"lang": "en"}).json()["latest_updates"]
     assert english[0]["matrix_name"] == "Second (EN)"
