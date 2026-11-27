@@ -33,7 +33,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P4 — Dev notes: pick an element (2026-11-27).** After DP-04: mark a page element, not only the URL.
   The note keeps a CSS selector and the element's text; the list page reopens the URL and highlights it.
   See "Later" in `docs/plans/dataset-page-v2-fixes/brief-dp04-dev-notes.md`.
-- [ ] **P2 — KPI per option when a dimension has no total (2026-11-27).** Example: TUR105E_localitate shows
+- [x] **P2 — KPI per option when a dimension has no total (2026-11-27).** *Done 2026-11-27 (DP-06, merge 65ffe69): `latest_by_option` KPI; 706 of the 1,614 `arbitrary_pin` datasets get it. The static site shows it after the next build (insights are recorded whole).* Example: TUR105E_localitate shows
   "Total indisponibil: doar o selecție parțială, nu totalul". Cause: `TYPE` (18 accommodation types, dim_type
   `indicator`) has no total option and no verified partition (`dimension_structure`: `flat`, `additive` NULL), so
   the composer pins one option ("Hoteluri") and `insights.py` suppresses the pinned headline (`arbitrary_pin`).
@@ -42,11 +42,17 @@ see also [charting-ideas.md](charting-ideas.md)
   dimensions; never sum across the options. Open: which dimensions qualify (indicator-like, at most ~30 options?),
   and whether the collapse of the geo dimensions (locality → county → country, sparse data) is allowed here.
   Brief: `docs/plans/dataset-page-v2-fixes/brief-dp06-kpi-per-option.md` (one pinned dimension, 2–40 options).
+- [ ] **P2 — Per-option KPI follow-ups (DP-06).** The card describes the whole dataset and does not follow the
+  page filter (PA-02b rule: decide). 908 `arbitrary_pin` datasets still show "Total indisponibil": two or more pinned
+  dimensions, or a dimension with more than 40 options. Review a sample for a better presentation.
+- [ ] **P2 — Dataset charts across a series break.** Line charts and the KPI change cross `series_break` notes
+  (leu 2005, census 2021/2022). Mark the break on the time axis (a vertical line with the note as tooltip), and
+  do not compute a change across it in insights.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
   labelled as our grouping, not INS's, and summed only where the parts are verified additive.
-- [ ] **P2 — Leu redenomination (2005) is not a dataset note.** The number card for PPA103A (wheat, Lei/kg)
+- [x] **P2 — Leu redenomination (2005) is not a dataset note.** *Done 2026-11-27 (be13cad): note `leu-redenomination-2005` on 31 parent codes (scan: 51 files with a 2004/2005 ratio of 7,663–11,500; sub-annual break in July 2005, `data.first_month`). The number card keeps to the shared point's side of any series break. The dataset charts still cross it (next item). Owner: check the note text; `decided.by` says it is pending your check.* The number card for PPA103A (wheat, Lei/kg)
   shows the series high as "6.716 Lei / kg · Trimestrul I 2004": old lei, before 10,000 ROL = 1 RON. No note in
   `app/data/dataset_notes.json` mentions it. Find the datasets with lei values before 2005 and add a
   `series_break` note; the card's high/low and change (and the dataset charts) should not cross that break.
@@ -433,7 +439,9 @@ are recorded next to each item.
 - [ ] **P1 — Hero tile from `published_totals`** (audit CH-15, owner: ok). FOM106E opens on
   agriculture × men although INS publishes a Total series the app already stores. The composer's
   default pin should use the published cell when one exists; define how a Total with no parquet row
-  is presented.
+  is presented. *Blocker found 2026-11-27: the static site serves no published cells (`static-api.js` refuses
+  `value_source`), so a published hero needs the static build to record the published series first. Design
+  decision for the owner: record them per dataset in `build-static.py`, or keep the hero API-only.*
 - [x] **P1 — Pipeline: `has_time` for split children** (CH-10). Done on the copy
   `~/devbox/gov2/tempo-gen-20261118` (AQ-11, 2026-11-19): 339 profiles repaired, 0 left; the 11 other of the
   350 were `_judet` children that no longer exist. Not promoted yet; record `aq-11-record.md`.
