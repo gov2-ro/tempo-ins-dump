@@ -5,6 +5,17 @@
 
 
 
+## 2026-11-27 — Re-pinned probes, free test ports, REST windowing for locality columns (peer session ins-local-2711-2)
+
+- **Re-pin (merge 0ec8c18):** 13 corpus test files pinned to 24871b06; 71 skips now pass. One INS revision surfaced:
+  POP201A births 2024 148,916 → 157,270 (republished 2026-09-09). The aq02/pa03 eval fixtures stay skipped (backlog).
+- **Ports:** `tests/ports.py` `free_port()` replaces fixed ports (8094–8098, 8111–8114, 8171, 8191) that collided when
+  suites ran in parallel.
+- **Windowing:** `_rows_per_period` counted split children's REF_AREA_2 (`option_count` 0) as 1. POP107D_grupe_localitate
+  grouped by 4 dimensions was estimated at 1,596 rows/period, windowed to 31 periods, and failed with HTTP 500 (DuckDB
+  OOM). A grouped column with no recorded count now takes its distinct count (Python and `engine/query.js` alike):
+  5-period window, HTTP 200 in 1.0 s. The estimate stays an upper bound (cross product); static parity passes.
+
 ## 2026-11-27 — DP-08 and DP-09 (built by the peer sessions ins-local-2711-3 and -2)
 
 - **DP-08 (merge, Sonnet session):** the axis tooltip shows the series-break note on the two periods next to a break

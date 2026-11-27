@@ -528,7 +528,7 @@ are recorded next to each item.
 - [ ] **P3 — Periodicity switch on the dataset page** (annual default, finest as toggle); show
   `aggregation.source_check.message` in the UI and in the tools' text; ranking chips should carry the
   pin label; `.agg-badge-mixed` styling.
-- [ ] **P3 — Tests with fixed ports collide** (`test_at02_browser`, `test_static_parity`,
+- [x] **P3 — Tests with fixed ports collide** *Done 2026-11-27 (fix/night1): `tests/ports.py` `free_port()`; `test_static_parity` opens no port.* (`test_at02_browser`, `test_static_parity`,
   benchmark child tests) when several suites run at once; `test_aqlang_browser` needs the external CDNs.
 - [ ] **P3 — `policy.js` lacks the per-dimension `kpi_dimension_checks` mismatch rule** Python applies;
   a sum short of INS where INS's parts agree (POP201A) needs a coverage check, not a policy rule.
