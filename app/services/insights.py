@@ -31,6 +31,7 @@ CACHE_MAX = 512
 T = {
     'ro': {
         'latest': 'Ultima valoare',
+        'latest_by': 'Ultima valoare, pe {dim}',
         'yoy': 'Față de perioada anterioară',
         'yoy_year': 'Față de anul anterior',
         'overall': 'Schimbare totală',
@@ -50,6 +51,7 @@ T = {
     },
     'en': {
         'latest': 'Latest value',
+        'latest_by': 'Latest value, by {dim}',
         'yoy': 'vs. previous period',
         'yoy_year': 'vs. previous year',
         'overall': 'Overall change',
@@ -178,6 +180,7 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
     suppressed = []
     period_totals = []
     pinned_context = []
+    pinned_cols = []
     decision = None
     if time_dim:
         spec = _build_slice({'x_axis': time_dim['dim_column_name']},
@@ -206,6 +209,8 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             pinned_context = [
                 str(spec['filters'][a['column']][0]).strip()
                 for a in decision.dimensions if a['treatment'] == 'pinned_value']
+            pinned_cols = [a['column'] for a in decision.dimensions
+                           if a['treatment'] == 'pinned_value']
             if pinned_context and not refusal:
                 suppressed.append({'key': 'latest', 'outcome': ap.UNAVAILABLE,
                                    'reason': 'arbitrary_pin', 'column': None})
@@ -214,6 +219,16 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             suppressed.append({'key': 'latest', 'outcome': decision.outcome,
                                'reason': decision.reason,
                                'column': decision.blocking_dimension})
+
+    # DP-06: exactly one pinned dimension and no total for it -> show the
+    # latest value of each of its options instead of one number.
+    if time_dim and len(pinned_cols) == 1 and not period_totals:
+        by_option = _latest_by_option(
+            conn, matrix_code, dimensions, time_dim, pinned_cols[0],
+            actual_values, non_additive, struct, schema, unit_label,
+            tr['latest_by'])
+        if by_option:
+            kpis.append(by_option)
 
     # A summed total is published only when the source agrees (FIX-03 repair:
     # scripts/check-kpi-totals.py asked INS for the same cell).
@@ -397,6 +412,64 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         _cache.clear()
     _cache[key] = {'data': data, 'ts': now}
     return data
+
+
+LATEST_BY_OPTION_MIN, LATEST_BY_OPTION_MAX, LATEST_BY_OPTION_TOP = 2, 40, 10
+
+
+def _latest_by_option(conn, matrix_code, dimensions, time_dim, col,
+                      actual_values, non_additive, struct, schema,
+                      unit_label, label_tmpl) -> dict | None:
+    """Latest value per option of the one dimension that has no total (DP-06).
+
+    The dimension becomes an axis, so nothing is summed across its options;
+    every other dimension follows the same policy decision as the headline.
+    Returns None when the policy refuses or any pin remains.
+    """
+    dim = next((d for d in dimensions if d['dim_column_name'] == col), None)
+    if not dim:
+        return None
+    eff = _effective(dim, actual_values)
+    if not LATEST_BY_OPTION_MIN <= len(eff) <= LATEST_BY_OPTION_MAX:
+        return None
+    time_col = time_dim['dim_column_name']
+    spec = _build_slice({'x_axis': time_col, 'series': col}, dimensions,
+                        time_dim, None, actual_values, non_additive, struct)
+    decision = spec_decision(spec, dimensions, actual_values, struct,
+                             non_additive)
+    if not decision.available or any(
+            a['treatment'] == 'pinned_value' for a in decision.dimensions):
+        return None
+    rows, refusal = _fetch_slice(conn, matrix_code, dimensions,
+                                 _decided(spec, decision),
+                                 decision.agg_func or 'SUM', schema)
+    if refusal:
+        return None
+    rows = [(str(r[0]), r[1], r[2]) for r in rows
+            if r[0] is not None and r[1] is not None and r[2] is not None]
+    if not rows:
+        return None
+    latest = max(r[0] for r in rows)
+    labels = {str(dv): (o.get('label') or str(dv)) for o, dv in eff if dv is not None}
+    items = {}
+    for _, code, v in (r for r in rows if r[0] == latest):
+        items[str(code)] = {'value_code': str(code),
+                            'label': labels.get(str(code), str(code)).strip(),
+                            'value': v}
+    ordered = sorted(items.values(), key=lambda i: i['value'], reverse=True)
+    if len(ordered) < 2:
+        return None
+    period = _period_label(latest)
+    prov = ap.provenance(decision, source_code=matrix_code, period=period,
+                         unit=unit_label)
+    prov['scope'] = _kpi_scope(conn, matrix_code, decision, time_dim)
+    return {'key': 'latest_by_option',
+            'label': label_tmpl.format(dim=dim.get('dim_label') or col),
+            'dimension': col, 'dimension_label': dim.get('dim_label') or col,
+            'period': period, 'unit': unit_label,
+            'items': ordered[:LATEST_BY_OPTION_TOP],
+            'more': max(0, len(ordered) - LATEST_BY_OPTION_TOP),
+            'provenance': prov}
 
 
 def _pinned_labels(spec, decision, dimensions, actual_values) -> list[str]:
