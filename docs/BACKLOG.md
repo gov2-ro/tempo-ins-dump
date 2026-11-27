@@ -59,6 +59,15 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P2 — The full pytest suite is too slow for agent work.** About 2755 tests; one run took more than 25
   minutes on the Mac (2026-11-27). Find the slow files (`--durations=30`), mark them, and document a fast subset
   for frontend work.
+- [ ] **P1 — DP-05: layout by content size, one year control, map zoom (2026-11-27).** Brief:
+  `docs/plans/dataset-page-v2-fixes/brief-dp05-layout.md`. Example: TUR105E_localitate (stretched map, year
+  slider 1,000 px under the map, 18 small multiples in a side column).
+- [ ] **P3 — Context ratios: per capita, per km², and similar (2026-11-27).** Enrich values with a ratio where it
+  applies: per 1,000 inhabitants (population from `core-assets`, `/api/reference/population`), per km² (UAT and
+  county areas from `core-assets` polygons), per bed-place or per household where INS publishes the denominator.
+  The discovery defaults already route some tourism ratios. Open points: the denominator's year and geography
+  must match the value's (locality vs county, census year vs estimate); a ratio is our computation, so label it and
+  keep INS's own cell next to it; only extensive measures (counts, sums), never rates or indices.
 - [ ] **P4 — Choose the index base year.** DP-01 keeps the index base at the first period in the data
   (owner decision 2026-11-26, option A). If users ask: click a year to make it 100, kept in the URL.
 - [ ] **P1 — DP-01: total inside a label, index notes, option pills, table filters.** Brief:
