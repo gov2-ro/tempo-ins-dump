@@ -99,6 +99,8 @@ see also [charting-ideas.md](charting-ideas.md)
   Before the install: run one monthly sweep run on the Mac (untested: does a new matrix get its context row?), and
   check whether the 2.2 GB node parity gate fits on the VPS (install Node and measure, add swap, or run it on the Mac).
   Open owner questions: `promote.sh --accept-failures` for a candidate with failed matrices; keep or delete `data.prev`.
+  *Readiness report 2026-11-27 (read-only, from the VPS): `docs/plans/hz-5b-readiness-2026-11-27.md` — 4 blockers
+  (DreamHost key/paths, seed rsync, log path, push first) and 8 owner decisions (disk: grow the volume; cron time; …).*
   `deploy.sh` now sources `lib.sh` and has not run against the host yet: read its dry run carefully.
 - [ ] **P3 — Extend the stale INS-check rule beyond the dataset page.** `insights` passes the KPI's period to
   `dataset_meta.source_total_gate`; the `/data` headline, composer tiles and `tools/query` do not. Covering them
