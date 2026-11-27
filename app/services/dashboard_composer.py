@@ -209,6 +209,69 @@ def _level_filter(dim, effective, struct: dict | None,
     return members if len(members) >= 2 else None
 
 
+# Bars stack or rank the options of a dimension, so overlapping options mislead.
+# Line, area and small-multiple tiles draw each published series on its own.
+BAND_SET_CHARTS = frozenset({
+    'population_pyramid', 'bar_vertical', 'horizontal_bar', 'stacked_bar', 'grouped_bar'})
+_GEO_FINEST_LAST = ('macroregion', 'region', 'county', 'locality')
+
+
+def _disjoint_ages(effective) -> list | None:
+    """The largest set of pairwise disjoint age ranges, the one covering more
+    years on a tie. None when an option has no parsed range or none overlap."""
+    if ap.age_ranges_overlap([o for o, _ in effective]) is not True:
+        return None
+    spans = []
+    for entry in effective:
+        p = entry[0].get('parsed') or {}
+        lo, hi = p.get('age_min'), p.get('age_max')
+        spans.append((lo if lo is not None else 0, hi if hi is not None else 10 ** 6, entry))
+    spans.sort(key=lambda s: (s[1], s[0]))
+    # best[i]: ((count, years), entries) over the first i ranges, by upper age.
+    best = [((0, 0), [])]
+    for i, (lo, hi, entry) in enumerate(spans):
+        before = sum(1 for s in spans[:i] if s[1] < lo)
+        (n, years), kept = best[before]
+        take = ((n + 1, years + hi - lo + 1), kept + [entry])
+        best.append(max(best[i], take, key=lambda b: b[0]))
+    return best[-1][1]
+
+
+def _finest_geo(effective) -> list | None:
+    """The members of the finest geo level, when the options mix levels. A
+    national Total is not a level. None when an option's level is unknown."""
+    rest = [(o, v) for o, v in effective
+            if (o.get('parsed') or {}).get('geo_level') != 'national']
+    levels = {(o.get('parsed') or {}).get('geo_level') for o, _ in rest}
+    if len(levels) < 2 or not levels <= set(_GEO_FINEST_LAST):
+        return None
+    finest = max(levels, key=_GEO_FINEST_LAST.index)
+    return [(o, v) for o, v in rest if o['parsed']['geo_level'] == finest]
+
+
+def _axis_band_filter(dim, effective) -> list[str] | None:
+    """Filter values for one set of non-overlapping options of an age or geo
+    dimension with no verified level (DP-10), or None (nothing to restrict).
+
+    A disjoint set is not a verified partition: never sum over it.
+    """
+    pick = {'age': _disjoint_ages, 'geo': _finest_geo}.get(dim.get('dim_type'))
+    kept = pick(effective) if pick else None
+    if not kept or len(kept) < 2:
+        return None
+    return list(dict.fromkeys(
+        x for o, v in kept for x in _pin_values(dim, o, v)))
+
+
+def _band_set(dim, effective, values: list) -> dict:
+    """What a band filter keeps and leaves out, as labels (for the tile badge)."""
+    kept, omitted = [], []
+    for o, v in effective:
+        used = any(x in values for x in _pin_values(dim, o, v))
+        (kept if used else omitted).append((o.get('label') or '').strip())
+    return {'column': _col(dim), 'kept': kept, 'omitted': omitted}
+
+
 def _pin_values(dim, opt, data_value) -> list[str]:
     """Filter values that pin a dimension to one option.
 
@@ -273,6 +336,20 @@ def _period_granularity(opt: dict, value) -> str | None:
     return None
 
 
+def pick_granularity(counts: dict) -> str | None:
+    """The periodicity to show, from {periodicity: number of periods}. Annual
+    wins with at least MIN_GRANULARITY_POINTS points, otherwise the finest
+    periodicity that has that many. None when fewer than two periodicities.
+    Shared with detect_trends.py."""
+    if len(counts) < 2:
+        return None
+    if counts.get('annual', 0) >= MIN_GRANULARITY_POINTS:
+        return 'annual'
+    pick = next((g for g in GRANULARITY_FINEST_FIRST
+                 if counts.get(g, 0) >= MIN_GRANULARITY_POINTS), None)
+    return pick or max(counts, key=lambda g: (counts[g], -GRANULARITY_FINEST_FIRST.index(g)))
+
+
 def time_granularity(time_dim, actual_values) -> dict | None:
     """The one periodicity a time axis shows when the data mixes several.
 
@@ -291,15 +368,9 @@ def time_granularity(time_dim, actual_values) -> dict | None:
         g = _period_granularity(o, v)
         if g:
             by.setdefault(g, []).append((o, v))
-    if len(by) < 2:
+    pick = pick_granularity({g: len(entries) for g, entries in by.items()})
+    if pick is None:
         return None
-    if len(by.get('annual', ())) >= MIN_GRANULARITY_POINTS:
-        pick = 'annual'
-    else:
-        pick = next((g for g in GRANULARITY_FINEST_FIRST
-                     if len(by.get(g, ())) >= MIN_GRANULARITY_POINTS), None)
-        if pick is None:
-            pick = max(by, key=lambda g: (len(by[g]), -GRANULARITY_FINEST_FIRST.index(g)))
     return {'column': _col(time_dim), 'granularity': pick, 'entries': by[pick],
             'omitted': [g for g in GRANULARITY_FINEST_FIRST if g in by and g != pick]}
 
@@ -705,6 +776,33 @@ class _SliceProbe:
             return {}
         return {r[0]: r[1] for r in rows if r[0] is not None}
 
+    def drawn_values(self, col: str, filters: dict, time_dim, actual_values,
+                     latest_only: bool) -> dict:
+        """{value: rows} of `col` in what the tile draws. A time axis draws every
+        period; a timeline (pyramid) opens on the latest one (`latest_only`); a
+        pinned period is already in the filters."""
+        if latest_only:
+            time_col = _col(time_dim)
+            present = self.values_with(time_col, filters)
+            latest = _latest_time_entry(time_dim, [
+                (o, v) for o, v in _effective(time_dim, actual_values)
+                if any(x in present for x in _pin_values(time_dim, o, v))])
+            if latest is None:
+                return {}
+            filters = {**filters, time_col: [
+                x for x in _pin_values(time_dim, *latest) if x in present]}
+        return self.values_with(col, filters)
+
+    def empties_a_period(self, col: str, values: list, filters: dict, time_dim,
+                         actual_values) -> bool:
+        """Would restricting `col` to `values` leave a period of the tile's year
+        control without rows? One query: the periods that do have rows."""
+        time_col = _col(time_dim)
+        others = {k: v for k, v in filters.items() if k != time_col}
+        present = self.values_with(time_col, {**others, col: values})
+        return any(v is not None and str(v) not in present
+                   for _, v in _effective(time_dim, actual_values))
+
     def repin(self, spec: dict, actual_values, struct) -> dict:
         """Re-pick off-axis pins when their combination matches no row.
 
@@ -769,6 +867,60 @@ def _settle(spec: dict, dimensions: list, actual_values, struct, non_additive: b
     refusal = probe.refusal(spec, decision) if (probe is not None and decision.available) \
         else None
     return spec, decision, refusal
+
+
+def _band_slice(spec: dict, roles: dict, chart_type: str, dimensions: list, time_dim,
+                actual_values, struct, probe: '_SliceProbe | None') -> tuple[dict, dict | None]:
+    """(spec, band_set) for a settled tile (DP-10): a bar or pyramid axis with
+    no verified level keeps non-overlapping options, chosen among those with
+    rows in what the tile draws (for geo: the level is chosen there, and all its
+    members are kept). Fewer than two such options, or a geo level that would
+    empty a period of the year control: no band set, so the restriction never
+    empties a tile. Never used to sum."""
+    if probe is None or chart_type not in BAND_SET_CHARTS:
+        return spec, None
+    time_col = _col(time_dim) if time_dim else None
+    # Time on the timeline role only: the tile opens on one period of it.
+    latest_only = bool(time_col) and roles.get('timeline') == time_col and time_col not in (
+        roles.get('x_axis'), roles.get('series'), roles.get('facet'))
+    banded = []
+    for col in dict.fromkeys(roles.get(r) for r in ('x_axis', 'series', 'facet')):
+        dim = next((d for d in dimensions if _col(d) == col), None)
+        if dim is None or col not in spec['group_by'] or dim.get('dim_type') not in ('age', 'geo'):
+            continue
+        eff = _effective(dim, actual_values)
+        if _level_filter(dim, eff, struct) is not None:
+            continue        # a verified level always wins
+        present = probe.drawn_values(col, spec['filters'], time_dim, actual_values,
+                                     latest_only)
+        drawn = [(o, v) for o, v in eff
+                 if any(x in present for x in _pin_values(dim, o, v))]
+        band = _axis_band_filter(dim, drawn)
+        if not band:
+            continue
+        if dim['dim_type'] == 'geo':
+            # The drawn period picks the level; every member of it stays, so a
+            # reader who picks another period keeps all its areas.
+            level = next(o['parsed']['geo_level'] for o, v in drawn
+                         if band[0] in _pin_values(dim, o, v))
+            band = list(dict.fromkeys(
+                x for o, v in eff if (o.get('parsed') or {}).get('geo_level') == level
+                for x in _pin_values(dim, o, v)))
+            drawn = eff
+            if time_col in spec['filters'] and time_col not in spec['group_by'] \
+                    and probe.empties_a_period(col, band, spec['filters'], time_dim,
+                                               actual_values):
+                continue
+        filters = {**spec['filters'], col: band}
+        spec = {**spec, 'filters': filters,
+                'slice_id': _slice_id(spec['group_by'], filters)}
+        banded.append(_band_set(dim, drawn, band))
+    if not banded:
+        return spec, None
+    # One entry per tile; two restricted axes are listed together.
+    return spec, {'column': banded[0]['column'],
+                  'kept': [x for b in banded for x in b['kept']],
+                  'omitted': [x for b in banded for x in b['omitted']]}
 
 
 def _refused(chart_id: str, axis: str, refusal: dict) -> dict:
@@ -1010,6 +1162,17 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
     def settle(spec):
         return _settle(spec, dimensions, actual_values, struct, non_additive, probe)
 
+    def settle_banded(spec, roles, chart_type):
+        spec, decision, refusal = settle(spec)
+        if decision.available and not refusal:
+            narrow, band_set = _band_slice(spec, roles, chart_type, dimensions, time_dim,
+                                           actual_values, struct, probe)
+            if band_set:
+                again = settle(narrow)
+                if again[1].available and not again[2]:
+                    return (*again, band_set)
+        return spec, decision, refusal, None
+
     candidates = [r for r in ranked
                   if r['chart_type'] != 'table' and r.get('score', 0) >= MIN_SCORE]
     if not candidates:
@@ -1101,7 +1264,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
         spec = _build_slice(roles, dimensions, time_dim, chart_type,
                             actual_values, non_additive, struct,
                             time_gran=time_gran, drop_series_total=True)
-        spec, decision, refusal = settle(spec)
+        spec, decision, refusal, band_set = settle_banded(spec, roles, chart_type)
         if not decision.available:
             suppressed.append(_suppressed(entry['chart_type'], axis, decision))
             continue
@@ -1120,6 +1283,8 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             'controls': _tile_controls(spec, dimensions, actual_values, struct),
             'annotations': _annotations_for(axis, spec['group_by'], time_col, trend),
         })
+        if band_set:
+            charts[-1]['band_set'] = band_set
         if views and default_view:
             charts[-1]['views'] = views
             charts[-1]['default_view'] = default_view
@@ -1191,7 +1356,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
             spec = _build_slice(roles, dimensions, time_dim, 'horizontal_bar',
                                 actual_values, non_additive, struct,
                                 time_gran=time_gran, drop_series_total=True)
-            spec, decision, refusal = settle(spec)
+            spec, decision, refusal, band_set = settle_banded(spec, roles, 'horizontal_bar')
             if not decision.available or refusal:
                 suppressed.append(_refused('ranking', 'ranking', refusal) if refusal
                                   else _suppressed('ranking', 'ranking', decision))
@@ -1209,6 +1374,7 @@ def compose_dashboard(sig: dict, ranked: list[dict], dimensions: list,
                 'data': spec,
                 'controls': _tile_controls(spec, dimensions, actual_values, struct),
                 'annotations': [],
+                **({'band_set': band_set} if band_set else {}),
             })
             axes_used.add('ranking')
 

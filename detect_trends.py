@@ -10,6 +10,7 @@ import time
 import duckdb
 
 from duckdb_config import DB_FILE, corpus_parquet
+from app.services.dashboard_composer import _period_granularity, pick_granularity
 DB_PATH = str(DB_FILE)
 
 
@@ -93,6 +94,38 @@ def _extract_sub_period(time_str, granularity):
     return None
 
 
+_PERIODS_PER_YEAR = {"quarterly": 4, "monthly": 12}
+
+
+def _year_series(code, rows):
+    """[(year, total)] from rows of (periodicity, year, period key, total).
+
+    A time dim that mixes periodicities keeps one (the composer's rule), so a
+    year is never added to its own quarters. A year built from quarters or
+    months then needs all of them.
+    """
+    counts = {}
+    for g in (r[0] for r in rows if r[0]):
+        counts[g] = counts.get(g, 0) + 1
+    pick = pick_granularity(counts)
+    if pick:
+        rows = [r for r in rows if r[0] == pick]
+    totals, periods = {}, {}
+    for _, year, key, total in rows:
+        if year:
+            totals[year] = totals.get(year, 0) + float(total)
+            periods.setdefault(year, set()).add(key)
+    need = _PERIODS_PER_YEAR.get(pick)
+    if need:
+        short = sorted(y for y in totals if len(periods[y]) < need)
+        if short:
+            print(f"  {code}: {pick} data, incomplete years left out: "
+                  f"{', '.join(map(str, short))}")
+        for year in short:
+            del totals[year]
+    return sorted(totals.items())
+
+
 def process_dataset(conn, matrix_code, parquet_path, time_col, geo_col, time_granularity):
     result = {
         "matrix_code": matrix_code, "trend_direction": None, "trend_slope": None,
@@ -117,21 +150,26 @@ def process_dataset(conn, matrix_code, parquet_path, time_col, geo_col, time_gra
                 WHERE "{val_col}" IS NOT NULL
                 GROUP BY TIME_PERIOD
             """).fetchall()
-            # Aggregate by year
-            year_totals = {}
-            for tp, total in raw:
-                yr = _extract_year(tp)
-                if yr:
-                    year_totals[yr] = year_totals.get(yr, 0) + float(total)
-            ts = sorted(year_totals.items())
+            # Aggregate by year, from one periodicity
+            ts = _year_series(matrix_code, [
+                (_period_granularity({}, tp), _extract_year(tp), str(tp), total)
+                for tp, total in raw])
         else:
             # v2: join on nom_item_id
-            query = f"""SELECT dop.year, SUM(p.value) as total
-                FROM read_parquet(?) p
+            join = f"""FROM read_parquet(?) p
                 JOIN dimension_options_parsed dop ON p."{time_col}" = dop.nom_item_id AND dop.dim_type = 'time'
-                WHERE dop.year IS NOT NULL AND p.value IS NOT NULL
-                GROUP BY dop.year ORDER BY dop.year"""
-            ts = conn.execute(query, [parquet_path]).fetchall()
+                WHERE dop.year IS NOT NULL AND p.value IS NOT NULL"""
+            try:
+                raw = conn.execute(
+                    f"SELECT dop.year, dop.quarter, dop.month, SUM(p.value) {join} GROUP BY ALL",
+                    [parquet_path]).fetchall()
+                ts = _year_series(matrix_code, [
+                    ("monthly" if m else "quarterly" if q else "annual", y, (q, m), total)
+                    for y, q, m, total in raw])
+            except duckdb.BinderException:
+                print(f"  {matrix_code}: periodicity unknown, all periods summed per year")
+                ts = conn.execute(f"SELECT dop.year, SUM(p.value) {join} "
+                                  "GROUP BY dop.year ORDER BY dop.year", [parquet_path]).fetchall()
     except Exception:
         result["trend_direction"] = "no_time"
         return result

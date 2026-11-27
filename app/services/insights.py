@@ -16,7 +16,8 @@ from app.services.chart_selector import TOTAL_RE as _TOTAL_RE
 from app.services.dataset_meta import get_aggregation_context, get_dataset_meta, _parquet_dim_values
 from app.services.dataset_meta import source_total_gate as _source_total_gate
 from app.services.dashboard_composer import (
-    _build_slice, _effective, _total_entry, primary_time_dim, spec_decision)
+    _build_slice, _effective, _total_entry, primary_time_dim, spec_decision,
+    time_granularity)
 from app.services import aggregation_policy as ap
 from app.services import grain_guard
 from app.services.query_builder import (
@@ -197,6 +198,8 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
     schema = resolve_parquet_schema(conn, matrix_code)
 
     time_dim = primary_time_dim(dimensions)
+    # Mixed periodicity: every number shows the one the tiles show (DP-10).
+    time_gran = time_granularity(time_dim, actual_values)
     geo_dim = next((d for d in dimensions if d['dim_type'] == 'geo'), None)
     unit_dim = next((d for d in dimensions if d['dim_type'] == 'unit'), None)
     unit_label = (unit_dim['options'][0]['label']
@@ -224,7 +227,8 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         spec = _build_slice({'x_axis': time_dim['dim_column_name']},
                             dimensions, time_dim,
                             actual_values=actual_values,
-                            non_additive=non_additive, struct=struct)
+                            non_additive=non_additive, struct=struct,
+                            time_gran=time_gran)
         decision = spec_decision(spec, dimensions, actual_values, struct,
                                  non_additive)
         if decision.available:
@@ -264,7 +268,7 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         by_option = _latest_by_option(
             conn, matrix_code, dimensions, time_dim, pinned_cols[0],
             actual_values, non_additive, struct, schema, unit_label,
-            tr['latest_by'])
+            tr['latest_by'], time_gran)
         if by_option:
             kpis.append(by_option)
 
@@ -296,6 +300,11 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             p['scope'] = scope_block
             return p
 
+        latest_prov = _prov()
+        if time_gran:
+            latest_prov['granularity'] = time_gran['granularity']
+            latest_prov['granularity_omitted'] = time_gran['omitted']
+
         kpis.append({
             'key': 'latest', 'label': tr['latest'],
             'value': latest_v, 'period': period,
@@ -303,7 +312,7 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             'context': pinned_context,
             'sparkline': [v for _, v in period_totals[-12:]],
             'sparkline_periods': [str(p) for p, _ in period_totals[-12:]],
-            'provenance': _prov(),
+            'provenance': latest_prov,
         })
 
         # Headline change: same period last year for sub-annual data, else the
@@ -410,7 +419,8 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
     if rank_dim:
         spec = _build_slice({'x_axis': rank_dim['dim_column_name']},
                             dimensions, time_dim, 'horizontal_bar',
-                            actual_values, non_additive, struct)
+                            actual_values, non_additive, struct,
+                            time_gran=time_gran)
         rank_decision = spec_decision(spec, dimensions, actual_values, struct,
                                       non_additive)
         # The same rule as the 'latest' KPI (E4): a ranking of an arbitrary
@@ -474,7 +484,7 @@ LATEST_BY_OPTION_MIN, LATEST_BY_OPTION_MAX, LATEST_BY_OPTION_TOP = 2, 40, 10
 
 def _latest_by_option(conn, matrix_code, dimensions, time_dim, col,
                       actual_values, non_additive, struct, schema,
-                      unit_label, label_tmpl) -> dict | None:
+                      unit_label, label_tmpl, time_gran=None) -> dict | None:
     """Latest value per option of the one dimension that has no total (DP-06).
 
     The dimension becomes an axis, so nothing is summed across its options;
@@ -489,7 +499,8 @@ def _latest_by_option(conn, matrix_code, dimensions, time_dim, col,
         return None
     time_col = time_dim['dim_column_name']
     spec = _build_slice({'x_axis': time_col, 'series': col}, dimensions,
-                        time_dim, None, actual_values, non_additive, struct)
+                        time_dim, None, actual_values, non_additive, struct,
+                        time_gran=time_gran)
     decision = spec_decision(spec, dimensions, actual_values, struct,
                              non_additive)
     if not decision.available or any(
