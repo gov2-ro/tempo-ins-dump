@@ -2207,7 +2207,7 @@ class DashboardV2 {
                     this.code, this.expandedUserFilters(), TABLE_ROW_CAP);
                 this.tableData = { key: filterKey, data };
                 this.tableSort = null;
-                this.tableFilter = this._newTableFilter();
+                this.tableFilter = TableFilterCore.newFilter();
             } catch (e) {
                 console.error('Table fetch failed:', e);
                 this.tableData = null;
@@ -2216,7 +2216,7 @@ class DashboardV2 {
             }
         }
         const { columns, rows: allRows, column_labels } = this.tableData.data;
-        this.tableFilter ||= this._newTableFilter();
+        this.tableFilter ||= TableFilterCore.newFilter();
         const tf = this.tableFilter;
         const timeCol = columns.findIndex(c => (this.metadata.dimensions || []).some(
             d => d.dim_type === 'time' && d.dim_column_name === c));
@@ -2233,39 +2233,9 @@ class DashboardV2 {
         }
 
         // Filters act on the loaded rows only; no new request.
-        const min = tf.min === '' ? NaN : Number(tf.min);
-        const max = tf.max === '' ? NaN : Number(tf.max);
-        const bounded = !Number.isNaN(min) || !Number.isNaN(max);
-        const active = Object.keys(tf.cols).length > 0 || !!tf.from || !!tf.to || bounded;
-        const rows = !active ? allRows : allRows.filter(r => {
-            for (const [ci, set] of Object.entries(tf.cols)) {
-                if (!set.has(String(r[ci]))) return false;
-            }
-            if (timeCol !== -1) {
-                const t = String(r[timeCol]);
-                if (tf.from && t < tf.from) return false;
-                if (tf.to && t > tf.to) return false;
-            }
-            if (valCol !== -1 && bounded) {
-                const v = r[valCol];
-                if (v == null) return false;  // a null value fails any bound
-                if (!Number.isNaN(min) && v < min) return false;
-                if (!Number.isNaN(max) && v > max) return false;
-            }
-            return true;
-        });
-
-        let sorted = rows;
-        if (this.tableSort) {
-            const { col, dir } = this.tableSort;
-            sorted = [...rows].sort((a, b) => {
-                const va = a[col], vb = b[col];
-                if (va == null) return 1;
-                if (vb == null) return -1;
-                if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-                return String(va).localeCompare(String(vb)) * dir;
-            });
-        }
+        const active = TableFilterCore.isActive(tf);
+        const rows = TableFilterCore.applyFilter(allRows, tf, { timeCol, valCol });
+        const sorted = TableFilterCore.sortRows(rows, this.tableSort);
 
         const table = wrap.querySelector('table');
         table.querySelectorAll('th.dbv2-th-name').forEach(th => {
@@ -2302,14 +2272,9 @@ class DashboardV2 {
         if (reset) reset.classList.toggle('hidden', !active);
     }
 
-    _newTableFilter() { return { cols: {}, from: '', to: '', min: '', max: '' }; }
-
     /** Does column `i` carry an active table filter? */
     _tfColActive(i, timeCol, valCol) {
-        const tf = this.tableFilter;
-        if (i === timeCol) return !!(tf.from || tf.to);
-        if (i === valCol) return tf.min !== '' || tf.max !== '';
-        return !!tf.cols[i];
+        return TableFilterCore.colActive(this.tableFilter, i, timeCol, valCol);
     }
 
     closeTablePopover() {
@@ -2359,9 +2324,7 @@ class DashboardV2 {
             // Excel model: a ticked box is included; no filter = all ticked.
             cb.checked = !tf.cols[ci] || tf.cols[ci].has(v);
             cb.addEventListener('change', () => {
-                const set = tf.cols[ci] ||= new Set(vals);
-                if (cb.checked) set.add(v); else set.delete(v);
-                if (set.size === vals.length) delete tf.cols[ci];
+                TableFilterCore.toggle(tf, ci, v, vals, cb.checked);
                 apply();
             });
             const text = label(ci, v);
@@ -2371,12 +2334,12 @@ class DashboardV2 {
             boxes.push([cb, lab]);
         }
         mkLink(this.ui.tableFilterAll, () => {
-            delete tf.cols[ci];
+            TableFilterCore.selectAll(tf, ci);
             boxes.forEach(([cb]) => { cb.checked = true; });
             apply();
         });
         mkLink(this.ui.tableFilterNone, () => {
-            tf.cols[ci] = new Set();  // explicit empty selection: no rows match
+            TableFilterCore.selectNone(tf, ci);
             boxes.forEach(([cb]) => { cb.checked = false; });
             apply();
         });
@@ -2516,7 +2479,7 @@ class DashboardV2 {
         reset.title = this.ui.tableFilterTip;
         reset.addEventListener('click', () => {
             this.closeTablePopover();
-            this.tableFilter = this._newTableFilter();
+            this.tableFilter = TableFilterCore.newFilter();
             this._tableFilterBuilt = false;
             this.renderTable();
         });
