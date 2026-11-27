@@ -835,6 +835,7 @@ body.sidebar-open .dbv2-main {
 .dbv2-tf-range, .dbv2-tf-minmax { display: flex; gap: 4px; padding: 0; border: 0; background: none; }
 .dbv2-tf-range select, .dbv2-tf-minmax input { font-size: 0.72rem; min-width: 0; width: 84px; border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px; background: var(--bg-1); color: var(--text-1); }
 .dbv2-tf-range.on select, .dbv2-tf-minmax.on input { border-color: var(--accent); }
+.dbv2-tf-minmax input { width: 64px; }
 .dbv2-tf-pop { position: fixed; z-index: 1000; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 8px; font-size: 0.78rem; color: var(--text-1); }
 .dbv2-tf-pop-top { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
 .dbv2-tf-search { width: 100%; box-sizing: border-box; font-size: 0.78rem; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-1); color: var(--text-1); }

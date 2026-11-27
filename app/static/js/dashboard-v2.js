@@ -1886,11 +1886,12 @@ class DashboardV2 {
             const lab = document.createElement('label');
             const cb = document.createElement('input');
             cb.type = 'checkbox';
-            cb.checked = !!tf.cols[ci]?.has(v);
+            // Excel model: a ticked box is included; no filter = all ticked.
+            cb.checked = !tf.cols[ci] || tf.cols[ci].has(v);
             cb.addEventListener('change', () => {
-                const set = tf.cols[ci] ||= new Set();
+                const set = tf.cols[ci] ||= new Set(vals);
                 if (cb.checked) set.add(v); else set.delete(v);
-                if (!set.size) delete tf.cols[ci];
+                if (set.size === vals.length) delete tf.cols[ci];
                 apply();
             });
             const text = label(ci, v);
@@ -1901,7 +1902,7 @@ class DashboardV2 {
         }
         mkLink(this.ui.tableFilterAll, () => {
             delete tf.cols[ci];
-            boxes.forEach(([cb]) => { cb.checked = false; });
+            boxes.forEach(([cb]) => { cb.checked = true; });
             apply();
         });
         mkLink(this.ui.tableFilterNone, () => {
