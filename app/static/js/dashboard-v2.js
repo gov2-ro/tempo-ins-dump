@@ -60,6 +60,7 @@ const UI_STRINGS = {
                        quarterly: { only: 'doar date trimestriale', name: 'trimestriale' },
                        monthly: { only: 'doar date lunare', name: 'lunare' } },
         granularityTip: l => `Datele conțin mai multe periodicități; acest grafic o arată pe una singură. Omise: ${l}.`,
+        granularityKpi: (g, l) => `date ${g}; există și date ${l}`,
         bandSet: 'Grupe fără suprapunere',
         bandSetTip: l => `Graficul arată doar grupe care nu se suprapun. Omise: ${l}.`,
         mixedGrain: 'niveluri amestecate',
@@ -157,6 +158,7 @@ const UI_STRINGS = {
                        quarterly: { only: 'quarterly data only', name: 'quarterly' },
                        monthly: { only: 'monthly data only', name: 'monthly' } },
         granularityTip: l => `The data mix several periodicities; this chart shows one. Left out: ${l}.`,
+        granularityKpi: (g, l) => `${g} data; ${l} data also exist`,
         bandSet: 'Non-overlapping groups',
         bandSetTip: l => `The chart shows only groups that do not overlap. Omitted: ${l}.`,
         mixedGrain: 'mixed levels',
@@ -807,6 +809,14 @@ class DashboardV2 {
         }).join('');
     }
 
+    /** "annual data; quarterly data also exist" for a KPI from a mixed dataset (DP-10). */
+    granularityText(prov) {
+        const g = prov?.granularity;
+        if (!g || !prov.granularity_omitted?.length) return '';
+        const name = x => this.ui.granularity?.[x]?.name || x;
+        return this.ui.granularityKpi(name(g), prov.granularity_omitted.map(name).join(', '));
+    }
+
     renderInsights(ins) {
         if (!ins) return;
         const kpiEl = document.getElementById('dbv2-kpis');
@@ -834,7 +844,9 @@ class DashboardV2 {
                 // dataset shape (e.g. split parent) — hide it rather than show 5156%
                 if (k.fill_rate != null && k.fill_rate <= 1) sub = `${this.ui.fillRate}: ${Math.round(k.fill_rate * 100)}%`;
             }
-            return `<div class="dbv2-kpi" ${k.provenance ? `title="${_escHtml(aggMethodTitle(k.provenance, this.lang))}"` : ''}>
+            const tip = k.provenance ? [aggMethodTitle(k.provenance, this.lang), this.granularityText(k.provenance)]
+                .filter(Boolean).join(' · ') : '';
+            return `<div class="dbv2-kpi" ${k.provenance ? `title="${_escHtml(tip)}"` : ''}>
                 <div class="dbv2-kpi-label">${k.label}</div>
                 <div class="dbv2-kpi-value">${value}</div>
                 ${sub ? `<div class="dbv2-kpi-sub">${sub}</div>` : ''}
