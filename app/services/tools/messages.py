@@ -265,6 +265,11 @@ TEXT = {
         "query.unverified_structure": "The options of {col} have no verified structure (they may "
                                       "nest or include totals), so combining them was refused. "
                                       "Nothing was summed.",
+        "query.subset_options": "{col} has \"din care\" (of which) options ({subset}). Each one is already "
+                                "counted in the option before it, so summing {col} whole would count the "
+                                "same units twice. Nothing was summed.",
+        "query.without_subset": "Query the other {n} {col} options as one explicit set, without the "
+                                "\"din care\" options; the policy checks that set again. Candidate.",
         "query.pin_one": "List the exact {col} values and pin ONE of them (or its Total).",
         "query.keep_col": "Keep {col} on the axis instead of combining it. Candidate.",
         "query.contains_aggregate": "The selected {col} values mix a Total with its own parts, "
@@ -1034,6 +1039,11 @@ TEXT = {
         "query.unverified_structure": "Opțiunile {col} nu au o structură verificată (pot fi "
                                       "imbricate sau pot include totaluri), deci combinarea lor a "
                                       "fost refuzată. Nu s-a însumat nimic.",
+        "query.subset_options": "{col} are opțiuni „din care” ({subset}). Fiecare este deja inclusă în "
+                                "opțiunea dinaintea ei, deci însumarea întregii coloane {col} ar număra "
+                                "aceleași unități de două ori. Nu s-a însumat nimic.",
+        "query.without_subset": "Interoghează celelalte {n} opțiuni ale {col} ca un set explicit, fără "
+                                "opțiunile „din care”; politica verifică din nou acest set. Candidat.",
         "query.pin_one": "Listează valorile exacte ale {col} și fixează UNA dintre ele (sau "
                          "Totalul ei).",
         "query.keep_col": "Păstrează {col} pe axă în loc să o combini. Candidat.",

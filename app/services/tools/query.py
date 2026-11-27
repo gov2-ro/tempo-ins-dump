@@ -27,7 +27,7 @@ from app.services import data_query as dq
 from app.services import dimension_structure as dstruct
 from app.services import grain_guard
 from app.services import scope as scope_mod
-from app.services.aggregation_policy import _is_total_option
+from app.services.aggregation_policy import _is_total_option, is_subset_label
 from app.services.chart_selector import TOTAL_RE
 from app.services.dataset_meta import decide_grouped, get_aggregation_context, source_total_gate
 from app.services.query_builder import resolve_parquet_schema, to_sdmx_name
@@ -594,6 +594,36 @@ def _plan_unverified(aid, reason, col):
     return msg, recs, []
 
 
+# An explicit set offered as one recovery call stays small enough to read and to send back.
+MAX_EXPLICIT_PARTS = 40
+
+
+def _plan_label_hierarchy(aid, reason, col):
+    """label_hierarchy with "din care" options: name them and offer the other options as one
+    explicit set. The policy judges that set again (the rule is unchanged); without "din care"
+    options (an indentation tree) the message stays the unverified-structure one."""
+    wanted = aid.canon_filters().get(col) or []
+    values = wanted
+    if not values and col:
+        try:
+            values = dq.dimension_values(aid.conn, aid.code, col, limit=500)["values"]
+        except Exception:
+            values = []
+    subset = [v for v in values if is_subset_label(v)]
+    if not subset:
+        return _plan_unverified(aid, reason, col)
+    parts = [v for v in values if not is_subset_label(v)]
+    msg = aid.t("query.subset_options", col=col, subset=_short(subset, aid.lang, n=2))
+    recs = []
+    if parts and len(parts) <= MAX_EXPLICIT_PARTS:
+        q = aid.query_args(filters={**aid.canon_filters(), col: parts})
+        if q:
+            recs.append(C.recovery("tool_call", aid.t("query.without_subset", col=col, n=len(parts)),
+                                   "query_data", q))
+    _, rest, _ = _plan_unverified(aid, reason, col)
+    return msg, recs + rest, []
+
+
 def _plan_contains_aggregate(aid, reason, col):
     wanted = aid.canon_filters().get(col) or []
     totals = [v for v in wanted if _total_like(v)]
@@ -622,7 +652,7 @@ _PLANS = {
     "source_total_mismatch": _plan_source_total, "no_source_total": _plan_source_total,
     "source_total_unchecked": _plan_source_total,
     "schema_mismatch": _plan_unusable, "no_aggregation_context": _plan_unusable,
-    "unverified_structure": _plan_unverified, "label_hierarchy": _plan_unverified,
+    "unverified_structure": _plan_unverified, "label_hierarchy": _plan_label_hierarchy,
     "contains_aggregate": _plan_contains_aggregate,
 }
 
