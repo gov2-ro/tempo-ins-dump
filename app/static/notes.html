@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <title>INS+ — Dev notes</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/explore.css?v=48">
+    <script>
+        (function(){
+            var t=localStorage.getItem('lens_theme')||(window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+            document.documentElement.setAttribute('data-theme',t);
+            var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('lens_lang')||'ro';
+            document.documentElement.setAttribute('lang', l==='en'?'en':'ro');
+        })();
+    </script>
+    <style>
+        .dn-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem; color: var(--text-0); font-size: .9rem; }
+        .dn-page h1 { font-size: 1.4rem; margin: 0 0 .8rem; }
+        .dn-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+        .dn-page button, .dn-page select, .dn-page input[type=search], .dn-page textarea { font: inherit; padding: .35rem .6rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text-0); }
+        .dn-page button { cursor: pointer; }
+        .dn-page a { color: var(--accent); }
+        .dn-status { color: var(--text-2); font-size: .82rem; }
+        .dn-wrap { overflow-x: auto; }
+        .dn-page table { border-collapse: collapse; width: 100%; }
+        .dn-page th, .dn-page td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid var(--border); }
+        .dn-page td.nw { white-space: nowrap; }
+        .dn-page .quote { color: var(--text-2); font-size: .82rem; }
+        .dn-page tr.done td { opacity: .55; }
+        .dn-page .acts { display: flex; gap: .3rem; flex-wrap: wrap; }
+        .dn-page textarea { width: 100%; box-sizing: border-box; min-height: 4rem; }
+        .dn-off code { background: var(--bg-2); border: 1px solid var(--border); border-radius: 4px; padding: .05em .35em; }
+        html[lang="ro"] [data-l="en"], html[lang="en"] [data-l="ro"] { display: none; }
+    </style>
+</head>
+<body data-dn-page>
+    <nav class="topbar" id="topbar" data-active="data"></nav>
+    <main class="dn-page" id="dn-page"></main>
+    <script src="/js/config.js?v=1"></script>
+    <script src="/js/utils.js?v=33"></script>
+    <script src="/js/api.js?v=31"></script>
+    <script src="/js/site-chrome.js?v=7"></script>
+    <script src="/js/notes-page.js?v=1"></script>
+</body>
+</html>

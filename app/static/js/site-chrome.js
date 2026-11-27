@@ -471,6 +471,38 @@ class SiteChrome {
     }
 }
 
+/** DP-04 dev notes: on for localhost, or after a visit with ?devnotes=1 (?devnotes=0 clears it).
+ *  Off for visitors: the tool's code is never requested. */
+function devNotesOn() {
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    try {
+        const q = new URLSearchParams(location.search).get('devnotes');
+        if (q === '1') localStorage.setItem('tempo.devnotes.on', '1');
+        else if (q === '0') localStorage.removeItem('tempo.devnotes.on');
+        if (q === '0') return false;
+        return local || localStorage.getItem('tempo.devnotes.on') === '1';
+    } catch (e) {
+        return local;
+    }
+}
+let devNotesPromise = null;
+/** Load js/dev-notes.js once; resolves with window.DevNotes, or null when the tool is off. */
+function devNotesLoad() {
+    if (!devNotesOn()) return Promise.resolve(null);
+    if (!devNotesPromise) {
+        devNotesPromise = new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = '/js/dev-notes.js?v=1';
+            s.onload = () => resolve(window.DevNotes || null);
+            s.onerror = () => resolve(null);
+            document.head.appendChild(s);
+        });
+    }
+    return devNotesPromise;
+}
+window.devNotesLoad = devNotesLoad;
+devNotesLoad();
+
 // Render now when the placeholder is already parsed (scripts sit at the end of body),
 // so the page controllers find the bar's ids when they bind.
 renderTopbar();
