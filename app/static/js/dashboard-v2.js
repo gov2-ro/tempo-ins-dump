@@ -72,6 +72,9 @@ const UI_STRINGS = {
         sortValue: '↓ valoare',
         sortTooltip: 'Bare ordonate după valoare în fiecare grupă; apasă pentru ordinea INS',
         play: 'Redă anii', pause: 'Pauză',
+        yearBarLabel: 'Perioada afișată', ownPeriod: 'perioadă proprie',
+        ownPeriodTip: 'Alte perioade decât controlul paginii: acest grafic are propriul control.',
+        yearDrives: n => `${n} ${n === 1 ? 'grafic urmează' : 'grafice urmează'} perioada`,
         notableTop: 'cea mai mare valoare',
         notableBottom: 'cea mai mică valoare',
         crossFilterHint: 'Click pe hartă sau pe bare filtrează celelalte grafice',
@@ -162,6 +165,9 @@ const UI_STRINGS = {
         sortValue: '↓ value',
         sortTooltip: 'Bars sorted by value within each group; click for INS order',
         play: 'Play the years', pause: 'Pause',
+        yearBarLabel: 'Period shown', ownPeriod: 'own period',
+        ownPeriodTip: 'Other periods than the page control: this chart has its own control.',
+        yearDrives: n => `${n} ${n === 1 ? 'chart follows' : 'charts follow'} this period`,
         notableTop: 'highest value',
         notableBottom: 'lowest value',
         crossFilterHint: 'Clicking the map or bars filters the other charts',
@@ -250,6 +256,8 @@ class DashboardV2 {
         this.tilePicks = {};       // chart.id → series value the bars view shows
         this.tileSorts = {};       // chart.id → 'ins' (INS option order) | unset (by value)
         this._players = {};        // chart.id → token of the running year player
+        this._yearFollow = null;   // page year control: {labels, current, ctrls: Map id→ctrl, maps: Set id, own: Set id}
+        this._natH = {};           // chart.id → estimated natural chart height (px)
         this._popRef = null;       // /reference/population cache
         try {
             this.userFilters = JSON.parse(params.get('f') || '{}');
@@ -507,9 +515,11 @@ class DashboardV2 {
             const d = slices.get(c.id);
             return keepAll || (d && d.rows?.length);
         });
-        this.renderGrid(alive);
+        this.planYear(alive, slices);
+        this.renderGrid(alive, slices);
         this.renderUnavailable(alive);
         if (alive.length) await this.renderTiles(alive, slices);
+        this.renderYearBar();
         this.showTable();
     }
 
@@ -914,7 +924,15 @@ class DashboardV2 {
         const frag = document.createDocumentFragment();
         for (const ctrl of chart.controls || []) {
             if (ctrl.dim_type === 'time' && ctrl.options.length >= 3) {
+                if (this._yearFollow?.ctrls.has(chart.id)) continue;   // the page control drives it
                 frag.appendChild(this.timeSlider(chart, ctrl));
+                if (this._yearFollow?.own.has(chart.id)) {
+                    const note = document.createElement('span');
+                    note.className = 'dbv2-own-period';
+                    note.textContent = this.ui.ownPeriod;
+                    note.title = this.ui.ownPeriodTip;
+                    frag.appendChild(note);
+                }
                 continue;
             }
             const current = () => String(this.tileFilters[chart.id]?.[ctrl.column] ?? ctrl.default);
@@ -1237,7 +1255,7 @@ class DashboardV2 {
             host.id = 'dbv2-unavail';
             host.className = 'dbv2-unavail';
             const grid = document.getElementById('dbv2-grid');
-            grid.insertAdjacentElement('afterend', host);
+            (document.getElementById('dbv2-grid-section') || grid).insertAdjacentElement('afterend', host);
         }
         const shown = new Set((alive || []).map(c => c.id));
         const items = (this.composition?.suppressed || []).filter(x => !shown.has(x.id));
@@ -1283,11 +1301,14 @@ class DashboardV2 {
 
     /** (Re)build the tile grid for the given charts. Called on every
      *  refresh — filter changes can empty or revive individual slices. */
-    renderGrid(activeCharts) {
+    renderGrid(activeCharts, slices = new Map()) {
         this.charts.forEach(c => { try { c.dispose(); } catch { /* gone */ } });
         this.charts = [];
+        this._natH = {};
         const grid = document.getElementById('dbv2-grid');
         grid.innerHTML = '';
+        grid.style.removeProperty('--dbv2-areas');
+        grid.style.removeProperty('--dbv2-cols');
         if (!activeCharts.length) {
             grid.className = 'dbv2-grid layout-single_full';
             grid.innerHTML = `<div class="dbv2-empty">${this.ui.noDataGrid}</div>`;
@@ -1295,11 +1316,12 @@ class DashboardV2 {
             return;
         }
         const { layout, slots, ordered } = slotCharts(activeCharts);
-        grid.className = `dbv2-grid layout-${layout}`;
-        let sideIdx = 0;
-        ordered.forEach((chart, i) => {
-            const slot = slots[i];
-            const area = slot === 'side' ? `side${++sideIdx}` : slot;
+        const plan = this.planLayout(ordered, slots, slices);
+        grid.className = `dbv2-grid layout-${layout} layout-dyn`;
+        grid.style.setProperty('--dbv2-areas', plan.areas);
+        grid.style.setProperty('--dbv2-cols', plan.cols);
+        for (const { chart, slot, area, height } of plan.items) {
+            this._natH[chart.id] = height;
             const tile = document.createElement('div');
             tile.className = `dbv2-tile dbv2-slot-${slot}`;
             tile.style.gridArea = area;
@@ -1315,8 +1337,300 @@ class DashboardV2 {
             this.placeChip(chart, bar);
             bar.appendChild(this.expandBtn(chart, tile));
             grid.appendChild(tile);
-        });
+        }
         grid.classList.remove('hidden');
+    }
+
+    /** Natural height (px) of a tile's chart area, from the size of its
+     *  content, before it renders. `width` is the tile's width. */
+    estimateChartHeight(chart, data, width, slot) {
+        const fallback = { hero: 420, full: 380, side: 240 }[slot] || 320;
+        if (!data?.rows?.length) return fallback;
+        const cols = data.columns;
+        const distinct = col => {
+            const i = cols.indexOf(col);
+            return i === -1 ? 0 : new Set(data.rows.map(r => r[i])).size;
+        };
+        const type = this.tileShownType(chart);
+        if (type === 'horizontal_bar') {
+            const n = distinct(chart.roles?.x_axis);
+            if (!n) return fallback;
+            return Math.max(200, Math.min(2600, n * (chart.views?.length ? 22 : 16) + 90));
+        }
+        if (type === 'small_multiples') {
+            const panels = this.smallMultiplePanels(chart, data);
+            if (!panels) return fallback;
+            const rows = Math.ceil(panels / smallMultiplesCols(width, panels));
+            return Math.max(200, rows * SMALL_MULTIPLES_ROW_PX + 20);
+        }
+        if (type === 'choropleth') {
+            // Romania is about 1.45 : 1; add the legend and a margin. Without
+            // a page year control the map keeps its own timeline strip.
+            const ownTimeline = this._yearFollow?.maps.has(chart.id) ? 0 : 50;
+            return Math.round(Math.max(260, Math.min(640, width / 1.45)) + 20 + ownTimeline);
+        }
+        return fallback;
+    }
+
+    /** Panels a small-multiples tile draws: facet values, Total left out, at most 16. */
+    smallMultiplePanels(chart, data) {
+        if (chart.chart_type !== 'small_multiples' || !data?.rows?.length) return 0;
+        const fi = data.columns.indexOf(chart.roles?.facet);
+        if (fi === -1) return 0;
+        const labels = data.column_labels?.[chart.roles.facet] || {};
+        const n = new Set(data.rows
+            .filter(r => !isTotalLabel(labels[String(r[fi])] || String(r[fi])))
+            .map(r => r[fi])).size;
+        return Math.min(SMALL_MULTIPLES_MAX_PANELS, n);
+    }
+
+    /** Which tile goes where, decided from the content size (DP-05). The
+     *  composer's slot order stays; the frontend moves tiles to full-width
+     *  rows and returns the CSS areas, the tile areas and the heights. */
+    planLayout(ordered, slots, slices) {
+        const host = document.getElementById('dbv2-grid');
+        const W = Math.max(320, host.parentNode?.clientWidth || host.clientWidth || 1200);
+        const items = ordered.map((chart, i) => ({
+            chart, slot: slots[i], data: slices.get(chart.id),
+            panels: this.smallMultiplePanels(chart, slices.get(chart.id)),
+        }));
+        const single = items.length === 1;
+        const hero = items.find(t => t.slot === 'hero') || null;
+        // Rule 1: many small multiples take a full-width row.
+        for (const t of items) if (t.slot === 'side' && t.panels > 6) t.slot = 'full';
+        const heroWide = !!hero && hero.panels > 6;
+        // Rule 2: a side tile much taller than the hero goes under it.
+        if (hero && !heroWide) {
+            const hh = this.estimateChartHeight(hero.chart, hero.data, W * 0.58, 'hero');
+            for (const t of items) {
+                if (t.slot === 'side'
+                    && this.estimateChartHeight(t.chart, t.data, W * 0.38, 'side') > 1.5 * hh) t.slot = 'full';
+            }
+        }
+        const sides = items.filter(t => t.slot === 'side');
+        const fulls = items.filter(t => t.slot === 'full');
+        const rows = [];
+        let cols = 'minmax(0, 1fr)';
+        let widthOf = () => W;
+        let twoCols = false;
+        if (single) {
+            fulls[0].area = 'full';
+            rows.push(['full']);
+        } else {
+            sides.forEach((t, i) => { t.area = `side${i + 1}`; });
+            if (hero) hero.area = 'hero';
+            if (hero && heroWide) {
+                rows.push(['hero', 'hero']);
+                if (sides.length === 1) rows.push(['side1', 'side1']);
+                else if (sides.length === 2) rows.push(['side1', 'side2']);
+                cols = 'minmax(0, 1fr) minmax(0, 1fr)';
+                twoCols = true;
+                widthOf = t => (t.slot === 'full' || t.area === 'hero' || sides.length === 1) ? W : W / 2;
+            } else if (hero && sides.length) {
+                sides.forEach(t => rows.push(['hero', t.area]));
+                cols = 'minmax(0, 3fr) minmax(0, 2fr)';
+                twoCols = true;
+                widthOf = t => (t.slot === 'full' ? W : t.area === 'hero' ? W * 0.6 : W * 0.4);
+            } else if (hero) {
+                rows.push(['hero']);
+            }
+            fulls.forEach((t, i) => {
+                t.area = t.slot === 'full' && !t.area ? `full${i + 1}` : t.area;
+                rows.push(twoCols ? [t.area, t.area] : [t.area]);
+            });
+        }
+        const planned = [...(hero ? [hero] : []), ...sides, ...fulls];
+        for (const t of planned) t.height = this.estimateChartHeight(t.chart, t.data, widthOf(t) - 24, t.slot);
+        return {
+            items: planned,
+            areas: rows.map(r => `"${r.join(' ')}"`).join(' '),
+            cols,
+        };
+    }
+
+    // ---------------------------------------------------- page year control
+
+    /** Decide which tiles the page-level year control drives (DP-05): the
+     *  tiles pinned to one period (their time control) and the maps (their
+     *  periods). The largest group that shares one list of periods follows;
+     *  a tile with other periods keeps its own control and says so. */
+    planYear(alive, slices) {
+        this._yearFollow = null;
+        const norm = l => String(l).replace(/^Anul\s+/i, '').trim();
+        const drivers = [];
+        for (const chart of alive) {
+            const ctrl = (chart.controls || []).find(c => c.dim_type === 'time' && c.options.length >= 3);
+            if (ctrl) {
+                drivers.push({ chart, ctrl, labels: [...ctrl.options].reverse().map(o => String(o.value)),
+                               shown: [...ctrl.options].reverse().map(o => norm(o.label)) });
+            } else if (chart.chart_type === 'choropleth') {
+                const years = this.sliceYears(chart, slices.get(chart.id));
+                if (years && years.length > 1) {
+                    drivers.push({ chart, map: true, labels: years.map(y => y.id), shown: years.map(y => norm(y.label)) });
+                }
+            }
+        }
+        const ctrlDrivers = drivers.filter(d => d.ctrl);
+        let base = null, shown = null;
+        if (ctrlDrivers.length) {
+            const groups = new Map();
+            for (const d of ctrlDrivers) {
+                const k = d.labels.join('|');
+                groups.set(k, [...(groups.get(k) || []), d]);
+            }
+            const top = [...groups.values()].sort((a, b) => b.length - a.length)[0][0];
+            base = top.labels; shown = top.shown;
+        } else if (drivers.length) {
+            const top = drivers.reduce((a, d) => (d.labels.length > a.labels.length ? d : a), drivers[0]);
+            base = top.labels; shown = top.shown;
+        }
+        if (!base || base.length < 2) return;
+        const key = base.join('|');
+        const baseSet = new Set(base);
+        const currentOf = d => {
+            const cur = String(this.tileFilters[d.chart.id]?.[d.ctrl.column] ?? d.ctrl.default);
+            const o = d.ctrl.options.find(x => String(x.value) === cur);
+            return o ? String(o.value) : null;
+        };
+        // The first period-pinned tile on the shared list sets the starting year.
+        const firstCtrl = ctrlDrivers.find(d => d.labels.join('|') === key);
+        const current = (firstCtrl && currentOf(firstCtrl)) || base[base.length - 1];
+        const ctrls = new Map(), maps = new Set(), own = new Set();
+        for (const d of drivers) {
+            if (d.ctrl) {
+                // A tile on another year than the page (its slice is already fetched) keeps its own control.
+                if (d.labels.join('|') === key && currentOf(d) === current) ctrls.set(d.chart.id, d.ctrl);
+                else own.add(d.chart.id);
+            } else if (d.labels.every(l => baseSet.has(l))) maps.add(d.chart.id);
+        }
+        if (!ctrls.size && !maps.size) return;
+        this._yearFollow = { labels: base, shown, current, ctrls, maps, own };
+    }
+
+    /** Periods {id, label} (oldest first) in a tile slice, or null without a time column. */
+    sliceYears(chart, data) {
+        const timeDim = (this.metadata.dimensions || []).find(
+            d => d.dim_type === 'time' && chart.data.group_by.includes(d.dim_column_name))?.dim_column_name;
+        const ti = timeDim && data?.columns ? data.columns.indexOf(timeDim) : -1;
+        if (ti === -1 || !data.rows?.length) return null;
+        const labels = data.column_labels?.[timeDim] || {};
+        return uniqueValues(data.rows, ti).map(id => ({ id: String(id), label: String(labels[String(id)] || id) }));
+    }
+
+    chartInstance(id) {
+        return this.charts.find(c => c.getDom?.()?.id === `dbv2-chart-${id}`);
+    }
+
+    /** The sticky year control at the top of the grid: slider, play and the
+     *  year drawn large. Hidden when no tile follows it. */
+    renderYearBar() {
+        const bar = document.getElementById('dbv2-yearbar');
+        if (!bar) return;
+        bar.innerHTML = '';
+        const yf = this._yearFollow;
+        if (!yf) { bar.classList.add('hidden'); return; }
+        const labels = yf.labels;
+        const shownOf = i => yf.shown[i];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dbv2-chip-btn dbv2-play';
+        const out = document.createElement('output');
+        out.className = 'dbv2-yearbar-year';
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = 0;
+        range.max = labels.length - 1;
+        range.step = 1;
+        range.value = Math.max(0, labels.indexOf(yf.current));
+        range.setAttribute('aria-label', this.ui.yearBarLabel);
+        out.textContent = shownOf(+range.value);
+        const note = document.createElement('span');
+        note.className = 'dbv2-yearbar-note';
+        note.textContent = this.ui.yearDrives(yf.ctrls.size + yf.maps.size);
+        bar.append(btn, out, range, note);
+        const syncBtn = () => {
+            const on = !!this._players.page;
+            btn.textContent = on ? '❚❚' : '▶';
+            btn.title = on ? this.ui.pause : this.ui.play;
+            btn.setAttribute('aria-label', btn.title);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        };
+        const setYear = async i => {
+            yf.current = labels[i];
+            range.value = i;
+            out.textContent = shownOf(i);
+            const jobs = [];
+            for (const [id, ctrl] of yf.ctrls) {
+                const chart = this.composition.charts.find(c => c.id === id);
+                const opt = ctrl.options.find(o => String(o.value) === labels[i]);
+                if (!chart || !opt) continue;
+                const tf = this.tileFilters[id] ||= {};
+                if (String(opt.value) === String(ctrl.default)) delete tf[ctrl.column];
+                else tf[ctrl.column] = String(opt.value);
+                jobs.push(this.refreshTile(chart));
+            }
+            for (const id of yf.maps) this.chartInstance(id)?.__years?.set(labels[i]);
+            this.applyYearMarkers();
+            await Promise.all(jobs);
+        };
+        range.addEventListener('input', () => { out.textContent = shownOf(+range.value); });
+        range.addEventListener('change', () => { this.stopPlayer('page'); syncBtn(); setYear(+range.value); });
+        btn.addEventListener('click', async () => {
+            if (this._players.page) { this.stopPlayer('page'); syncBtn(); return; }
+            const token = this._players.page = {};
+            syncBtn();
+            let i = +range.value >= labels.length - 1 ? 0 : +range.value + 1;
+            while (this._players.page === token && i < labels.length) {
+                await setYear(i++);
+                await new Promise(r => setTimeout(r, 900));
+            }
+            if (this._players.page === token) delete this._players.page;
+            syncBtn();
+        });
+        syncBtn();
+        bar.classList.remove('hidden');
+        this.applyYearMarkers();
+    }
+
+    /** A vertical line at the chosen year on the line and column charts that
+     *  are not pinned to one period. Merged into the series' own markLine,
+     *  so peak/trough annotations stay. */
+    applyYearMarkers() {
+        const yf = this._yearFollow;
+        if (!yf) return;
+        const norm = l => String(l).replace(/^Anul\s+/i, '').trim();
+        const want = yf.shown[yf.labels.indexOf(yf.current)];
+        for (const inst of this.charts) {
+            const id = (inst.getDom?.()?.id || '').replace('dbv2-chart-', '');
+            if (yf.ctrls.has(id) || yf.maps.has(id)) continue;
+            let opt;
+            try { opt = inst.getOption(); } catch { continue; }
+            const axes = opt?.xAxis || [];
+            const seen = new Set();
+            const patch = (opt?.series || []).map(s => {
+                const xi = s.xAxisIndex || 0;
+                const cats = axes[xi]?.type === 'category' ? axes[xi].data || [] : [];
+                const hit = cats.find(c => norm(typeof c === 'object' ? c.value : c) === want);
+                const prev = (s.markLine?.data || []).filter(d => d.name !== '__year');
+                if (!['line', 'bar'].includes(s.type) || hit === undefined || seen.has(xi)) {
+                    return prev.length === (s.markLine?.data || []).length ? {}
+                        : { markLine: { ...s.markLine, data: prev } };
+                }
+                seen.add(xi);
+                return {
+                    markLine: {
+                        ...(s.markLine || {}),
+                        silent: true, symbol: 'none', animation: false,
+                        data: [...prev, {
+                            name: '__year', xAxis: typeof hit === 'object' ? hit.value : hit,
+                            lineStyle: { type: 'dashed', width: 1, color: '#f59e0b' },
+                            label: { show: false },
+                        }],
+                    },
+                };
+            });
+            if (patch.some(p => p.markLine)) inst.setOption({ series: patch });
+        }
     }
 
     async renderTiles(activeCharts, slices) {
@@ -1404,7 +1718,7 @@ class DashboardV2 {
             let renderType = chart.chart_type;
             let pickName = null;
             const viewFlags = { _sumSeries: chart.views?.includes('stacked') || false };
-            container.style.minHeight = '';
+            container.style.minHeight = this._natH?.[chart.id] ? `${this._natH[chart.id]}px` : '';
             let rowHeight = 0;
             if (view && roles?.x_axis && roles.x_axis === timeDim) {
                 // Time × category views: lines, stacked bars (only where the
@@ -1494,7 +1808,12 @@ class DashboardV2 {
                 _yAxisName: yAxisName,
                 _seriesName: tileRoles?.series ? null : (pickName || this.selectedOptionName(chart)),
                 _logScale: !!this.tileLogs[chart.id],
+                _lang: this.lang,
             };
+            if (this._yearFollow?.maps.has(chart.id)) {
+                tileConfig._pageYear = true;
+                tileConfig._pageYearId = this._yearFollow.current;
+            }
             delete tileConfig.composition;
             try {
                 const instance = await createChart(container, tileConfig, tileData, this.metadata);
@@ -2263,7 +2582,7 @@ class DashboardV2 {
         }
         // Above the grid: these controls change what every tile is counting,
         // so they have to be visible before the charts, not after them.
-        if (row.children.length) grid.parentNode.insertBefore(row, grid);
+        if (row.children.length) (document.getElementById('dbv2-grid-section') || grid).before(row);
         if (focusKey) {
             const again = [...row.querySelectorAll('[data-fk]')].find(n => n.dataset.fk === focusKey);
             again?.focus({ preventScroll: true });
