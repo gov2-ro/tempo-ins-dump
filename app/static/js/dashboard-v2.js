@@ -35,6 +35,8 @@ const UI_STRINGS = {
         fillRate: 'date complete',
         since: 'din',
         tableCount: (n, cap) => `${n} rânduri${n >= cap ? ` (primele ${cap})` : ''}`,
+        shareHint: 'Apăsați o valoare pentru a o partaja.',
+        shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
         value: 'Valoare',
         indexTooltip: 'Index: prima perioadă = 100',
@@ -123,6 +125,8 @@ const UI_STRINGS = {
         fillRate: 'fill rate',
         since: 'since',
         tableCount: (n, cap) => `${n} rows${n >= cap ? ` (first ${cap})` : ''}`,
+        shareHint: 'Click a value to share it.',
+        shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
         value: 'Value',
         indexTooltip: 'Index: first period = 100',
@@ -1822,9 +1826,22 @@ class DashboardV2 {
             const btn = table.querySelector(`.dbv2-tf-btn[data-col="${i}"]`);
             if (btn) btn.textContent = tf.cols[i] ? this.ui.tableFilterSel(tf.cols[i].size) : this.ui.tableFilterAll;
         });
+        // A raw value cell links to its share card (DP-03). Only a row that names one
+        // cell gets a link: every dimension column present and not null.
+        const dimCols = (this.metadata.dimensions || []).map(d => d.dim_column_name);
+        const cell = (r, v, ci) => {
+            const text = label(ci, v);
+            if (ci !== valCol || v == null) return `<td>${text}</td>`;
+            const href = NumberCore.buildLink(this.code, dimCols, columns, r, this.lang);
+            return href
+                ? `<td class="dbv2-td-val"><a href="${href}" title="${this.ui.shareTip}">${text}</a></td>`
+                : `<td>${text}</td>`;
+        };
         table.querySelector('tbody').innerHTML = sorted.map(r =>
-            `<tr>${r.map((v, ci) => `<td>${label(ci, v)}</td>`).join('')}</tr>`
+            `<tr>${r.map((v, ci) => cell(r, v, ci)).join('')}</tr>`
         ).join('');
+        const hint = document.getElementById('dbv2-table-hint');
+        if (hint) hint.textContent = valCol !== -1 ? this.ui.shareHint : '';
         countEl.textContent = active
             ? this.ui.tableFilterOf(rows.length, allRows.length)
             : this.ui.tableCount(allRows.length, TABLE_ROW_CAP);

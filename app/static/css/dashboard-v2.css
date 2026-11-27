@@ -844,3 +844,8 @@ body.sidebar-open .dbv2-main {
 .dbv2-tf-list { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .dbv2-tf-list label { white-space: normal; color: var(--text-1); }
 .dbv2-tf-list .hidden { display: none; }
+
+/* DP-03: a raw value cell links to its share card */
+.dbv2-table-hint { color: var(--text-2); }
+.dbv2-td-val a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.dbv2-td-val a:hover, .dbv2-td-val a:focus-visible { border-bottom-style: solid; }
