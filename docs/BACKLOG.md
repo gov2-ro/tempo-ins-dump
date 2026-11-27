@@ -48,6 +48,10 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P2 — Dataset charts across a series break.** Line charts and the KPI change cross `series_break` notes
   (leu 2005, census 2021/2022). Mark the break on the time axis (a vertical line with the note as tooltip), and
   do not compute a change across it in insights.
+- [ ] **P3 — DP-05 follow-ups.** `tests/browser/audit_pa01_races.py` still drives the per-tile year slider, which
+  following tiles no longer have: update it. Keep the page year in the URL on a map-only page. Re-plan the layout on
+  window resize (today only on the next refresh). Tune the empty margin inside the map tile; decide whether a lone
+  hero map should be narrower than full width (TAA0111 at 1440 px).
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
@@ -66,7 +70,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P2 — The full pytest suite is too slow for agent work.** About 2755 tests; one run took more than 25
   minutes on the Mac (2026-11-27). Find the slow files (`--durations=30`), mark them, and document a fast subset
   for frontend work.
-- [ ] **P1 — DP-05: layout by content size, one year control, map zoom (2026-11-27).** Brief:
+- [x] **P1 — DP-05: layout by content size, one year control, map zoom (2026-11-27).** *Done 2026-11-27 (merge f628f33): TUR105E hero 2,271 → 668 px, small multiples full width, sticky page year bar, map zoom 0.8–6 with reset (v1 too).* Brief:
   `docs/plans/dataset-page-v2-fixes/brief-dp05-layout.md`. Example: TUR105E_localitate (stretched map, year
   slider 1,000 px under the map, 18 small multiples in a side column).
 - [ ] **P3 — Context ratios: per capita, per km², and similar (2026-11-27).** Enrich values with a ratio where it

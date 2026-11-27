@@ -5,6 +5,24 @@
 
 
 
+## 2026-11-27 — DP-05 layout, DP-06 KPI per option, leu redenomination note
+
+- **DP-05 (merge f628f33):** `renderGrid` plans the layout from each tile's estimated content height (bars by
+  category count, small multiples by rows, the map by aspect ratio). Many-panel small multiples and tall side tiles
+  move to full-width rows; no tile stretches to its row (TUR105E hero 2,271 → 668 px). One sticky page year bar drives
+  the tiles pinned to one period and marks the year on line tiles; tiles with other periods keep their own slider.
+  Map zoom is limited to 0.8–6 with a reset button (v1 shares the code). The composer and `chart_selector` are unchanged.
+- **DP-06 (merge 65ffe69):** when exactly one dimension has no total, `insights.py` adds `latest_by_option` (top 10
+  options at the latest period, through the same policy decision; nothing summed across the options). 706 of the
+  1,614 `arbitrary_pin` datasets get it; TUR105E now lists Hoteluri 19.9M … +7 altele.
+- **Leu note (be13cad):** a read-only scan of every lei parquet found 51 files (31 parent codes) with a 2004/2005 value
+  ratio of 7,663–11,500 (old lei); the other 64 lei files sit near 1. Note `leu-redenomination-2005` (`between`
+  2004|2005, `first_month` 7, since quarterly files break between 2005-Q2 and Q3). The share card keeps its chart,
+  change and high/low on the shared point's side of any series break (`NumberCore.sameSegment`). Marked pending the
+  owner's check of the text.
+- **Also:** the CI backlog items were stale (CI passes on main); the published-totals hero is blocked by the static
+  site, which serves no published cells (backlog).
+
 ## 2026-11-27 — DP-02 header filters, DP-03 share one number, DP-04 dev notes
 
 - **DP-02:** the data table's filters moved from a bar into a second header row: a checklist per dimension column
