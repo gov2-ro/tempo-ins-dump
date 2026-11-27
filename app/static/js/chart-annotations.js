@@ -93,4 +93,12 @@ function breakPositions(cats, parsedOf, breaks, core) {
     return out;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { applyAnnotations, breakPositions };
+/** DP-08: the notes of the break lines next to category `dataIndex`. A line at x = k - 0.5
+ *  touches the last old category (k - 1) and the first new one (k). */
+function breakNoteAt(dataIndex, positions) {
+    return (positions || [])
+        .filter(p => Math.floor(p.x) === dataIndex || Math.ceil(p.x) === dataIndex)
+        .map(p => p.note);
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { applyAnnotations, breakPositions, breakNoteAt };

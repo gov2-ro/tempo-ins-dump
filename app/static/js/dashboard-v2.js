@@ -37,6 +37,7 @@ const UI_STRINGS = {
         since: 'din',
         tableCount: (n, cap) => `${n} rânduri${n >= cap ? ` (primele ${cap})` : ''}`,
         shareHint: 'Apăsați o valoare pentru a o partaja.',
+        seriesBreak: 'Ruptură de serie',
         shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
         value: 'Valoare',
@@ -131,6 +132,7 @@ const UI_STRINGS = {
         since: 'since',
         tableCount: (n, cap) => `${n} rows${n >= cap ? ` (first ${cap})` : ''}`,
         shareHint: 'Click a value to share it.',
+        seriesBreak: 'Series break',
         shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
         value: 'Value',
@@ -257,6 +259,7 @@ class DashboardV2 {
         this.tileViews = {};       // chart.id → 'bars' | 'grouped' | 'stacked' | 'heatmap'
         this.tilePicks = {};       // chart.id → series value the bars view shows
         this.tileSorts = {};       // chart.id → 'ins' (INS option order) | unset (by value)
+        this.tileYears = {};       // map chart.id → page year (period id) when not the latest
         this._players = {};        // chart.id → token of the running year player
         this._yearFollow = null;   // page year control: {labels, current, ctrls: Map id→ctrl, maps: Set id, own: Set id}
         this._natH = {};           // chart.id → estimated natural chart height (px)
@@ -281,6 +284,7 @@ class DashboardV2 {
                 if (st.v) this.tileViews[id] = st.v;
                 if (st.p) this.tilePicks[id] = st.p;
                 if (st.o) this.tileSorts[id] = 'ins';
+                if (st.y) this.tileYears[id] = String(st.y);
             }
         } catch { /* malformed ?t= — ignore */ }
     }
@@ -333,12 +337,52 @@ class DashboardV2 {
                 console.warn('Insights unavailable:', e);
                 this.showNotice(this.ui.insightsError);
             });
+        let replanTimer = null;
+        window.addEventListener('resize', () => {
+            this.charts.forEach(c => c && c.resize && c.resize());
+            clearTimeout(replanTimer);
+            replanTimer = setTimeout(() => this.replan(), 250);
+        });
+
         await this.refresh();
         document.getElementById('dbv2-loader').classList.add('hidden');
         await insightsPromise;
+    }
 
-        window.addEventListener('resize', () => {
-            this.charts.forEach(c => c && c.resize && c.resize());
+    /** Run a render job; a resize that arrives meanwhile re-plans after it. */
+    async whileBusy(job) {
+        this._busy = (this._busy || 0) + 1;
+        try {
+            return await job();
+        } finally {
+            if (--this._busy === 0 && this._replanPending) {
+                this._replanPending = false;
+                this.replan();
+            }
+        }
+    }
+
+    /** DP-08: rebuild the grid from the slices on screen when a new window width
+     *  gives another layout plan. No data request; tile state and page year stay. */
+    replan() {
+        if (this._busy) { this._replanPending = true; return; }
+        const alive = this._alive, slices = this._slices;
+        // A height-only change (a phone's address bar) keeps the grid width.
+        if (!alive?.length || this.gridWidth() === this._planWidth) return;
+        const { slots, ordered } = slotCharts(alive);
+        const plan = this.planLayout(ordered, slots, slices);
+        this._planWidth = this.gridWidth();
+        if (`${plan.areas}|${plan.cols}` === this._planKey) return;
+        this._players = {};
+        const expanded = this.expanded;
+        return this.whileBusy(async () => {
+            this.renderGrid(alive, slices);
+            if (expanded) {
+                document.getElementById(`dbv2-chart-${expanded}`)
+                    ?.closest('.dbv2-tile')?.querySelector('.dbv2-expand')?.click();
+            }
+            await this.renderTiles(alive, slices);
+            this.renderYearBar();
         });
     }
 
@@ -501,7 +545,9 @@ class DashboardV2 {
         if (value != null) this.setCrossFilter(column, value);
     }
 
-    async refresh() {
+    refresh() { return this.whileBusy(() => this._refresh()); }
+
+    async _refresh() {
         this._players = {};     // a rebuilt tile bar can't drive a running player
         // Selection version (PA-01c, audit A05): a response that completes after
         // a newer selection was made is dropped, so labels, URL and values agree.
@@ -520,6 +566,8 @@ class DashboardV2 {
             const d = slices.get(c.id);
             return keepAll || (d && d.rows?.length);
         });
+        this._alive = alive;
+        this._slices = slices;   // kept for a re-plan on resize
         this.planYear(alive, slices);
         this.renderGrid(alive, slices);
         this.renderUnavailable(alive);
@@ -1047,7 +1095,9 @@ class DashboardV2 {
 
     /** Re-render one tile after a tile-local change (year slider): the other
      *  tiles and the layout stay as they are. */
-    async refreshTile(chart) {
+    refreshTile(chart) { return this.whileBusy(() => this._refreshTile(chart)); }
+
+    async _refreshTile(chart) {
         this.syncURL();
         const version = this._version || 0;
         const seq = this._tileSeq ||= {};
@@ -1059,6 +1109,7 @@ class DashboardV2 {
         });
         // A newer slider position, or a full refresh, owns this tile now.
         if (seq[chart.id] !== mine || (this._version || 0) !== version) return;
+        this._slices?.set(chart.id, data);
         const container = document.getElementById(`dbv2-chart-${chart.id}`);
         if (!container) return;
         const i = this.charts.findIndex(c => c.getDom?.() === container);
@@ -1341,6 +1392,9 @@ class DashboardV2 {
     /** (Re)build the tile grid for the given charts. Called on every
      *  refresh — filter changes can empty or revive individual slices. */
     renderGrid(activeCharts, slices = new Map()) {
+        this._gridGen = (this._gridGen || 0) + 1;
+        this._planKey = null;
+        this._planWidth = this.gridWidth();
         this.charts.forEach(c => { try { c.dispose(); } catch { /* gone */ } });
         this.charts = [];
         this._natH = {};
@@ -1356,6 +1410,7 @@ class DashboardV2 {
         }
         const { layout, slots, ordered } = slotCharts(activeCharts);
         const plan = this.planLayout(ordered, slots, slices);
+        this._planKey = `${plan.areas}|${plan.cols}`;
         grid.className = `dbv2-grid layout-${layout} layout-dyn`;
         grid.style.setProperty('--dbv2-areas', plan.areas);
         grid.style.setProperty('--dbv2-cols', plan.cols);
@@ -1423,12 +1478,16 @@ class DashboardV2 {
         return Math.min(SMALL_MULTIPLES_MAX_PANELS, n);
     }
 
+    gridWidth() {
+        const host = document.getElementById('dbv2-grid');
+        return Math.max(320, host.parentNode?.clientWidth || host.clientWidth || 1200);
+    }
+
     /** Which tile goes where, decided from the content size (DP-05). The
      *  composer's slot order stays; the frontend moves tiles to full-width
      *  rows and returns the CSS areas, the tile areas and the heights. */
     planLayout(ordered, slots, slices) {
-        const host = document.getElementById('dbv2-grid');
-        const W = Math.max(320, host.parentNode?.clientWidth || host.clientWidth || 1200);
+        const W = this.gridWidth();
         const items = ordered.map((chart, i) => ({
             chart, slot: slots[i], data: slices.get(chart.id),
             panels: this.smallMultiplePanels(chart, slices.get(chart.id)),
@@ -1533,7 +1592,10 @@ class DashboardV2 {
         };
         // The first period-pinned tile on the shared list sets the starting year.
         const firstCtrl = ctrlDrivers.find(d => d.labels.join('|') === key);
-        const current = (firstCtrl && currentOf(firstCtrl)) || base[base.length - 1];
+        // Else a map's year from the URL (`t[id].y`, DP-08), else the latest period.
+        const urlYear = drivers.filter(d => d.map).map(d => this.tileYears[d.chart.id])
+            .find(y => baseSet.has(y));
+        const current = (firstCtrl && currentOf(firstCtrl)) || urlYear || base[base.length - 1];
         const ctrls = new Map(), maps = new Set(), own = new Set();
         for (const d of drivers) {
             if (d.ctrl) {
@@ -1608,7 +1670,13 @@ class DashboardV2 {
                 else tf[ctrl.column] = String(opt.value);
                 jobs.push(this.refreshTile(chart));
             }
-            for (const id of yf.maps) this.chartInstance(id)?.__years?.set(labels[i]);
+            for (const id of yf.maps) {
+                this.chartInstance(id)?.__years?.set(labels[i]);
+                // Maps send no filter, so the URL keeps their year; the latest is the default.
+                if (i === labels.length - 1) delete this.tileYears[id];
+                else this.tileYears[id] = labels[i];
+            }
+            if (yf.maps.size) this.syncURL();
             this.applyYearMarkers();
             await Promise.all(jobs);
         };
@@ -1658,12 +1726,14 @@ class DashboardV2 {
         const axes = opt?.xAxis || [];
         const label = this.lang === 'en' ? 'break' : 'ruptur\u0103';
         const seen = new Set();
+        const byAxis = inst.__breakPos = {};   // x axis index → break positions (tooltip)
         const patch = (opt?.series || []).map(s => {
             const xi = s.xAxisIndex || 0;
             const ax = axes[xi];
             if (!['line', 'bar'].includes(s.type) || ax?.type !== 'category' || seen.has(xi)) return {};
             seen.add(xi);
             const pos = breakPositions(ax.data || [], parsedOf, breaks);
+            if (pos.length) byAxis[xi] = pos;
             const prev = (s.markLine?.data || []).filter(d => d.name !== '__break');
             if (!pos.length && prev.length === (s.markLine?.data || []).length) return {};
             return {
@@ -1678,7 +1748,47 @@ class DashboardV2 {
                 },
             };
         });
-        if (patch.some(p => p.markLine)) inst.setOption({ series: patch });
+        const update = {};
+        if (patch.some(p => p.markLine)) update.series = patch;
+        const tooltip = this.breakTooltip(inst, opt);
+        if (tooltip) update.tooltip = tooltip;
+        if (Object.keys(update).length) inst.setOption(update);
+    }
+
+    /** DP-08: add the break note to the axis tooltip on the two periods next to a break
+     *  (the line itself is not hoverable). Returns the tooltip patch, or null. Always
+     *  wraps the chart's own formatter, never an earlier wrapper. */
+    breakTooltip(inst, opt) {
+        if (!Object.keys(inst.__breakPos || {}).length) return null;
+        const tip = opt.tooltip?.[0];
+        const current = tip?.formatter;
+        const base = current?.__breakWrapper ? inst.__tipBase : current;
+        if (typeof base !== 'function') {
+            console.debug('No tooltip formatter for the series break note:', opt.series?.[0]?.type);
+            return null;
+        }
+        inst.__tipBase = base;
+        const title = this.ui.seriesBreak;
+        const formatter = function (params, ...rest) {
+            const html = base.call(this, params, ...rest);
+            const p = Array.isArray(params) ? params[0] : params;
+            if (!p || typeof html !== 'string' || !html) return html;
+            const notes = breakNoteAt(p.dataIndex, inst.__breakPos[p.axisIndex || 0]);
+            return html + notes.map(n => {
+                let text = String(n?._text || '').trim();
+                if (text.length > 220) text = text.slice(0, 219).trimEnd() + '…';
+                return '<div style="max-width:300px;white-space:normal">'
+                    + '<hr style="margin:4px 0;border-color:currentColor;opacity:0.15"/>'
+                    + `<b style="color:#ef4444">${title}</b><br/>${_escHtml(text)}</div>`;
+            }).join('');
+        };
+        formatter.__breakWrapper = true;
+        const css = String(tip.extraCssText || '');
+        const wrap = 'max-width:320px;white-space:normal;';
+        return {
+            formatter, confine: true,
+            extraCssText: css.includes(wrap) ? css : `${css}${css && !css.trim().endsWith(';') ? ';' : ''}${wrap}`,
+        };
     }
 
     /** A vertical line at the chosen year on the line and column charts that
@@ -1723,7 +1833,9 @@ class DashboardV2 {
     }
 
     async renderTiles(activeCharts, slices) {
+        const gen = this._gridGen;
         for (const chart of activeCharts) {
+            if (gen !== this._gridGen) return;   // a newer grid replaced this one
             const container = document.getElementById(`dbv2-chart-${chart.id}`);
             container.innerHTML = '';
             const data = slices.get(chart.id);
@@ -1906,6 +2018,7 @@ class DashboardV2 {
             delete tileConfig.composition;
             try {
                 const instance = await createChart(container, tileConfig, tileData, this.metadata);
+                if (gen !== this._gridGen) { instance?.dispose(); return; }
                 if (instance) {
                     this.charts.push(instance);
                     // Peak/trough pins describe the RAW series — skip them
@@ -2163,7 +2276,7 @@ class DashboardV2 {
                     this.code, this.expandedUserFilters(), TABLE_ROW_CAP);
                 this.tableData = { key: filterKey, data };
                 this.tableSort = null;
-                this.tableFilter = this._newTableFilter();
+                this.tableFilter = TableFilterCore.newFilter();
             } catch (e) {
                 console.error('Table fetch failed:', e);
                 this.tableData = null;
@@ -2172,7 +2285,7 @@ class DashboardV2 {
             }
         }
         const { columns, rows: allRows, column_labels } = this.tableData.data;
-        this.tableFilter ||= this._newTableFilter();
+        this.tableFilter ||= TableFilterCore.newFilter();
         const tf = this.tableFilter;
         const timeCol = columns.findIndex(c => (this.metadata.dimensions || []).some(
             d => d.dim_type === 'time' && d.dim_column_name === c));
@@ -2189,39 +2302,9 @@ class DashboardV2 {
         }
 
         // Filters act on the loaded rows only; no new request.
-        const min = tf.min === '' ? NaN : Number(tf.min);
-        const max = tf.max === '' ? NaN : Number(tf.max);
-        const bounded = !Number.isNaN(min) || !Number.isNaN(max);
-        const active = Object.keys(tf.cols).length > 0 || !!tf.from || !!tf.to || bounded;
-        const rows = !active ? allRows : allRows.filter(r => {
-            for (const [ci, set] of Object.entries(tf.cols)) {
-                if (!set.has(String(r[ci]))) return false;
-            }
-            if (timeCol !== -1) {
-                const t = String(r[timeCol]);
-                if (tf.from && t < tf.from) return false;
-                if (tf.to && t > tf.to) return false;
-            }
-            if (valCol !== -1 && bounded) {
-                const v = r[valCol];
-                if (v == null) return false;  // a null value fails any bound
-                if (!Number.isNaN(min) && v < min) return false;
-                if (!Number.isNaN(max) && v > max) return false;
-            }
-            return true;
-        });
-
-        let sorted = rows;
-        if (this.tableSort) {
-            const { col, dir } = this.tableSort;
-            sorted = [...rows].sort((a, b) => {
-                const va = a[col], vb = b[col];
-                if (va == null) return 1;
-                if (vb == null) return -1;
-                if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-                return String(va).localeCompare(String(vb)) * dir;
-            });
-        }
+        const active = TableFilterCore.isActive(tf);
+        const rows = TableFilterCore.applyFilter(allRows, tf, { timeCol, valCol });
+        const sorted = TableFilterCore.sortRows(rows, this.tableSort);
 
         const table = wrap.querySelector('table');
         table.querySelectorAll('th.dbv2-th-name').forEach(th => {
@@ -2258,14 +2341,9 @@ class DashboardV2 {
         if (reset) reset.classList.toggle('hidden', !active);
     }
 
-    _newTableFilter() { return { cols: {}, from: '', to: '', min: '', max: '' }; }
-
     /** Does column `i` carry an active table filter? */
     _tfColActive(i, timeCol, valCol) {
-        const tf = this.tableFilter;
-        if (i === timeCol) return !!(tf.from || tf.to);
-        if (i === valCol) return tf.min !== '' || tf.max !== '';
-        return !!tf.cols[i];
+        return TableFilterCore.colActive(this.tableFilter, i, timeCol, valCol);
     }
 
     closeTablePopover() {
@@ -2315,9 +2393,7 @@ class DashboardV2 {
             // Excel model: a ticked box is included; no filter = all ticked.
             cb.checked = !tf.cols[ci] || tf.cols[ci].has(v);
             cb.addEventListener('change', () => {
-                const set = tf.cols[ci] ||= new Set(vals);
-                if (cb.checked) set.add(v); else set.delete(v);
-                if (set.size === vals.length) delete tf.cols[ci];
+                TableFilterCore.toggle(tf, ci, v, vals, cb.checked);
                 apply();
             });
             const text = label(ci, v);
@@ -2327,12 +2403,12 @@ class DashboardV2 {
             boxes.push([cb, lab]);
         }
         mkLink(this.ui.tableFilterAll, () => {
-            delete tf.cols[ci];
+            TableFilterCore.selectAll(tf, ci);
             boxes.forEach(([cb]) => { cb.checked = true; });
             apply();
         });
         mkLink(this.ui.tableFilterNone, () => {
-            tf.cols[ci] = new Set();  // explicit empty selection: no rows match
+            TableFilterCore.selectNone(tf, ci);
             boxes.forEach(([cb]) => { cb.checked = false; });
             apply();
         });
@@ -2472,7 +2548,7 @@ class DashboardV2 {
         reset.title = this.ui.tableFilterTip;
         reset.addEventListener('click', () => {
             this.closeTablePopover();
-            this.tableFilter = this._newTableFilter();
+            this.tableFilter = TableFilterCore.newFilter();
             this._tableFilterBuilt = false;
             this.renderTable();
         });
@@ -2707,6 +2783,7 @@ class DashboardV2 {
             if (this.tileViews[ch.id]) st.v = this.tileViews[ch.id];
             if (this.tilePicks[ch.id]) st.p = this.tilePicks[ch.id];
             if (this.tileSorts[ch.id]) st.o = 1;
+            if (this.tileYears[ch.id]) st.y = this.tileYears[ch.id];
             if (Object.keys(st).length) t[ch.id] = st;
         }
         if (Object.keys(t).length) url.searchParams.set('t', JSON.stringify(t));
