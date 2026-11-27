@@ -14,6 +14,22 @@ see also [charting-ideas.md](charting-ideas.md)
   shared only where `data_query` allows the sum. Open points: entry point (click a table cell, a tooltip, a KPI);
   a social preview image (OG) needs a server render or a prerender step, which the static site does not have;
   a refresh can revise the value, so the card should show the generation's value and say when it was revised.
+  *Owner decision 2026-11-27: the entry point is a click on a cell in the table's last column (the value).
+  A note above the table and a tooltip on the value cells tell the user. Card contents, in build order:
+  (1) value, unit, full label, published-or-summed, definition, INS source link, generation and fetch date,
+  copy citation; (4) dataset notes and revisions; (2) series sparkline with the point marked, change from the
+  previous period (and year on year for months), series high and low; (3) county rank and national value,
+  share of the parent total. Actions: open the dataset page with the slice, CSV of the series, copy link.
+  Basics first: brief `docs/plans/dataset-page-v2-fixes/brief-dp03-share-number.md` (raw cells only).
+  OG/SEO later (decision 2026-11-27): `ins.gov2.ro/s/{key}` is a PHP file on DreamHost (PHP is on) that asks
+  the API for the card JSON and writes the og tags; the API draws `og/{generation}/{key}.png` in Python on
+  request, cached by Cloudflare as immutable. No data logic in PHP. On API failure: the general site tags.*
+- [ ] **P4 — Public view counts on a shared number (idea, 2026-11-27).** Optional tracking code on the
+  share card, with the card's public traffic numbers shown on the page. Open points: which meaning — site-wide
+  counts per card, or a code per sharer so a journalist sees the reach of their own link; the static site on
+  DreamHost has no server, so counts need a cookieless third-party counter with a public API (for example
+  GoatCounter or Plausible) or a Cloudflare Worker; disclose it on the privacy page; low counts on most cards
+  may look bad, so show them only above a threshold.
 - [ ] **P4 — Choose the index base year.** DP-01 keeps the index base at the first period in the data
   (owner decision 2026-11-26, option A). If users ask: click a year to make it 100, kept in the URL.
 - [ ] **P1 — DP-01: total inside a label, index notes, option pills, table filters.** Brief:
