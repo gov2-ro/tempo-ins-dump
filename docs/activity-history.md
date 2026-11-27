@@ -14,6 +14,7 @@
   year marker. An old `X_judet` link that answers 404 redirects to `X_localitate`, then `X` (v2 and v1), keeping `lang`
   and dropping `f`. Not done: the note text as a hover tooltip on the break line (the axis tooltip wins).
 - **Ask chat log** rotates past `TEMPO_ASK_LOG_MAX_BYTES` (256 MiB) to `.1`, like the MCP call log.
+- **Full suite on merged main (DP-02…07, a84d711):** 2713 passed, 77 skipped, 16.3 min, with the corpus.
 - **Tests:** the full suite with the corpus took 17.9 min (2692 passed). One test takes 236 s
   (`test_static_parity` real sample), now marked `slow`; AGENTS.md documents `-m "not slow"`. The agents' 25+ min runs
   came from overlapping suites.
