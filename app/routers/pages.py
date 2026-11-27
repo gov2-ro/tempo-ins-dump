@@ -15,10 +15,10 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 from app.config import PARQUET_DIR
 from app.db import get_conn
@@ -28,6 +28,7 @@ router = APIRouter()
 _STATIC = Path(__file__).parent.parent / "static"
 _CODE_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 _STATE_PARAMS = ("f", "g", "t", "place")
+_JUDET_RE = re.compile(r"^([A-Za-z0-9_]+)_judet$")
 INS_URL = "http://statistici.insse.ro:8077/tempo-online/"
 
 
@@ -194,8 +195,35 @@ def render_dataset_page(request: Request, code: str, *, canonical_route: bool) -
     indexable = canonical_route and not any(p in request.query_params for p in _STATE_PARAMS)
     page = dataset_page_html(code, lang, str(request.base_url).rstrip("/"), indexable)
     if page is None:
+        new = judet_successor(code)
+        if new:
+            return RedirectResponse(_swap_url(request, new, canonical_route), status_code=301)
         return HTMLResponse(_page_template(), status_code=404)
     return HTMLResponse(page)
+
+
+def judet_successor(code: str) -> str | None:
+    """DP-09: an old `X_judet` code (removed; its counties live in X_localitate) maps to
+    X_localitate, else to the parent X. Same rule as `API.judetSuccessor` in api.js.
+    Called only after a miss, so a served `X_judet` code always wins."""
+    m = _JUDET_RE.match(code or "") if _CODE_RE.match(code or "") else None
+    if not m:
+        return None
+    for cand in (f"{m.group(1)}_localitate", m.group(1)):
+        if _facts(cand, "ro"):
+            return cand
+    return None
+
+
+def _swap_url(request: Request, new: str, canonical_route: bool) -> str:
+    """Root-relative URL of the same page for `new`: keeps every query parameter
+    except `code` and the filters `f` (they may name other columns), as `codeSwapUrl`."""
+    keep = [(k, v) for k, v in request.query_params.multi_items() if k not in ("code", "f")]
+    if canonical_route:
+        path, qs = f"/dataset/{quote(new)}", keep
+    else:
+        path, qs = "/dataset-v2.html", [("code", new)] + keep
+    return path + (f"?{urlencode(qs)}" if qs else "")
 
 
 @router.get("/dataset/{code}", include_in_schema=False)

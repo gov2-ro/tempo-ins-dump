@@ -33,6 +33,41 @@ RewriteRule ^(api|sdmx)(/|$) - [R=404,L]
 # Old dataset URL, kept for saved links.
 RewriteRule ^dataset\.html$ /dataset-v2.html [R=301,L]
 
+# Old county datasets (DP-09): the X_judet children were removed; their counties are in
+# X_localitate. Redirect to the built page of X_localitate, else of X. The -f tests need no
+# code list: with no built page the rule does not fire. Keep only lang=en (the filters `f`
+# may name other columns). tools/static-engine/serve.py mirrors these rules.
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_localitate/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1_localitate?lang=en [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_localitate/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1_localitate [R=301,L,QSD]
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1?lang=en [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1 [R=301,L,QSD]
+# The code= form: capture the base code once (a -f test has no captures for later conditions).
+RewriteCond %{QUERY_STRING} (^|&)code=([A-Za-z0-9_]+)_judet(&|$)
+RewriteRule ^dataset-v2\.html$ - [E=DP09_BASE:%2]
+RewriteCond %{ENV:DP09_BASE} .
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_judet/index.html !-f
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_localitate/index.html -f
+RewriteRule ^dataset-v2\.html$ /dataset/%{ENV:DP09_BASE}_localitate?lang=en [R=301,L]
+RewriteCond %{ENV:DP09_BASE} .
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_judet/index.html !-f
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_localitate/index.html -f
+RewriteRule ^dataset-v2\.html$ /dataset/%{ENV:DP09_BASE}_localitate [R=301,L,QSD]
+# Otherwise the page itself handles it: it reads the code from the path and its
+# JS fallback (API.judetSuccessor) tries X_localitate, then X (a split parent has no built page).
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ dataset-v2.html [L]
+
 # Canonical dataset pages, pre-rendered in Romanian and English.
 RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/en.html [L]
