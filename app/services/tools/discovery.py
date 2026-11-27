@@ -1008,18 +1008,36 @@ def _residence_outcome(ctx, code: str, q: dict):
     return {"filter": ("RESIDENCE", hit[0])} if len(hit) == 1 else None
 
 
+_LOCALITY_TYPE = (("municipiul ", "municipiu"), ("oras ", "oras"))
+
+
+def _locality_parts(value: str) -> tuple[str, str]:
+    """(type, folded name) of a locality value: "54975 MUNICIPIUL CLUJ-NAPOCA" -> ("municipiu",
+    "cluj napoca"). A value without a type prefix is a commune."""
+    s = cs.fold(_SIRUTA.sub("", str(value), count=1))
+    for prefix, kind in _LOCALITY_TYPE:
+        if s.startswith(prefix):
+            return kind, s[len(prefix):]
+    return "comuna", s
+
+
 def _locality_outcome(ctx, code: str, actx, q: dict):
-    """The locality column is read from the data: a geography column whose values start with a SIRUTA code."""
+    """The locality column is read from the data: a geography column whose values start with a SIRUTA code.
+    Only an exact name of the cue's type is applied as a filter ("comuna Cluj" is not MUNICIPIUL CLUJ-NAPOCA);
+    a near match or several exact ones (a name in two counties) are offered as a value lookup."""
     for col in sorted(d["dim_column_name"] for d in (actx or {}).get("dimensions", ())
                       if d["dim_column_name"].startswith("REF_AREA_")):
         probe = _values(ctx, code, col, limit=5)
         if not probe or not probe["values"] or not all(_SIRUTA.match(v) for v in probe["values"]):
             continue
-        res = _values(ctx, code, col, q=q["value"], limit=20)
+        res = _values(ctx, code, col, q=q["value"], limit=500)
         if res is None or not res["total"]:
             return None
-        if res["total"] == 1:
-            return {"filter": (col, res["values"][0])}
+        types = q.get("types")
+        exact = [v for v in res["values"] if _locality_parts(v)[1] == q["value"]
+                 and (not types or _locality_parts(v)[0] in types)]
+        if len(exact) == 1 and res["total"] <= len(res["values"]):
+            return {"filter": (col, exact[0])}
         call = _call("find_dimension_values", dataset=code, column=col, query=q["value"], limit=20)
         return {"lookup": (col, call)} if call else None
     return None

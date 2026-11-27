@@ -32,8 +32,14 @@ _DENOMINATOR = re.compile(r'\b((?:pe|per|la(?: un)?) locuitor|per (?:resident|in
 # Qualifiers discovery applies as exact filters, or reports (never ignores): residence, a named locality, a
 # currency. They are read here and resolved against each candidate's own data file in `discovery`.
 _RESIDENCE = re.compile(r'\b(rural[ae]?|rurali|urban[ae]?|urbani)\b')
-_LOCALITY_CUE = re.compile(r'\b(?:(?:municipiul|municipiului|orasul|orasului|comuna|comunei|localitatea|localitatii|satul|satului)'
+_LOCALITY_CUE = re.compile(r'\b((?:municipiul|municipiului|orasul|orasului|comuna|comunei|localitatea|localitatii|satul|satului)'
                            r'|(?:city|town|municipality|commune|village|locality)\s+of)\s+([a-z]+(?:\s+[a-z]+){0,3})')
+# The locality type a cue names, matched against the type prefix of the data value ("54975 MUNICIPIUL
+# CLUJ-NAPOCA", "143851 ORAS OCNA SIBIULUI"; a commune has no prefix). A town ("orasul", "city of")
+# includes a municipiu, which is a town by law. None: any type.
+_CUE_TYPES = {"municipiul": ("municipiu",), "municipiului": ("municipiu",), "municipality": ("municipiu",),
+              "orasul": ("municipiu", "oras"), "orasului": ("municipiu", "oras"), "city": ("municipiu", "oras"),
+              "town": ("municipiu", "oras"), "comuna": ("comuna",), "comunei": ("comuna",), "commune": ("comuna",)}
 _LOCALITY_STOP = frozenset(
     'in din la pe pentru si sau de a al cu for by from and or at on with during between over since per vs versus the '
     'was is este anul year years county judetul judet dupa according ordered sorted ranked'.split())
@@ -41,17 +47,24 @@ _EURO = re.compile(r'\b(euro|euros|eur)\b')
 _LEI = re.compile(r'\b(lei|leu|ron)\b')
 
 
-def locality_name(folded: str) -> str | None:
-    """The 1-3 words after a locality cue ("municipiul", "city of"), up to a stop word or a year; None without a cue."""
+def locality_cue(folded: str) -> tuple[str | None, tuple | None]:
+    """(name, types): the 1-3 words after a locality cue ("municipiul", "city of"), up to a stop word or a
+    year, and the locality types the cue allows (None: any). (None, None) without a cue."""
     m = _LOCALITY_CUE.search(folded)
     if not m:
-        return None
+        return None, None
     words = []
-    for w in m[1].split():
+    for w in m[2].split():
         if w in _LOCALITY_STOP:
             break
         words.append(w)
-    return " ".join(words[:3]) or None
+    name = " ".join(words[:3]) or None
+    return name, (_CUE_TYPES.get(m[1].split()[0]) if name else None)
+
+
+def locality_name(folded: str) -> str | None:
+    """The locality name after a cue, or None (see locality_cue)."""
+    return locality_cue(folded)[0]
 
 
 def qualifiers(query: str, folded: str) -> list:
@@ -63,9 +76,9 @@ def qualifiers(query: str, folded: str) -> list:
         stems = {w[:5] for w in words}
         out.append({"kind": "residence", "text": ", ".join(dict.fromkeys(words)),
                     "value": next(iter(stems)) if len(stems) == 1 else None})
-    name = locality_name(folded)
+    name, types = locality_cue(folded)
     if name:
-        out.append({"kind": "locality", "text": name, "value": name})
+        out.append({"kind": "locality", "text": name, "value": name, "types": types})
     euro = _EURO.findall(folded) + (["€"] if "€" in str(query) else [])
     lei = _LEI.findall(folded)
     if euro or lei:

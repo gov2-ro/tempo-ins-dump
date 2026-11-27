@@ -321,10 +321,32 @@ def test_real_romanian_cues_resolve_one_locality(real, query, label):
 
 @pytest.mark.corpus
 def test_real_locality_name_matching_several_values_is_looked_up(real):
-    out = disc("Populația după domiciliu a orașului Turda în 2023", "ro")
+    # "Turda" is a substring of two values. Since exact matching (2026-11-27) "orașului Turda" names the
+    # municipiu exactly (a municipiu is a town); the commune cue finds no commune TURDA, so it looks up.
+    c, _ = pref(disc("Populația după domiciliu a orașului Turda în 2023", "ro"), "domicile_population")
+    assert c["next_call"]["arguments"]["filters"]["REF_AREA_2"] == ["55259 MUNICIPIUL TURDA"]
+    out = disc("Populația după domiciliu a comunei Turda în 2023", "ro")
     c, _ = pref(out, "domicile_population")
     assert c["next_call"]["tool"] == "find_dimension_values" and c["next_call"]["arguments"]["query"] == "turda"
     assert [v["value"] for v in execute(c["next_call"])["data"]["values"]] == ["55259 MUNICIPIUL TURDA", "91688 TURDAS"]
+
+
+@pytest.mark.corpus
+@pytest.mark.parametrize("query, filtered", [
+    ("Populația după domiciliu a comunei Cluj în 2023", None),                  # was MUNICIPIUL CLUJ-NAPOCA
+    ("Populația după domiciliu a municipiului Cluj în 2023", None),             # a near match: looked up
+    ("Populația după domiciliu a orașului Lipova în 2023", "9574 ORAS LIPOVA"),  # Lipova: a town (Arad) ...
+    ("Populația după domiciliu a comunei Lipova în 2023", "23207 LIPOVA"),      # ... and a commune (Bacau)
+    ("Populația după domiciliu a localității Lipova în 2023", None),            # no type: both match
+    ("Populația după domiciliu a comunei Budesti în 2023", None),               # communes in several counties
+])
+def test_real_locality_exact_name_and_type(real, query, filtered):
+    c, _ = pref(disc(query, "ro"), "domicile_population")
+    nc = c["next_call"]
+    if filtered:
+        assert nc["tool"] == "query_data" and nc["arguments"]["filters"]["REF_AREA_2"] == [filtered]
+    else:
+        assert nc["tool"] == "find_dimension_values"
 
 
 @pytest.mark.corpus
