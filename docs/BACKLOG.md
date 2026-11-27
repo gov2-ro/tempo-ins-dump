@@ -62,7 +62,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 — Static site: two redirect hops for `/dataset/X`.** On a local Apache 2.4, `mod_dir` DirectorySlash first
   sends `/dataset/X` to `/dataset/X/` before the canonical rewrite, so a DP-09 redirect takes 2 hops. Check DreamHost;
   `DirectorySlash Off` or a slash-less rule order may fix it.
-- [ ] **P2 — Discovery ranking: "populatia scolara" (ro) ranks resident_population first.** Found while re-pinning
+- [x] **P2 — Discovery ranking: "populatia scolara" (ro) ranks resident_population first.** *Done 2026-11-27 (night3): the generic population default no longer applies when another concept is named.* Found while re-pinning
   (2026-11-27): the token "populatia" dominates; the EN alias is fine. `KNOWN_RANKING_REGRESSIONS` in
   `tests/test_at01_discovery.py` asserts the current order and fails when it is fixed: remove the entry then.
 - [ ] **P3 — Re-record the aq02/pa03 eval fixtures for 24871b06** (`data/eval/ask_tasks.json`, the pa03 answer
@@ -77,8 +77,11 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P2 — Owner: "annual wins" for mixed-periodicity headlines (DP-10 default).** Six headlines moved from the
   latest sub-period to the last full year (AMG111A/B, AMG131A/B, LMV102E, SOM101E: monthly 2026-09 → 2025). For monthly
   unemployment the latest month may be what readers want. Decide: annual wins, or the finest latest period.
-- [ ] **P3 — Empty selectable years on some tiles** (pre-existing, found in DP-10): INT104C (7 years), INT105B (7),
+- [x] **P3 — Empty selectable years on some tiles** *Done 2026-11-27 (fix/empty-years): marked "fără date", not hidden; hiding would remove data under other units.* (pre-existing, found in DP-10): INT104C (7 years), INT105B (7),
   INT105C (2), SAR118B (17) offer years with no rows. Hide those years in the tile's control.
+- [ ] **P2 — Global unit row shows a default the tile does not use** (found 2026-11-27): INT104C/INT105C show
+  "Miliarde lei" as active while the bar tile is pinned to "Milioane lei RON" (probe repin). Picking "Miliarde lei"
+  changes the tile although it looks selected; it is also why some years look empty at first.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
@@ -408,7 +411,7 @@ Branch `feat/homepage-refresh` (hero, county tile map, feature band).
   See [aq-10-record.md](plans/ask-and-public-mcp/remaining/aq-10-record.md).
 - [ ] **P2 — Profiler: mark "Din care" options as nested.** `13-dimension-structure.py` profiles these columns
   `flat`. A later package can store the nesting so the structure is known, not only refused by label.
-- [ ] **P2 — A refusal message for subset options.** `label_hierarchy` says "no verified structure". Name the
+- [x] **P2 — A refusal message for subset options.** *Done 2026-11-27 (night2).* `label_hierarchy` says "no verified structure". Name the
   non-subset options and offer them as one explicit query. Needs `messages.py`, `utils.js` and `ask.js`.
 - [ ] **P3 — Re-run `scripts/check-kpi-totals.py` after the next refresh.** Then count how many mismatches remain
   once "Din care" sums are refused (24 of 301 recorded mismatches are in such datasets).

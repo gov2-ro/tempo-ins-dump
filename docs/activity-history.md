@@ -5,6 +5,20 @@
 
 
 
+## 2026-11-27 — Night fixes: "din care" refusal, exact localities, population default, empty years (peer sessions)
+
+- **Subset refusal (night2):** query_data's `label_hierarchy` refusal names the "din care" options and offers the other
+  options as one explicit set, which the unchanged policy judges again (LOC104A: the two funding sources).
+- **Exact locality (night2):** discovery used a substring match of any type ("comuna Cluj" → MUNICIPIUL CLUJ-NAPOCA).
+  Only an exact name of the cue's type now filters; otherwise a value lookup. Lipova (town in Arad, commune in Bacău)
+  resolves by the cue. "municipiului Cluj" is now a lookup (the name is CLUJ-NAPOCA).
+- **Population default (night3):** "populatia scolara" ranked resident_population first because the generic default put
+  "populatia rezidenta" in front of the question. The default now applies only when no other concept is named by a
+  specific alias. 2 of 335 alias queries change, both intended; search eval and Ask replay unchanged.
+- **Empty years (fix/empty-years):** hiding them would remove data (100 of 106 tiles have rows under another unit or
+  category). The composer lists `empty_periods`; the page greys them "fără date" while the selection is the default one.
+- **Checks:** full suite before these merges 2855 passed, 4 skipped (17.8 min); the 4 are the eval fixtures left on purpose.
+
 ## 2026-11-27 — DP-10: one band set per tile, one periodicity in insights and trends (peer session ins-local-2711-3)
 
 - **Bands (CH-08):** bar and pyramid tiles with no verified level keep one non-overlapping age set or one geo level,
