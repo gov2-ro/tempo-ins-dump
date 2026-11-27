@@ -981,11 +981,6 @@ def test_corpus_year_beyond_the_data_and_rates_are_not_papered_over(real):
     assert ds["queryable"] is False and ds["next_call"]["tool"] == "describe_dataset"
 
 
-# Known ranking regressions on 24871b06, kept visible: the test fails when one is fixed, so the entry is removed.
-# "populatia scolara" (RO alias of pupils_by_education_level) ranks resident_population first ("populatia").
-KNOWN_RANKING_REGRESSIONS = {("pupils_by_education_level", "ro"): "resident_population"}
-
-
 @pytest.mark.corpus
 def test_corpus_every_reviewed_concept_is_discoverable_within_budget(real):
     from app.services import concept_search as cs
@@ -996,11 +991,7 @@ def test_corpus_every_reviewed_concept_is_discoverable_within_budget(real):
             assert out["status"] in ("ok", "needs_clarification"), (c["id"], lang)
             assert C.size(out) <= C.MAX_RESULT_BYTES
             ids = [x["id"] for x in out["data"]["concepts"]]
-            known = KNOWN_RANKING_REGRESSIONS.get((c["id"], lang))
-            if known:
-                assert ids[:1] == [known] and c["id"] in ids, (c["id"], lang, ids)
-                continue
-            assert ids and ids[0] == c["id"], (c["id"], lang)
+            assert ids and ids[0] == c["id"], (c["id"], lang, ids)
             assert_calls_valid(out)
 
 
