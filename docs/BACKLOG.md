@@ -638,7 +638,7 @@ are recorded next to each item.
   else one HyperLogLog scan under the effective filters) and above 250,000 answers `unavailable/query_budget`
   naming the column to filter, with a `find_dimension_values` lookup. Measured at 160MB: 570k groups fit,
   860k failed. REST `/data` keeps its time window and no group limit.
-- [ ] **REST `/data` windowing under-counts locality columns**: `_rows_per_period` uses
+- [x] **REST `/data` windowing under-counts locality columns** *(done 2026-11-27, night1 7ca1357: distinct count for unrecorded columns, Python and static engine)*: `_rows_per_period` uses
   `dimensions.option_count`, which is 0 for split children's `REF_AREA_2` (counted as 1), so a 4-dimension
   REST group-by of POP107D_grupe_localitate is not windowed and fails at 160MB (500). The site never asks
   for it. Fix: the same data-derived cardinality `data_query._group_estimate` uses.
