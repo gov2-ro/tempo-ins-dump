@@ -180,6 +180,12 @@ const NumberPage = {
                 ${period ? `<li><b>${ui.period}:</b> ${_escHtml(period)}</li>` : ''}
             </ul>
             ${valueHtml}
+            <div class="num-actions">
+                <button class="dl-btn" id="num-copy-link" type="button">${ui.copyLink}</button>
+                ${value == null ? '' : `<button class="dl-btn" id="num-copy-cite" type="button">${ui.copyCitation}</button>`}
+                <a class="dl-btn" id="num-open" href="${_escHtml(this.datasetHref(openFilters))}">${ui.openDataset}</a>
+                <span class="num-ok" id="num-ok" role="status"></span>
+            </div>
             <div id="num-series"></div>
             ${notes.length ? `<div class="num-h">${ui.notes}</div><ul class="num-notes">${notes.map(n => `<li>${_escHtml(n.text)}</li>`).join('')}</ul>` : ''}
             ${textBlock(ui.definition, def('definitie'))}
@@ -187,13 +193,7 @@ const NumberPage = {
             <div class="num-h">${ui.source}</div>
             <p class="num-meta"><a href="${_escHtml(insUrl)}" target="_blank" rel="noopener">${ui.sourceLink}</a> · ${_escHtml(meta.matrix_code)}</p>
             <div class="num-h">${ui.dataVersion}</div>
-            <p class="num-meta">${gen8 ? `<span title="${_escHtml(gen)}">${_escHtml(gen8)}</span>` : ''}${meta.ultima_actualizare ? `${gen8 ? ' · ' : ''}${ui.insUpdated}: ${_escHtml(meta.ultima_actualizare)}` : ''}</p>
-            <div class="num-actions">
-                <button class="dl-btn" id="num-copy-link" type="button">${ui.copyLink}</button>
-                ${value == null ? '' : `<button class="dl-btn" id="num-copy-cite" type="button">${ui.copyCitation}</button>`}
-                <a class="dl-btn" id="num-open" href="${_escHtml(this.datasetHref(openFilters))}">${ui.openDataset}</a>
-                <span class="num-ok" id="num-ok" role="status"></span>
-            </div>`);
+            <p class="num-meta">${gen8 ? `<span title="${_escHtml(gen)}">${_escHtml(gen8)}</span>` : ''}${meta.ultima_actualizare ? `${gen8 ? ' · ' : ''}${ui.insUpdated}: ${_escHtml(meta.ultima_actualizare)}` : ''}</p>`);
 
         const copy = async (text) => {
             const ok = document.getElementById('num-ok');
