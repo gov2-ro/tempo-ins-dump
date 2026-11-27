@@ -102,3 +102,26 @@ def test_mixed_grain_dimension_compares_like_with_like():
             "return {kept:q.map(p=>p.value),prev:c.previous&&c.previous.period.value,"
             "year:NumberCore.sameGrain(P,'2008').map(p=>p.value)};})()")
     assert r == {"kept": ["2007Q4", "2008Q1"], "prev": "2007Q4", "year": ["2008"]}
+
+
+SEG_P = ("[{value:'2004',parsed:{year:2004}},{value:'2005',parsed:{year:2005}},{value:'2006',parsed:{year:2006}},"
+         "{value:'2005Q2',parsed:{year:2005,quarter:2}},{value:'2005Q3',parsed:{year:2005,quarter:3}},"
+         "{value:'2004Q4',parsed:{year:2004,quarter:4}}]")
+
+
+def _seg(current, breaks):
+    return _js(f"(()=>{{const r=NumberCore.sameSegment({SEG_P},'{current}',{breaks});"
+               "return {kept:r.periods.map(p=>p.value),cut:r.cut};})()")
+
+
+def test_series_break_keeps_the_side_of_the_shared_point():
+    leu = "[{between:['2004','2005'],first_month:7}]"
+    # annual: 2005 is new lei
+    assert _seg("2006", leu) == {"kept": ["2005", "2006", "2005Q3"], "cut": ["2004", "2005"]}
+    assert _seg("2004", leu)["kept"] == ["2004", "2005Q2", "2004Q4"]
+    # quarterly: 2005 Q2 is still old lei, Q3 is new
+    assert _seg("2005Q3", leu)["kept"] == ["2005", "2006", "2005Q3"]
+    assert _seg("2005Q2", leu)["kept"] == ["2004", "2005Q2", "2004Q4"]
+    # no break, or a note without `between`: nothing removed
+    assert _seg("2005", "[]") == {"kept": ["2004", "2005", "2006", "2005Q2", "2005Q3", "2004Q4"], "cut": None}
+    assert _seg("2005", "[{}]")["cut"] is None

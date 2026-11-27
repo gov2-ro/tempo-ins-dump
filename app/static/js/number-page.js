@@ -23,6 +23,7 @@ const NUM_UI = {
         noChange: 'fără schimbare calculabilă',
         high: 'Cea mai mare valoare', low: 'Cea mai mică valoare',
         pts: 'puncte', versus: p => `față de ${p}`,
+        cut: (a, b) => `Seria are o ruptură între ${a} și ${b} (vezi observațiile); sunt arătate doar perioadele de aceeași parte cu această valoare.`,
         copyLink: 'Copiază linkul', copyCitation: 'Copiază citarea', openDataset: 'Deschide în setul de date',
         copied: 'Copiat', copyFailed: 'Nu s-a putut copia',
         citation: (code, label, period, value, unit, gen, url) =>
@@ -47,6 +48,7 @@ const NUM_UI = {
         noChange: 'no change can be computed',
         high: 'Highest value', low: 'Lowest value',
         pts: 'points', versus: p => `versus ${p}`,
+        cut: (a, b) => `The series breaks between ${a} and ${b} (see the notes); only the periods on this value's side are shown.`,
         copyLink: 'Copy link', copyCitation: 'Copy citation', openDataset: 'Open in the dataset',
         copied: 'Copied', copyFailed: 'Could not copy',
         citation: (code, label, period, value, unit, gen, url) =>
@@ -236,9 +238,14 @@ const NumberPage = {
             .sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0))
             .map(o => ({ value: String(o.sdmx_value ?? o.nom_item_id), label: String(o.label).trim(), parsed: o.parsed || {} })),
             current);
+        // A series break (curated note) splits the series: the chart, the change and the
+        // high/low stay on the shared point's side (leu redenomination, census rebase).
+        const breaks = (meta.notes || []).filter(n => n?.kind === 'series_break' && n.data?.between)
+            .map(n => n.data);
+        const seg = NumberCore.sameSegment(periods, current, breaks);
         const cfg = meta.chart_config || {};
         const points = ['percentage', 'index'].includes(cfg.primary_unit_type) || /indice|index/i.test(unit);
-        const ctx = NumberCore.seriesContext(periods, values, current, points);
+        const ctx = NumberCore.seriesContext(seg.periods, values, current, points);
 
         const fmtChange = (c, label, key) => {
             if (!c) return `<div><b>${label}</b>${ui.noChange}</div>`;
@@ -255,7 +262,8 @@ const NumberPage = {
         const hasYoy = monthly && monthly.year != null && (monthly.month != null || monthly.quarter != null);
         host.innerHTML = `
             <div class="num-h">${ui.context}</div>
-            ${this.sparkline(periods, values, current)}
+            ${this.sparkline(seg.periods, values, current)}
+            ${seg.cut ? `<p class="num-cut">${_escHtml(ui.cut(seg.cut[0], seg.cut[1]))}</p>` : ''}
             <div class="num-ctx">
                 ${fmtChange(ctx.previous, ui.prevPeriod)}
                 ${hasYoy ? fmtChange(ctx.yearAgo, ui.yearAgo) : ''}

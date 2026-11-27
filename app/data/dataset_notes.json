@@ -383,6 +383,61 @@
     "by": "owner",
     "date": "2026-10-12"
    }
+  },
+  {
+   "id": "leu-redenomination-2005",
+   "codes": [
+    "AGR307A",
+    "EXP101A",
+    "EXP102A",
+    "FIN102B",
+    "FOM106A",
+    "FOM106B",
+    "FOM106C",
+    "FOM107A",
+    "FOM107B",
+    "FOM107C",
+    "FOM111A",
+    "FOM111B",
+    "FOM117A",
+    "FOM117B",
+    "FOM118A",
+    "FOM118B",
+    "PNS102A",
+    "PNS102D",
+    "PNS102F",
+    "PPA101A",
+    "PPA102C",
+    "PPA103A",
+    "SOM105A",
+    "BUF104I",
+    "BUF105I",
+    "BUF106I",
+    "BUF107I",
+    "BUF108I",
+    "BUF111I",
+    "BUF114I",
+    "BUF115I"
+   ],
+   "kind": "series_break",
+   "public": true,
+   "text": {
+    "ro": "Valorile în lei de până la 30 iunie 2005 sunt în lei vechi (ROL); de la 1 iulie 2005 sunt în lei noi (RON): 10.000 ROL = 1 RON. Seriile anuale sunt în lei noi din 2005, cele lunare și trimestriale din iulie 2005 (trimestrul III). Împărțiți valorile vechi la 10.000 înainte să le comparați cu cele noi.",
+    "en": "Lei values up to 30 June 2005 are in old lei (ROL); from 1 July 2005 they are in new lei (RON): 10,000 ROL = 1 RON. Annual series are in new lei from 2005, monthly and quarterly series from July 2005 (quarter III). Divide the old values by 10,000 before comparing them with the new ones."
+   },
+   "data": {
+    "between": [
+     "2004",
+     "2005"
+    ],
+    "first_month": 7
+   },
+   "decided": {
+    "by": "claude (review), pending owner check",
+    "date": "2026-11-27",
+    "context": "DP-03 review: PPA103A card showed a 2004 high in old lei"
+   },
+   "evidence": "Read-only scan of every parquet with a lei unit and periods on both sides of 2005: in these 51 files (31 parent codes) the median ratio of the 2004 to the 2005 value per series is 7,663–11,500; in the other 64 lei files it is 0.74–1.8 (already in RON). Quarterly files break between 2005-Q2 and 2005-Q3 (PNS102D_macroregiuni_trimestrial: 2,482,972 → 256)."
   }
  ]
 }

@@ -94,6 +94,35 @@ const NumberCore = (() => {
         return periods.filter(p => grainOf(p.parsed) === g);
     }
 
+    /** Keep the periods on the same side of every series break as `current`. A break is
+     *  { between: [lastOldYear, firstNewYear], first_month } from a series_break note's `data`;
+     *  `first_month` (optional) says when the new basis starts inside firstNewYear for monthly
+     *  and quarterly periods (leu redenomination: July 2005). Returns { periods, cut }. */
+    function sameSegment(periods, current, breaks) {
+        const side = (p, lo, hi, fm) => {
+            const y = p?.parsed?.year;
+            if (y == null) return 0;
+            if (y <= lo) return -1;
+            if (y > hi) return 1;
+            if (y < hi) return 0;
+            const m = p.parsed.month ?? (p.parsed.quarter != null ? p.parsed.quarter * 3 : null);
+            return (fm && m != null && m < fm) ? -1 : 1;
+        };
+        const cur = periods.find(p => p.value === current);
+        let out = periods, cut = null;
+        if (!cur) return { periods: out, cut };
+        for (const b of breaks || []) {
+            const lo = Number(b?.between?.[0]), hi = Number(b?.between?.[1]);
+            if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue;
+            const fm = Number(b.first_month) || null;
+            const s0 = side(cur, lo, hi, fm);
+            if (!s0) continue;
+            const kept = out.filter(p => { const s = side(p, lo, hi, fm); return s === 0 ? p.parsed?.year == null : s === s0; });
+            if (kept.length < out.length) { out = kept; cut = [String(lo), String(hi)]; }
+        }
+        return { periods: out, cut };
+    }
+
     /** Unit of the card: the unit dimension's label, else the dataset name's last [bracket]. */
     function unitOf(unitLabel, matrixName) {
         if (unitLabel && String(unitLabel).trim()) return String(unitLabel).trim();
@@ -101,6 +130,6 @@ const NumberCore = (() => {
         return m ? m[1].trim() : '';
     }
 
-    return { buildLink, parseParams, change, seriesContext, sameGrain, unitOf };
+    return { buildLink, parseParams, change, seriesContext, sameGrain, sameSegment, unitOf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = NumberCore;

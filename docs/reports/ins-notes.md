@@ -31,6 +31,7 @@ How totals, averages and rates are computed: [METHODOLOGY](../METHODOLOGY.md).
 - **TUR105D-coverage** [coverage] (`TUR105D`, `TUR105E`, `TUR105H`): Covers only accommodation establishments with at least 5 bed-places; Romanian and foreign tourists. Decided by owner, 2026-10-12 (PA-00 Q4).
 - **locality-fetch-bucharest** [source_issue] (`AGR101B`, `AGR108B`, `AGR109B`, `AGR112B`, `AGR115B`, `AGR201B`, `AGR202B`, `ART101B` and 61 more): Bucharest's rows were missing from the locality-level downloads (our fetch error, not INS's): the SIRUTA file says 'Bucuresti', INS says 'Municipiul Bucuresti'. New or merged localities were lost the same way. Fixed and re-fetched on 2026-10-12. Decided by owner, 2026-10-12 (re-fetch of the 69 affected matrices).
 - **totals-not-in-download** [decision] (`FOM106E`, `SOM103A`, `POP105A`, `TUR105D`): Our download omits the 'Total' options; the totals shown are computed (exact sums for counts) or fetched separately from INS (means and rates). See docs/METHODOLOGY.md. Decided by owner, 2026-10-12.
+- **leu-redenomination-2005** [series_break] (`AGR307A`, `EXP101A`, `EXP102A`, `FIN102B`, `FOM106A`, `FOM106B`, `FOM106C`, `FOM107A` and 23 more): Lei values up to 30 June 2005 are in old lei (ROL); from 1 July 2005 they are in new lei (RON): 10,000 ROL = 1 RON. Annual series are in new lei from 2005, monthly and quarterly series from July 2005 (quarter III). Divide the old values by 10,000 before comparing them with the new ones. Decided by claude (review), pending owner check, 2026-11-27 (DP-03 review: PPA103A card showed a 2004 high in old lei).
 
 ## All notes by kind
 
@@ -55,6 +56,7 @@ How totals, averages and rates are computed: [METHODOLOGY](../METHODOLOGY.md).
 | FOM106E-classification | `FOM106E`, `FOM106A` | yes | FOM106E starts in 2008 and uses the CAEN Rev.2 classification; years up to 2007 are in FOM106A, on CAEN Rev.1. The two series are not joined: the activities do not map one to one. |
 | SOM103A-bucharest-sai | `SOM103A` | yes | For 1991–1996 INS gives Bucharest twice: 'Municipiul Bucuresti' and 'Mun. Bucuresti - incl. SAI' (including the Ilfov Agricultural Sector). Ilfov county appears separately from 1997. Comparisons across that boundary are not on the same territory. |
 | TUR105D-rented-rooms | `TUR105D` | yes | From 2021 the data also includes rented apartments and rooms (2021–2022 were revised). Comparisons with earlier years are not on the same coverage. |
+| leu-redenomination-2005 | `AGR307A`, `EXP101A`, `EXP102A`, `FIN102B` and 27 more | yes | Lei values up to 30 June 2005 are in old lei (ROL); from 1 July 2005 they are in new lei (RON): 10,000 ROL = 1 RON. Annual series are in new lei from 2005, monthly and quarterly series from July 2005 (quarter III). Divide the old values by 10,000 before comparing them with the new ones. |
 
 ### provisional
 
