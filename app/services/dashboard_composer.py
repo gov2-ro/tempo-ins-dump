@@ -336,6 +336,20 @@ def _period_granularity(opt: dict, value) -> str | None:
     return None
 
 
+def pick_granularity(counts: dict) -> str | None:
+    """The periodicity to show, from {periodicity: number of periods}. Annual
+    wins with at least MIN_GRANULARITY_POINTS points, otherwise the finest
+    periodicity that has that many. None when fewer than two periodicities.
+    Shared with detect_trends.py."""
+    if len(counts) < 2:
+        return None
+    if counts.get('annual', 0) >= MIN_GRANULARITY_POINTS:
+        return 'annual'
+    pick = next((g for g in GRANULARITY_FINEST_FIRST
+                 if counts.get(g, 0) >= MIN_GRANULARITY_POINTS), None)
+    return pick or max(counts, key=lambda g: (counts[g], -GRANULARITY_FINEST_FIRST.index(g)))
+
+
 def time_granularity(time_dim, actual_values) -> dict | None:
     """The one periodicity a time axis shows when the data mixes several.
 
@@ -354,15 +368,9 @@ def time_granularity(time_dim, actual_values) -> dict | None:
         g = _period_granularity(o, v)
         if g:
             by.setdefault(g, []).append((o, v))
-    if len(by) < 2:
+    pick = pick_granularity({g: len(entries) for g, entries in by.items()})
+    if pick is None:
         return None
-    if len(by.get('annual', ())) >= MIN_GRANULARITY_POINTS:
-        pick = 'annual'
-    else:
-        pick = next((g for g in GRANULARITY_FINEST_FIRST
-                     if len(by.get(g, ())) >= MIN_GRANULARITY_POINTS), None)
-        if pick is None:
-            pick = max(by, key=lambda g: (len(by[g]), -GRANULARITY_FINEST_FIRST.index(g)))
     return {'column': _col(time_dim), 'granularity': pick, 'entries': by[pick],
             'omitted': [g for g in GRANULARITY_FINEST_FIRST if g in by and g != pick]}
 
