@@ -67,6 +67,8 @@ see also [charting-ideas.md](charting-ideas.md)
   `tests/test_at01_discovery.py` asserts the current order and fails when it is fixed: remove the entry then.
 - [ ] **P3 — Re-record the aq02/pa03 eval fixtures for 24871b06** (`data/eval/ask_tasks.json`, the pa03 answer
   record). An eval-baseline change: explain every diff.
+- [ ] **P2 — `detect_trends.py` sums every row, Totals together with their parts** (found writing DP-10, 2026-11-27).
+  Trend and breakpoint detection should read one verified series (the total or one level), like the KPI headline.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
