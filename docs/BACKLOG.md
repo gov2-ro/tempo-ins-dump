@@ -62,6 +62,11 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 — Static site: two redirect hops for `/dataset/X`.** On a local Apache 2.4, `mod_dir` DirectorySlash first
   sends `/dataset/X` to `/dataset/X/` before the canonical rewrite, so a DP-09 redirect takes 2 hops. Check DreamHost;
   `DirectorySlash Off` or a slash-less rule order may fix it.
+- [ ] **P2 — Discovery ranking: "populatia scolara" (ro) ranks resident_population first.** Found while re-pinning
+  (2026-11-27): the token "populatia" dominates; the EN alias is fine. `KNOWN_RANKING_REGRESSIONS` in
+  `tests/test_at01_discovery.py` asserts the current order and fails when it is fixed: remove the entry then.
+- [ ] **P3 — Re-record the aq02/pa03 eval fixtures for 24871b06** (`data/eval/ask_tasks.json`, the pa03 answer
+  record). An eval-baseline change: explain every diff.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
@@ -511,7 +516,7 @@ are recorded next to each item.
 - [ ] **P2 — Unit type at the source for IPC102\*** (AQ-05): `tools/units.py` overrides the envelope
   to `index`; fix the profile/classifier and drop the override. Remove "inflatie" from `no_concept` in
   the search judgments and the `NOW_A_CONCEPT` exception in `tests/test_pa02_search.py`.
-- [ ] **P2 — Re-pin the remaining 9b3e065d probes** (test_at01_discovery, test_at01_changes,
+- [x] **P2 — Re-pin the remaining 9b3e065d probes** *Done 2026-11-27 (peer session, merge of test/repin-24871b06): 13 files re-pinned to 24871b06, 71 skips now pass; values that changed are explained in the commit (an INS revision: POP201A births 2024 148,916 → 157,270). Left skipped on purpose: test_aq02_tasks/_pinned/_runner and test_pa03_recipe_evidence (recorded eval fixtures; re-recording is an eval-baseline task).* (test_at01_discovery, test_at01_changes,
   test_at01_scope, test_at01_recipes_links, test_aq04b, test_aq_discovery_county_unemployment,
   test_aq05a) so they run on 062bd2b0 instead of skipping.
 - [ ] **P2 — Pyramid and bar tiles over overlapping bands** (CH-08): `mixed_grain_on_axis` is now a
@@ -556,7 +561,7 @@ are recorded next to each item.
 - [x] **P3 — Local MCP test server lives in a session scratchpad.** Moved to `scripts/serve-mcp-test.sh`
   (2026-10-28): data defaults to the repo's `data/` (`TEMPO_TEST_DATA` overrides), content logs to
   `data/logs/mcp-test`; mentioned in AGENTS.md next to `mcp_probe.py`.
-- [ ] **P2 — Re-pin corpus tests to generation `062bd2b0`.** Since the 2026-10-28 consolidation the repo's
+- [x] **P2 — Re-pin corpus tests to generation `062bd2b0`.** *Superseded 2026-11-27: the corpus probes are pinned to 24871b06 (see the item above).* Since the 2026-10-28 consolidation the repo's
   `data/` is `062bd2b0` (= `9b3e065d` with a rebuilt search index), so 34 corpus tests that pin `9b3e065d` (probe
   numbers, PA-00 answer records, AQ-02 prerequisites) self-skip. Accept both ids where only search changed, or
   re-pin; then run `pytest -m corpus` and `scripts/eval-ask-tasks.py` with `TEMPO_DATA_DIR=data`.
