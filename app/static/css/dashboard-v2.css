@@ -824,12 +824,28 @@ body.sidebar-open .dbv2-main {
 .dbv2-opt-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }
 .dbv2-opt-pill { white-space: normal; text-align: left; max-width: 100%; }
 .dbv2-transform-note { margin: .2rem 0 .4rem; font-size: 0.75rem; color: var(--text-2); }
-.dbv2-table-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 0.75rem; color: var(--text-2); }
-.dbv2-table-filters:empty { display: none; }
-.dbv2-tf { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; background: var(--bg-1); max-width: 100%; }
-.dbv2-tf.on { border-color: var(--accent); }
-.dbv2-tf summary { cursor: pointer; }
-.dbv2-tf-list { max-height: 180px; overflow: auto; padding: 4px 0; display: flex; flex-direction: column; gap: 2px; }
+.dbv2-table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dbv2-table-bar .hidden { display: none; }
+.dbv2-table th.dbv2-th-filter { top: var(--dbv2-h1, 34px); cursor: default; font-weight: 400; padding: 4px 12px 6px; }
+.dbv2-table th.dbv2-th-filter:hover { color: var(--text-0); }
+.dbv2-table th.tf-on::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.dbv2-tf-ctl { font-size: 0.72rem; color: var(--text-1); background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+.dbv2-tf-btn { cursor: pointer; width: 100%; min-width: 90px; text-align: left; }
+.dbv2-tf-ctl.on { border-color: var(--accent); }
+.dbv2-tf-range, .dbv2-tf-minmax { display: flex; gap: 4px; padding: 0; border: 0; background: none; }
+.dbv2-tf-range select, .dbv2-tf-minmax input { font-size: 0.72rem; min-width: 0; width: 84px; border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px; background: var(--bg-1); color: var(--text-1); }
+.dbv2-tf-range.on select, .dbv2-tf-minmax.on input { border-color: var(--accent); }
+.dbv2-tf-minmax input { width: 64px; }
+.dbv2-tf-pop { position: fixed; z-index: 1000; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 8px; font-size: 0.78rem; color: var(--text-1); }
+.dbv2-tf-pop-top { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.dbv2-tf-search { width: 100%; box-sizing: border-box; font-size: 0.78rem; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-1); color: var(--text-1); }
+.dbv2-tf-links { display: flex; gap: 12px; }
+.dbv2-tf-link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 0.75rem; }
+.dbv2-tf-list { overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .dbv2-tf-list label { white-space: normal; color: var(--text-1); }
-.dbv2-tf-range select { font-size: 0.75rem; }
-.dbv2-table-filters .hidden { display: none; }
+.dbv2-tf-list .hidden { display: none; }
+
+/* DP-03: a raw value cell links to its share card */
+.dbv2-table-hint { color: var(--text-2); }
+.dbv2-td-val a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted currentColor; }
+.dbv2-td-val a:hover, .dbv2-td-val a:focus-visible { border-bottom-style: solid; }

@@ -35,6 +35,8 @@ const UI_STRINGS = {
         fillRate: 'date complete',
         since: 'din',
         tableCount: (n, cap) => `${n} rânduri${n >= cap ? ` (primele ${cap})` : ''}`,
+        shareHint: 'Apăsați o valoare pentru a o partaja.',
+        shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
         value: 'Valoare',
         indexTooltip: 'Index: prima perioadă = 100',
@@ -44,6 +46,8 @@ const UI_STRINGS = {
         tableFilterAll: 'Toate', tableFilterFrom: 'De la', tableFilterTo: 'Până la',
         tableFilterOf: (n, m) => `${n} din ${m} rânduri`,
         tableFilterReset: 'Șterge filtrele',
+        tableFilterNone: 'Niciuna', tableFilterSel: n => `${n} selectate`,
+        tableFilterSearch: 'Caută…', tableFilterMin: 'min', tableFilterMax: 'max',
         tableFilterTip: 'Filtrele acționează doar asupra rândurilor din tabel. Descărcările CSV/XLSX exportă selecția, nu filtrul tabelului.',
         yoyTooltip: 'Schimbare % față de perioada anterioară',
         seasonal: 'Sezonier',
@@ -121,6 +125,8 @@ const UI_STRINGS = {
         fillRate: 'fill rate',
         since: 'since',
         tableCount: (n, cap) => `${n} rows${n >= cap ? ` (first ${cap})` : ''}`,
+        shareHint: 'Click a value to share it.',
+        shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
         value: 'Value',
         indexTooltip: 'Index: first period = 100',
@@ -130,6 +136,8 @@ const UI_STRINGS = {
         tableFilterAll: 'All', tableFilterFrom: 'From', tableFilterTo: 'To',
         tableFilterOf: (n, m) => `${n} of ${m} rows`,
         tableFilterReset: 'Clear filters',
+        tableFilterNone: 'None', tableFilterSel: n => `${n} selected`,
+        tableFilterSearch: 'Search…', tableFilterMin: 'min', tableFilterMax: 'max',
         tableFilterTip: 'Filters only act on the rows in this table. CSV/XLSX downloads export the selection, not the table filter.',
         yoyTooltip: '% change vs. previous period',
         seasonal: 'Seasonal',
@@ -1729,32 +1737,37 @@ class DashboardV2 {
         this._tableObs.observe(el);
     }
 
-    /** Raw-rows table (respects the global filter row), sortable by column. */
+    /** Raw-rows table (respects the global filter row), sortable by column.
+     *  The header (names + filter row) is built once per loaded dataset;
+     *  a redraw replaces only the body and the sort arrows, so open
+     *  filter controls survive. */
     async renderTable() {
         const wrap = document.getElementById('dbv2-table-wrap');
         const countEl = document.getElementById('dbv2-table-count');
         const filterKey = JSON.stringify(this.expandedUserFilters());
         if (!this.tableData || this.tableData.key !== filterKey) {
+            this.closeTablePopover();
+            this._tableFilterBuilt = false;
             wrap.innerHTML = `<div class="dbv2-empty">${this.ui.loading}</div>`;
             try {
                 const data = await API.getDatasetData(
                     this.code, this.expandedUserFilters(), TABLE_ROW_CAP);
                 this.tableData = { key: filterKey, data };
                 this.tableSort = null;
-                this.tableFilter = { cols: {}, from: '', to: '' };
-                this._tableFilterBuilt = false;
+                this.tableFilter = this._newTableFilter();
             } catch (e) {
                 console.error('Table fetch failed:', e);
+                this.tableData = null;
                 wrap.innerHTML = `<div class="dbv2-empty">${this.ui.tableError}</div>`;
                 return;
             }
         }
         const { columns, rows: allRows, column_labels } = this.tableData.data;
-        const headers = columns.map(c => c === 'OBS_VALUE' ? this.ui.value : this.dimLabel(c));
-        this.tableFilter ||= { cols: {}, from: '', to: '' };
+        this.tableFilter ||= this._newTableFilter();
         const tf = this.tableFilter;
         const timeCol = columns.findIndex(c => (this.metadata.dimensions || []).some(
             d => d.dim_type === 'time' && d.dim_column_name === c));
+        const valCol = columns.indexOf('OBS_VALUE');
         const label = (ci, v) => {
             if (v == null) return '—';
             const map = column_labels?.[columns[ci]];
@@ -1762,12 +1775,15 @@ class DashboardV2 {
             return typeof s === 'number' ? formatNumber(s) : String(s).trim();
         };
         if (!this._tableFilterBuilt) {
-            this.buildTableFilters(columns, allRows, timeCol, label);
+            this.buildTableHeader(columns, allRows, timeCol, valCol, label);
             this._tableFilterBuilt = true;
         }
 
         // Filters act on the loaded rows only; no new request.
-        const active = Object.keys(tf.cols).length > 0 || tf.from || tf.to;
+        const min = tf.min === '' ? NaN : Number(tf.min);
+        const max = tf.max === '' ? NaN : Number(tf.max);
+        const bounded = !Number.isNaN(min) || !Number.isNaN(max);
+        const active = Object.keys(tf.cols).length > 0 || !!tf.from || !!tf.to || bounded;
         const rows = !active ? allRows : allRows.filter(r => {
             for (const [ci, set] of Object.entries(tf.cols)) {
                 if (!set.has(String(r[ci]))) return false;
@@ -1776,6 +1792,12 @@ class DashboardV2 {
                 const t = String(r[timeCol]);
                 if (tf.from && t < tf.from) return false;
                 if (tf.to && t > tf.to) return false;
+            }
+            if (valCol !== -1 && bounded) {
+                const v = r[valCol];
+                if (v == null) return false;  // a null value fails any bound
+                if (!Number.isNaN(min) && v < min) return false;
+                if (!Number.isNaN(max) && v > max) return false;
             }
             return true;
         });
@@ -1792,84 +1814,194 @@ class DashboardV2 {
             });
         }
 
-        const head = headers.map((h, i) => {
-            const arrow = this.tableSort?.col === i
+        const table = wrap.querySelector('table');
+        table.querySelectorAll('th.dbv2-th-name').forEach(th => {
+            const i = Number(th.dataset.col);
+            th.querySelector('.dbv2-th-arrow').textContent = this.tableSort?.col === i
                 ? (this.tableSort.dir > 0 ? ' ▲' : ' ▼') : '';
-            return `<th data-col="${i}">${h}${arrow}</th>`;
-        }).join('');
-        const body = sorted.map(r =>
-            `<tr>${r.map((v, ci) => `<td>${label(ci, v)}</td>`).join('')}</tr>`
+            const on = this._tfColActive(i, timeCol, valCol);
+            th.classList.toggle('tf-on', on);
+            const ctl = table.querySelector(`.dbv2-tf-ctl[data-col="${i}"]`);
+            if (ctl) ctl.classList.toggle('on', on);
+            const btn = table.querySelector(`.dbv2-tf-btn[data-col="${i}"]`);
+            if (btn) btn.textContent = tf.cols[i] ? this.ui.tableFilterSel(tf.cols[i].size) : this.ui.tableFilterAll;
+        });
+        // A raw value cell links to its share card (DP-03). Only a row that names one
+        // cell gets a link: every dimension column present and not null.
+        const dimCols = (this.metadata.dimensions || []).map(d => d.dim_column_name);
+        const cell = (r, v, ci) => {
+            const text = label(ci, v);
+            if (ci !== valCol || v == null) return `<td>${text}</td>`;
+            const href = NumberCore.buildLink(this.code, dimCols, columns, r, this.lang);
+            return href
+                ? `<td class="dbv2-td-val"><a href="${href}" title="${this.ui.shareTip}">${text}</a></td>`
+                : `<td>${text}</td>`;
+        };
+        table.querySelector('tbody').innerHTML = sorted.map(r =>
+            `<tr>${r.map((v, ci) => cell(r, v, ci)).join('')}</tr>`
         ).join('');
-        wrap.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+        const hint = document.getElementById('dbv2-table-hint');
+        if (hint) hint.textContent = valCol !== -1 ? this.ui.shareHint : '';
         countEl.textContent = active
             ? this.ui.tableFilterOf(rows.length, allRows.length)
             : this.ui.tableCount(allRows.length, TABLE_ROW_CAP);
         const reset = document.getElementById('dbv2-table-reset');
         if (reset) reset.classList.toggle('hidden', !active);
-
-        wrap.querySelectorAll('th').forEach(th => {
-            th.addEventListener('click', () => {
-                const col = Number(th.dataset.col);
-                const dir = (this.tableSort?.col === col && this.tableSort.dir > 0) ? -1 : 1;
-                this.tableSort = { col, dir };
-                this.renderTable();
-            });
-        });
     }
 
-    /** Filter bar above the table: a multi-select per dimension column and a
-     *  period range. Built once per loaded dataset; changes re-render rows only. */
-    buildTableFilters(columns, rows, timeCol, label) {
-        const host = document.getElementById('dbv2-table-filters');
-        if (!host) return;
-        host.innerHTML = '';
+    _newTableFilter() { return { cols: {}, from: '', to: '', min: '', max: '' }; }
+
+    /** Does column `i` carry an active table filter? */
+    _tfColActive(i, timeCol, valCol) {
+        const tf = this.tableFilter;
+        if (i === timeCol) return !!(tf.from || tf.to);
+        if (i === valCol) return tf.min !== '' || tf.max !== '';
+        return !!tf.cols[i];
+    }
+
+    closeTablePopover() {
+        const p = this._tfPop;
+        if (!p) return;
+        p.el.remove();
+        p.btn.setAttribute('aria-expanded', 'false');
+        this._tfPop = null;
+    }
+
+    /** Checkbox popover for one dimension column. Fixed-positioned on the body
+     *  so the scrolling table wrapper does not clip it. */
+    openTablePopover(btn, ci, vals, label) {
+        if (this._tfPop?.btn === btn) return this.closeTablePopover();
+        this.closeTablePopover();
+        const tf = this.tableFilter;
+        const pop = document.createElement('div');
+        pop.className = 'dbv2-tf-pop';
+        pop.setAttribute('role', 'dialog');
+        const apply = () => this.renderTable();
+        const top = document.createElement('div');
+        top.className = 'dbv2-tf-pop-top';
+        let search = null;
+        if (vals.length > 8) {
+            search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'dbv2-tf-search';
+            search.placeholder = this.ui.tableFilterSearch;
+            search.setAttribute('aria-label', this.ui.tableFilterSearch);
+            top.appendChild(search);
+        }
+        const links = document.createElement('div');
+        links.className = 'dbv2-tf-links';
+        const mkLink = (text, fn) => {
+            const a = document.createElement('button');
+            a.type = 'button'; a.className = 'dbv2-tf-link'; a.textContent = text;
+            a.addEventListener('click', fn);
+            links.appendChild(a);
+        };
+        const list = document.createElement('div');
+        list.className = 'dbv2-tf-list';
+        const boxes = [];
+        for (const v of vals) {
+            const lab = document.createElement('label');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            // Excel model: a ticked box is included; no filter = all ticked.
+            cb.checked = !tf.cols[ci] || tf.cols[ci].has(v);
+            cb.addEventListener('change', () => {
+                const set = tf.cols[ci] ||= new Set(vals);
+                if (cb.checked) set.add(v); else set.delete(v);
+                if (set.size === vals.length) delete tf.cols[ci];
+                apply();
+            });
+            const text = label(ci, v);
+            lab.append(cb, ' ' + text);
+            lab.dataset.text = text.toLowerCase();
+            list.appendChild(lab);
+            boxes.push([cb, lab]);
+        }
+        mkLink(this.ui.tableFilterAll, () => {
+            delete tf.cols[ci];
+            boxes.forEach(([cb]) => { cb.checked = true; });
+            apply();
+        });
+        mkLink(this.ui.tableFilterNone, () => {
+            tf.cols[ci] = new Set();  // explicit empty selection: no rows match
+            boxes.forEach(([cb]) => { cb.checked = false; });
+            apply();
+        });
+        top.appendChild(links);
+        pop.append(top, list);
+        if (search) {
+            search.addEventListener('input', () => {
+                const q = search.value.trim().toLowerCase();
+                boxes.forEach(([, lab]) => lab.classList.toggle('hidden', !!q && !lab.dataset.text.includes(q)));
+            });
+        }
+        document.body.appendChild(pop);
+        const r = btn.getBoundingClientRect();
+        const w = Math.min(280, window.innerWidth - 16);
+        pop.style.width = w + 'px';
+        pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+        const topPx = Math.min(r.bottom + 4, Math.max(8, window.innerHeight - 160));
+        pop.style.top = topPx + 'px';
+        list.style.maxHeight = Math.max(100, Math.min(240, window.innerHeight - topPx - (search ? 100 : 70))) + 'px';
+        btn.setAttribute('aria-expanded', 'true');
+        this._tfPop = { el: pop, btn };
+        (search || list.querySelector('input'))?.focus();
+    }
+
+    /** Table header: column names (click sorts) plus a filter row. Built once
+     *  per loaded dataset; filter changes redraw the body only. */
+    buildTableHeader(columns, rows, timeCol, valCol, label) {
+        const wrap = document.getElementById('dbv2-table-wrap');
         const tf = this.tableFilter;
         const redraw = () => this.renderTable();
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        wrap.innerHTML = `<table><thead><tr class="dbv2-tr-names"></tr><tr class="dbv2-tr-filters"></tr></thead><tbody></tbody></table>`;
+        const names = wrap.querySelector('.dbv2-tr-names');
+        const filt = wrap.querySelector('.dbv2-tr-filters');
+        names.innerHTML = columns.map((c, i) => {
+            const h = c === 'OBS_VALUE' ? this.ui.value : this.dimLabel(c);
+            return `<th class="dbv2-th-name" data-col="${i}">${esc(h)}<span class="dbv2-th-arrow"></span></th>`;
+        }).join('');
+        names.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+            const col = Number(th.dataset.col);
+            const dir = (this.tableSort?.col === col && this.tableSort.dir > 0) ? -1 : 1;
+            this.tableSort = { col, dir };
+            this.renderTable();
+        }));
+
         columns.forEach((c, ci) => {
-            if (c === 'OBS_VALUE' || ci === timeCol) return;
-            const vals = [...new Set(rows.map(r => String(r[ci])))]
-                .sort((a, b) => label(ci, a).localeCompare(label(ci, b)));
-            if (vals.length < 2) return;
-            const det = document.createElement('details');
-            det.className = 'dbv2-tf';
-            const sum = document.createElement('summary');
-            const setSum = () => {
-                const n = tf.cols[ci]?.size || 0;
-                sum.textContent = `${this.dimLabel(c)}${n ? ` (${n})` : ` · ${this.ui.tableFilterAll}`}`;
-                det.classList.toggle('on', n > 0);
-            };
-            setSum();
-            det.appendChild(sum);
-            const list = document.createElement('div');
-            list.className = 'dbv2-tf-list';
-            for (const v of vals) {
-                const lab = document.createElement('label');
-                const cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.checked = !!tf.cols[ci]?.has(v);
-                cb.addEventListener('change', () => {
-                    const set = tf.cols[ci] ||= new Set();
-                    if (cb.checked) set.add(v); else set.delete(v);
-                    if (!set.size) delete tf.cols[ci];
-                    setSum();
-                    redraw();
-                });
-                lab.append(cb, ' ' + label(ci, v));
-                list.appendChild(lab);
-            }
-            det.appendChild(list);
-            host.appendChild(det);
-        });
-        if (timeCol !== -1) {
-            const periods = [...new Set(rows.map(r => String(r[timeCol])))].sort();
-            if (periods.length > 1) {
-                const mk = (key, text) => {
-                    const lab = document.createElement('label');
-                    lab.className = 'dbv2-tf-range';
-                    lab.append(text + ' ');
+            const cell = document.createElement('th');
+            cell.className = 'dbv2-th-filter';
+            filt.appendChild(cell);
+            if (ci === valCol) {
+                const box = document.createElement('div');
+                box.className = 'dbv2-tf-ctl dbv2-tf-minmax';
+                box.dataset.col = ci;
+                let timer = null;
+                for (const [key, text] of [['min', this.ui.tableFilterMin], ['max', this.ui.tableFilterMax]]) {
+                    const inp = document.createElement('input');
+                    inp.type = 'number'; inp.step = 'any';
+                    inp.placeholder = text; inp.title = text; inp.setAttribute('aria-label', text);
+                    inp.value = tf[key];
+                    inp.addEventListener('input', () => {
+                        tf[key] = inp.value;
+                        clearTimeout(timer);
+                        timer = setTimeout(redraw, 250);
+                    });
+                    box.appendChild(inp);
+                }
+                cell.appendChild(box);
+            } else if (ci === timeCol) {
+                const periods = [...new Set(rows.map(r => String(r[timeCol])))].sort();
+                if (periods.length < 2) return;
+                const box = document.createElement('div');
+                box.className = 'dbv2-tf-ctl dbv2-tf-range';
+                box.dataset.col = ci;
+                for (const [key, text] of [['from', this.ui.tableFilterFrom], ['to', this.ui.tableFilterTo]]) {
                     const sel = document.createElement('select');
+                    sel.title = text; sel.setAttribute('aria-label', text);
                     const blank = document.createElement('option');
-                    blank.value = ''; blank.textContent = '—';
+                    blank.value = ''; blank.textContent = text.toLowerCase();
                     sel.appendChild(blank);
                     for (const t of periods) {
                         const o = document.createElement('option');
@@ -1878,25 +2010,64 @@ class DashboardV2 {
                     }
                     sel.value = tf[key];
                     sel.addEventListener('change', () => { tf[key] = sel.value; redraw(); });
-                    lab.appendChild(sel);
-                    return lab;
-                };
-                host.appendChild(mk('from', this.ui.tableFilterFrom));
-                host.appendChild(mk('to', this.ui.tableFilterTo));
+                    box.appendChild(sel);
+                }
+                cell.appendChild(box);
+            } else {
+                const vals = [...new Set(rows.map(r => String(r[ci])))]
+                    .sort((a, b) => label(ci, a).localeCompare(label(ci, b)));
+                if (vals.length < 2) return;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'dbv2-tf-ctl dbv2-tf-btn';
+                btn.dataset.col = ci;
+                btn.setAttribute('aria-haspopup', 'dialog');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    this.openTablePopover(btn, ci, vals, label);
+                });
+                cell.appendChild(btn);
             }
+        });
+        // The second sticky row sits under the first one.
+        const h1 = names.offsetHeight;
+        if (h1) wrap.style.setProperty('--dbv2-h1', h1 + 'px');
+
+        if (!this._tfGlobalBound) {
+            this._tfGlobalBound = true;
+            document.addEventListener('click', e => {
+                const p = this._tfPop;
+                if (p && !p.el.contains(e.target) && !p.btn.contains(e.target)) this.closeTablePopover();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && this._tfPop) {
+                    const b = this._tfPop.btn;
+                    this.closeTablePopover();
+                    b.focus();
+                }
+            });
+            window.addEventListener('resize', () => this.closeTablePopover());
+            document.getElementById('dbv2-table-wrap')
+                .addEventListener('scroll', () => this.closeTablePopover());
         }
+
+        // Reset button, next to the row count.
+        document.getElementById('dbv2-table-reset')?.remove();
+        const bar = document.querySelector('.dbv2-table-bar');
         const reset = document.createElement('button');
         reset.id = 'dbv2-table-reset';
         reset.type = 'button';
         reset.className = 'dbv2-chip-btn hidden';
         reset.textContent = this.ui.tableFilterReset;
+        reset.title = this.ui.tableFilterTip;
         reset.addEventListener('click', () => {
-            this.tableFilter = { cols: {}, from: '', to: '' };
+            this.closeTablePopover();
+            this.tableFilter = this._newTableFilter();
             this._tableFilterBuilt = false;
             this.renderTable();
         });
-        host.appendChild(reset);
-        host.title = this.ui.tableFilterTip;
+        if (bar) { bar.appendChild(reset); bar.title = this.ui.tableFilterTip; }
     }
 
     // ----------------------------------------------------------- filter row
