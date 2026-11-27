@@ -666,7 +666,7 @@ def test_series_breaks_helper_selection_rules():
 
 # ====================================================================== the real generation
 
-PINNED = "9b3e065d"
+PINNED = "24871b06"
 
 
 @pytest.mark.corpus

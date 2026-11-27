@@ -469,11 +469,11 @@ def _generation_id():
 
 @pytest.mark.corpus
 def test_real_single_age_child_is_disclosed_as_zero_to_84():
-    """Generation 9b3e065d: the locality child sums to 21,179,764 for 2026, INS
+    """Generation 24871b06 (same numbers as 9b3e065d): the locality child sums to 21,179,764 for 2026, INS
     publishes 21,646,220; the 466,456 difference are the people aged 85+, who
     exist only in the grouped-age sibling."""
-    if not _generation_id().startswith("9b3e065d"):
-        pytest.skip("pinned to generation 9b3e065d (copied 2026-10-12 corpus)")
+    if not _generation_id().startswith("24871b06"):
+        pytest.skip("pinned to generation 24871b06 (served 2026-11-25)")
     from app.db import get_conn
     from app.services.data_query import run_query
     conn = get_conn()
