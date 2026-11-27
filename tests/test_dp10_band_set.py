@@ -166,6 +166,15 @@ def test_area_missing_in_the_drawn_period_stays_in_the_filter(parquet):
     assert got['band_set']['kept'] == REGIONS and got['band_set']['omitted'] == GEO[:3]
 
 
+def test_no_geo_set_when_a_selectable_period_lacks_the_level(parquet):
+    # 2022 holds macroregions only: a region filter would empty that year.
+    con = parquet(missing_areas={(g, '2022') for g in REGIONS})
+    got = _compose(con, 'horizontal_bar', {'x_axis': 'REF_AREA'})
+    assert any(c['column'] == 'TIME_PERIOD' for c in got['controls'])
+    assert 'REF_AREA' not in got['data']['filters'] and 'band_set' not in got
+    assert 'mixed_grain_on_axis' in [w['code'] for w in got['data']['aggregation']['warnings']]
+
+
 def test_line_tile_keeps_every_option(parquet):
     line = _compose(parquet(), 'line', {'x_axis': 'TIME_PERIOD', 'series': 'AGE'})
     assert 'AGE' not in line['data']['filters']

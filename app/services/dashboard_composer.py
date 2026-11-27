@@ -793,6 +793,16 @@ class _SliceProbe:
                 x for x in _pin_values(time_dim, *latest) if x in present]}
         return self.values_with(col, filters)
 
+    def empties_a_period(self, col: str, values: list, filters: dict, time_dim,
+                         actual_values) -> bool:
+        """Would restricting `col` to `values` leave a period of the tile's year
+        control without rows? One query: the periods that do have rows."""
+        time_col = _col(time_dim)
+        others = {k: v for k, v in filters.items() if k != time_col}
+        present = self.values_with(time_col, {**others, col: values})
+        return any(v is not None and str(v) not in present
+                   for _, v in _effective(time_dim, actual_values))
+
     def repin(self, spec: dict, actual_values, struct) -> dict:
         """Re-pick off-axis pins when their combination matches no row.
 
@@ -864,8 +874,9 @@ def _band_slice(spec: dict, roles: dict, chart_type: str, dimensions: list, time
     """(spec, band_set) for a settled tile (DP-10): a bar or pyramid axis with
     no verified level keeps non-overlapping options, chosen among those with
     rows in what the tile draws (for geo: the level is chosen there, and all its
-    members are kept). Fewer than two such options: no band set, so the
-    restriction never empties a tile. Never used to sum."""
+    members are kept). Fewer than two such options, or a geo level that would
+    empty a period of the year control: no band set, so the restriction never
+    empties a tile. Never used to sum."""
     if probe is None or chart_type not in BAND_SET_CHARTS:
         return spec, None
     time_col = _col(time_dim) if time_dim else None
@@ -896,6 +907,10 @@ def _band_slice(spec: dict, roles: dict, chart_type: str, dimensions: list, time
                 x for o, v in eff if (o.get('parsed') or {}).get('geo_level') == level
                 for x in _pin_values(dim, o, v)))
             drawn = eff
+            if time_col in spec['filters'] and time_col not in spec['group_by'] \
+                    and probe.empties_a_period(col, band, spec['filters'], time_dim,
+                                               actual_values):
+                continue
         filters = {**spec['filters'], col: band}
         spec = {**spec, 'filters': filters,
                 'slice_id': _slice_id(spec['group_by'], filters)}
