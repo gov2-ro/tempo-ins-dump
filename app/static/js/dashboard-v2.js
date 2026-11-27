@@ -259,6 +259,7 @@ class DashboardV2 {
         this.tileViews = {};       // chart.id → 'bars' | 'grouped' | 'stacked' | 'heatmap'
         this.tilePicks = {};       // chart.id → series value the bars view shows
         this.tileSorts = {};       // chart.id → 'ins' (INS option order) | unset (by value)
+        this.tileYears = {};       // map chart.id → page year (period id) when not the latest
         this._players = {};        // chart.id → token of the running year player
         this._yearFollow = null;   // page year control: {labels, current, ctrls: Map id→ctrl, maps: Set id, own: Set id}
         this._natH = {};           // chart.id → estimated natural chart height (px)
@@ -283,6 +284,7 @@ class DashboardV2 {
                 if (st.v) this.tileViews[id] = st.v;
                 if (st.p) this.tilePicks[id] = st.p;
                 if (st.o) this.tileSorts[id] = 'ins';
+                if (st.y) this.tileYears[id] = String(st.y);
             }
         } catch { /* malformed ?t= — ignore */ }
     }
@@ -335,12 +337,52 @@ class DashboardV2 {
                 console.warn('Insights unavailable:', e);
                 this.showNotice(this.ui.insightsError);
             });
+        let replanTimer = null;
+        window.addEventListener('resize', () => {
+            this.charts.forEach(c => c && c.resize && c.resize());
+            clearTimeout(replanTimer);
+            replanTimer = setTimeout(() => this.replan(), 250);
+        });
+
         await this.refresh();
         document.getElementById('dbv2-loader').classList.add('hidden');
         await insightsPromise;
+    }
 
-        window.addEventListener('resize', () => {
-            this.charts.forEach(c => c && c.resize && c.resize());
+    /** Run a render job; a resize that arrives meanwhile re-plans after it. */
+    async whileBusy(job) {
+        this._busy = (this._busy || 0) + 1;
+        try {
+            return await job();
+        } finally {
+            if (--this._busy === 0 && this._replanPending) {
+                this._replanPending = false;
+                this.replan();
+            }
+        }
+    }
+
+    /** DP-08: rebuild the grid from the slices on screen when a new window width
+     *  gives another layout plan. No data request; tile state and page year stay. */
+    replan() {
+        if (this._busy) { this._replanPending = true; return; }
+        const alive = this._alive, slices = this._slices;
+        // A height-only change (a phone's address bar) keeps the grid width.
+        if (!alive?.length || this.gridWidth() === this._planWidth) return;
+        const { slots, ordered } = slotCharts(alive);
+        const plan = this.planLayout(ordered, slots, slices);
+        this._planWidth = this.gridWidth();
+        if (`${plan.areas}|${plan.cols}` === this._planKey) return;
+        this._players = {};
+        const expanded = this.expanded;
+        return this.whileBusy(async () => {
+            this.renderGrid(alive, slices);
+            if (expanded) {
+                document.getElementById(`dbv2-chart-${expanded}`)
+                    ?.closest('.dbv2-tile')?.querySelector('.dbv2-expand')?.click();
+            }
+            await this.renderTiles(alive, slices);
+            this.renderYearBar();
         });
     }
 
@@ -503,7 +545,9 @@ class DashboardV2 {
         if (value != null) this.setCrossFilter(column, value);
     }
 
-    async refresh() {
+    refresh() { return this.whileBusy(() => this._refresh()); }
+
+    async _refresh() {
         this._players = {};     // a rebuilt tile bar can't drive a running player
         // Selection version (PA-01c, audit A05): a response that completes after
         // a newer selection was made is dropped, so labels, URL and values agree.
@@ -522,6 +566,8 @@ class DashboardV2 {
             const d = slices.get(c.id);
             return keepAll || (d && d.rows?.length);
         });
+        this._alive = alive;
+        this._slices = slices;   // kept for a re-plan on resize
         this.planYear(alive, slices);
         this.renderGrid(alive, slices);
         this.renderUnavailable(alive);
@@ -1049,7 +1095,9 @@ class DashboardV2 {
 
     /** Re-render one tile after a tile-local change (year slider): the other
      *  tiles and the layout stay as they are. */
-    async refreshTile(chart) {
+    refreshTile(chart) { return this.whileBusy(() => this._refreshTile(chart)); }
+
+    async _refreshTile(chart) {
         this.syncURL();
         const version = this._version || 0;
         const seq = this._tileSeq ||= {};
@@ -1061,6 +1109,7 @@ class DashboardV2 {
         });
         // A newer slider position, or a full refresh, owns this tile now.
         if (seq[chart.id] !== mine || (this._version || 0) !== version) return;
+        this._slices?.set(chart.id, data);
         const container = document.getElementById(`dbv2-chart-${chart.id}`);
         if (!container) return;
         const i = this.charts.findIndex(c => c.getDom?.() === container);
@@ -1343,6 +1392,9 @@ class DashboardV2 {
     /** (Re)build the tile grid for the given charts. Called on every
      *  refresh — filter changes can empty or revive individual slices. */
     renderGrid(activeCharts, slices = new Map()) {
+        this._gridGen = (this._gridGen || 0) + 1;
+        this._planKey = null;
+        this._planWidth = this.gridWidth();
         this.charts.forEach(c => { try { c.dispose(); } catch { /* gone */ } });
         this.charts = [];
         this._natH = {};
@@ -1358,6 +1410,7 @@ class DashboardV2 {
         }
         const { layout, slots, ordered } = slotCharts(activeCharts);
         const plan = this.planLayout(ordered, slots, slices);
+        this._planKey = `${plan.areas}|${plan.cols}`;
         grid.className = `dbv2-grid layout-${layout} layout-dyn`;
         grid.style.setProperty('--dbv2-areas', plan.areas);
         grid.style.setProperty('--dbv2-cols', plan.cols);
@@ -1425,12 +1478,16 @@ class DashboardV2 {
         return Math.min(SMALL_MULTIPLES_MAX_PANELS, n);
     }
 
+    gridWidth() {
+        const host = document.getElementById('dbv2-grid');
+        return Math.max(320, host.parentNode?.clientWidth || host.clientWidth || 1200);
+    }
+
     /** Which tile goes where, decided from the content size (DP-05). The
      *  composer's slot order stays; the frontend moves tiles to full-width
      *  rows and returns the CSS areas, the tile areas and the heights. */
     planLayout(ordered, slots, slices) {
-        const host = document.getElementById('dbv2-grid');
-        const W = Math.max(320, host.parentNode?.clientWidth || host.clientWidth || 1200);
+        const W = this.gridWidth();
         const items = ordered.map((chart, i) => ({
             chart, slot: slots[i], data: slices.get(chart.id),
             panels: this.smallMultiplePanels(chart, slices.get(chart.id)),
@@ -1535,7 +1592,10 @@ class DashboardV2 {
         };
         // The first period-pinned tile on the shared list sets the starting year.
         const firstCtrl = ctrlDrivers.find(d => d.labels.join('|') === key);
-        const current = (firstCtrl && currentOf(firstCtrl)) || base[base.length - 1];
+        // Else a map's year from the URL (`t[id].y`, DP-08), else the latest period.
+        const urlYear = drivers.filter(d => d.map).map(d => this.tileYears[d.chart.id])
+            .find(y => baseSet.has(y));
+        const current = (firstCtrl && currentOf(firstCtrl)) || urlYear || base[base.length - 1];
         const ctrls = new Map(), maps = new Set(), own = new Set();
         for (const d of drivers) {
             if (d.ctrl) {
@@ -1610,7 +1670,13 @@ class DashboardV2 {
                 else tf[ctrl.column] = String(opt.value);
                 jobs.push(this.refreshTile(chart));
             }
-            for (const id of yf.maps) this.chartInstance(id)?.__years?.set(labels[i]);
+            for (const id of yf.maps) {
+                this.chartInstance(id)?.__years?.set(labels[i]);
+                // Maps send no filter, so the URL keeps their year; the latest is the default.
+                if (i === labels.length - 1) delete this.tileYears[id];
+                else this.tileYears[id] = labels[i];
+            }
+            if (yf.maps.size) this.syncURL();
             this.applyYearMarkers();
             await Promise.all(jobs);
         };
@@ -1767,7 +1833,9 @@ class DashboardV2 {
     }
 
     async renderTiles(activeCharts, slices) {
+        const gen = this._gridGen;
         for (const chart of activeCharts) {
+            if (gen !== this._gridGen) return;   // a newer grid replaced this one
             const container = document.getElementById(`dbv2-chart-${chart.id}`);
             container.innerHTML = '';
             const data = slices.get(chart.id);
@@ -1950,6 +2018,7 @@ class DashboardV2 {
             delete tileConfig.composition;
             try {
                 const instance = await createChart(container, tileConfig, tileData, this.metadata);
+                if (gen !== this._gridGen) { instance?.dispose(); return; }
                 if (instance) {
                     this.charts.push(instance);
                     // Peak/trough pins describe the RAW series — skip them
@@ -2714,6 +2783,7 @@ class DashboardV2 {
             if (this.tileViews[ch.id]) st.v = this.tileViews[ch.id];
             if (this.tilePicks[ch.id]) st.p = this.tilePicks[ch.id];
             if (this.tileSorts[ch.id]) st.o = 1;
+            if (this.tileYears[ch.id]) st.y = this.tileYears[ch.id];
             if (Object.keys(st).length) t[ch.id] = st;
         }
         if (Object.keys(t).length) url.searchParams.set('t', JSON.stringify(t));
