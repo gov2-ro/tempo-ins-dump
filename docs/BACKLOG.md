@@ -69,6 +69,11 @@ see also [charting-ideas.md](charting-ideas.md)
   record). An eval-baseline change: explain every diff.
 - [ ] **P2 — `detect_trends.py` sums every row, Totals together with their parts** (found writing DP-10, 2026-11-27).
   Trend and breakpoint detection should read one verified series (the total or one level), like the KPI headline.
+- [ ] **P3 — INT109C/E small multiples differ between runs** (found in DP-10, 2026-11-27): a tie in the composer's
+  probe repin gives a different tile on repeated runs of the same code. Make the tie-break deterministic.
+- [ ] **P3 — REST windowing estimate is a cross product** (night1, 2026-11-27): about 44× the real group count for
+  POP107D_grupe_localitate. A joint distinct count (HLL of the column tuple) would be tighter, but the static engine
+  cannot match it cheaply; keep parity unless it matters.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
