@@ -248,7 +248,21 @@ function createChoroplethChart(container, config, data, metadata) {
     }
 
     // Use the latest time point as default
-    const defaultTimeIdx = timeIds.length - 1;
+    let defaultTimeIdx = timeIds.length - 1;
+    // Page-level year control (dashboard-v2): it owns the period, so the
+    // map draws one frame, without its own timeline, and exposes a setter.
+    const pageYear = config._pageYear === true;
+    if (pageYear) {
+        const at = timeIds.findIndex(t => String(t) === config._pageYearId);
+        if (at !== -1) defaultTimeIdx = at;
+        chart.__years = {
+            labels: timeLabelsClean,
+            set: id => {
+                const i = timeIds.findIndex(t => String(t) === String(id));
+                chart.setOption({ series: [{ data: i === -1 ? [] : (frames[timeIds[i]] || []) }] });
+            },
+        };
+    }
     const defaultData = frames[timeIds[defaultTimeIdx]] || [];
 
     const option = {
@@ -282,6 +296,7 @@ function createChoroplethChart(container, config, data, metadata) {
             type: 'map',
             map: mapName,
             roam: true,
+            scaleLimit: { min: 0.8, max: 6 },
             emphasis: {
                 label: { show: true, fontSize: 12 },
                 itemStyle: { areaColor: '#f59e0b' },
@@ -295,7 +310,7 @@ function createChoroplethChart(container, config, data, metadata) {
     };
 
     // Show year label for the displayed time point
-    if (timeIds.length > 0) {
+    if (timeIds.length > 0 && !pageYear) {
         option.title = {
             text: timeLabelsClean[defaultTimeIdx] || '',
             right: 20,
@@ -307,7 +322,7 @@ function createChoroplethChart(container, config, data, metadata) {
     // Time slider with play control when the data spans multiple periods —
     // same timeline pattern as chart-demographic.js. The visualMap keeps the
     // global min/max so colors stay comparable across years.
-    if (timeIds.length > 1) {
+    if (timeIds.length > 1 && !pageYear) {
         option.baseOption = {
             timeline: {
                 axisType: 'category',
@@ -340,5 +355,28 @@ function createChoroplethChart(container, config, data, metadata) {
     }
 
     chart.setOption(option);
+    addMapResetButton(chart, container, config._lang);
     return chart;
+}
+
+/** "Reset" button, shown only while the map is zoomed or moved. */
+function addMapResetButton(chart, container, lang) {
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'geo-reset-btn';
+    btn.textContent = (lang || document.documentElement.lang) === 'en' ? 'Reset map' : 'Resetează harta';
+    btn.style.cssText = 'position:absolute;right:10px;bottom:10px;z-index:3;font-size:12px;padding:2px 10px;'
+        + 'border-radius:10px;border:1px solid var(--border, #ccc);background:var(--bg-2, #fff);'
+        + 'color:var(--text-1, #333);cursor:pointer;';
+    btn.hidden = true;
+    btn.addEventListener('click', () => {
+        chart.setOption({ series: [{ zoom: 1, center: null }] });
+        btn.hidden = true;
+    });
+    container.appendChild(btn);
+    chart.on('georoam', () => {
+        const s = chart.getOption().series?.[0] || {};
+        btn.hidden = !(Math.abs((s.zoom ?? 1) - 1) > 0.01 || s.center);
+    });
 }

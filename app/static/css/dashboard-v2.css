@@ -155,6 +155,53 @@ body.sidebar-open .dbv2-main {
     grid-template-columns: 3fr 2fr;
 }
 
+/* DP-05: the frontend picks the areas from the content size (--dbv2-areas /
+   --dbv2-cols), and no tile stretches to the height of its row. */
+div.dbv2-grid.layout-dyn {
+    grid-template-areas: var(--dbv2-areas);
+    grid-template-columns: var(--dbv2-cols);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    align-items: start;
+}
+.dbv2-grid.layout-dyn .dbv2-tile { align-self: start; }
+
+/* One year control for the page, sticky at the top of the chart grid */
+.dbv2-grid-section { position: relative; margin-top: 16px; }
+.dbv2-grid-section .dbv2-grid { margin-top: 0; }
+.dbv2-yearbar {
+    position: sticky;
+    top: var(--topbar-h, 0px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    padding: 6px 14px;
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+.dbv2-yearbar.hidden { display: none; }
+.dbv2-yearbar-year {
+    font-size: 1.6rem;
+    font-weight: 300;
+    line-height: 1.1;
+    min-width: 3.2em;
+    color: var(--text-0);
+    font-variant-numeric: tabular-nums;
+}
+.dbv2-yearbar input[type=range] { flex: 1 1 160px; min-width: 120px; max-width: 520px; accent-color: var(--accent); }
+.dbv2-yearbar-note { font-size: 0.72rem; color: var(--text-2); }
+.dbv2-own-period {
+    font-size: 0.68rem;
+    color: var(--text-2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 0 6px;
+}
+
 /* ----------------------------------------------------------------- tiles */
 
 .dbv2-tile {
@@ -693,6 +740,8 @@ body.sidebar-open .dbv2-main {
         grid-template-columns: 1fr;
         grid-template-rows: none;
     }
+    div.dbv2-grid.layout-dyn { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+    .dbv2-grid.layout-dyn .dbv2-tile { grid-area: auto !important; }
     .dbv2-slot-hero .dbv2-tile-chart { min-height: 320px; }
     .dbv2-slot-side .dbv2-tile-chart,
     .layout-hero_side .dbv2-slot-side .dbv2-tile-chart { min-height: 240px; }
@@ -717,7 +766,7 @@ body.sidebar-open .dbv2-main {
 .dbv2-tile.expanded {
     height: min(78vh, 900px);
 }
-.dbv2-tile.expanded .dbv2-tile-chart { height: calc(100% - 34px); }
+.dbv2-tile.expanded .dbv2-tile-chart { height: calc(100% - 34px); min-height: 0 !important; }
 
 /* ------------------------------------------------- FIX-07 responsive/a11y */
 

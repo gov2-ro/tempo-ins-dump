@@ -1077,6 +1077,15 @@ function createScatterChart(container, config, data, metadata) {
 // Small Multiples — grid of mini line charts, one per facet value
 // ---------------------------------------------------------------------------
 
+/** Panel columns by tile width: 6 on a wide tile, 2 on a phone. The
+ *  dashboard layout uses it too, to estimate the tile's height. */
+function smallMultiplesCols(width, n) {
+    const cols = width >= 1100 ? 6 : width >= 760 ? 4 : width >= 480 ? 3 : 2;
+    return Math.max(1, Math.min(cols, n));
+}
+const SMALL_MULTIPLES_ROW_PX = 130;
+const SMALL_MULTIPLES_MAX_PANELS = 16;
+
 function createSmallMultiplesChart(container, config, data, metadata) {
     const chart = echarts.init(container);
 
@@ -1109,16 +1118,16 @@ function createSmallMultiplesChart(container, config, data, metadata) {
             const lbl = (facetLabels[String(id)] || '').trim().toLowerCase();
             return lbl !== 'total' && lbl !== 'toate';
         })
-        .slice(0, 16);
+        .slice(0, SMALL_MULTIPLES_MAX_PANELS);
 
     const n = facetIds.length;
-    const nCols = Math.min(container.clientWidth < 600 ? 2 : 4, n);
+    const nCols = smallMultiplesCols(container.clientWidth, n);
     const nRows = Math.ceil(n / nCols);
 
     const gridArr = [], xAxes = [], yAxes = [], seriesArr = [], titles = [];
     const cellW = 100 / nCols;
     const cellH = 100 / nRows;
-    container.style.minHeight = `${Math.max(parseFloat(getComputedStyle(container).minHeight) || 0, nRows * 130)}px`;
+    container.style.minHeight = `${Math.max(parseFloat(getComputedStyle(container).minHeight) || 0, nRows * SMALL_MULTIPLES_ROW_PX)}px`;
 
     for (let i = 0; i < n; i++) {
         const fid = facetIds[i];
