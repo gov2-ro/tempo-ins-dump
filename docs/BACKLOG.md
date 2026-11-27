@@ -58,6 +58,9 @@ see also [charting-ideas.md](charting-ideas.md)
   following tiles no longer have: update it. Keep the page year in the URL on a map-only page. Re-plan the layout on
   window resize (today only on the next refresh). Tune the empty margin inside the map tile; decide whether a lone
   hero map should be narrower than full width (TAA0111 at 1440 px).
+- [ ] **P3 — Static site: two redirect hops for `/dataset/X`.** On a local Apache 2.4, `mod_dir` DirectorySlash first
+  sends `/dataset/X` to `/dataset/X/` before the canonical rewrite, so a DP-09 redirect takes 2 hops. Check DreamHost;
+  `DirectorySlash Off` or a slash-less rule order may fix it.
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
@@ -463,7 +466,7 @@ are recorded next to each item.
   `dataset_coverage`, `kpi_total_checks`, nor its `view-profiles/*.json` and its `_index.json` entry
   (`generate_view_profiles.py --matrix` merges into the old index). AQ-11 deleted them by hand on the copy.
   Fix: let `swap_children` delete them, and test it.
-- [x] **P2 — Redirect old `/dataset-v2.html?code=X_judet` links** (AQ-11). *Done 2026-11-27 (DP-07): the page redirects in JS (v2 and v1); the sitemap lists only served codes. Left: `pages.py` answers HTTP 404 before the JS redirect; a server-side 301 would be cleaner.* The served `sitemap.xml` lists all 95
+- [x] **P2 — Redirect old `/dataset-v2.html?code=X_judet` links** (AQ-11). *Done 2026-11-27 (DP-07): the page redirects in JS (v2 and v1); the sitemap lists only served codes. Server-side 301 done in DP-09 (app, `.htaccess`, `serve.py`). After the next authorized static upload, check `curl -I https://ins.gov2.ro/dataset/AGR101B_judet`.* The served `sitemap.xml` lists all 95
   removed `_judet` codes. Send each to its `_localitate` sibling (or the parent) in the static build and
   the app; drop the codes from the sitemap.
 - [ ] **P3 — `data/eval/agent_search_baseline.json` is stale** (found in AQ-11). All 17 questions already
