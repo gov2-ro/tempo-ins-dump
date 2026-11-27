@@ -33,6 +33,18 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P4 — Dev notes: pick an element (2026-11-27).** After DP-04: mark a page element, not only the URL.
   The note keeps a CSS selector and the element's text; the list page reopens the URL and highlights it.
   See "Later" in `docs/plans/dataset-page-v2-fixes/brief-dp04-dev-notes.md`.
+- [ ] **P2 — KPI per option when a dimension has no total (2026-11-27).** Example: TUR105E_localitate shows
+  "Total indisponibil: doar o selecție parțială, nu totalul". Cause: `TYPE` (18 accommodation types, dim_type
+  `indicator`) has no total option and no verified partition (`dimension_structure`: `flat`, `additive` NULL), so
+  the composer pins one option ("Hoteluri") and `insights.py` suppresses the pinned headline (`arbitrary_pin`).
+  Owner idea: in this case show the latest value per option instead of one total, as one line (or a small bar),
+  the top 10 by value and "+N altele". Each value still goes through the aggregation policy for the other
+  dimensions; never sum across the options. Open: which dimensions qualify (indicator-like, at most ~30 options?),
+  and whether the collapse of the geo dimensions (locality → county → country, sparse data) is allowed here.
+- [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
+  many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
+  hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
+  labelled as our grouping, not INS's, and summed only where the parts are verified additive.
 - [ ] **P4 — Choose the index base year.** DP-01 keeps the index base at the first period in the data
   (owner decision 2026-11-26, option A). If users ask: click a year to make it 100, kept in the URL.
 - [ ] **P1 — DP-01: total inside a label, index notes, option pills, table filters.** Brief:
