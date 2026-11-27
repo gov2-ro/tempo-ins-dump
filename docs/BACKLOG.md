@@ -41,6 +41,7 @@ see also [charting-ideas.md](charting-ideas.md)
   the top 10 by value and "+N altele". Each value still goes through the aggregation policy for the other
   dimensions; never sum across the options. Open: which dimensions qualify (indicator-like, at most ~30 options?),
   and whether the collapse of the geo dimensions (locality → county → country, sparse data) is allowed here.
+  Brief: `docs/plans/dataset-page-v2-fixes/brief-dp06-kpi-per-option.md` (one pinned dimension, 2–40 options).
 - [ ] **P3 — Session: find grouping opportunities (2026-11-27).** After the per-option KPI: scan dimensions with
   many flat options and no total, and propose groups that make sense to a reader (for example accommodation types:
   hotels, guesthouses, camping and cabins, other). Groups would be a curated list, like `curated_totals.json`,
