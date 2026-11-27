@@ -95,12 +95,12 @@ def parquet(tmp_path, monkeypatch):
                 'sdmx_column_name VARCHAR, old_column_name VARCHAR)')
     grain_guard._cache.clear()
 
-    def write(missing=()):
+    def write(missing=(), missing_areas=()):
         con.execute('CREATE OR REPLACE TABLE t (AGE VARCHAR, REF_AREA VARCHAR, SEX VARCHAR, '
                     'TIME_PERIOD VARCHAR, OBS_VALUE DOUBLE)')
         rows = [(a, g, s, y, 1.0) for a, g, s, y in itertools.product(
             AMG130M, GEO, ['Masculin', 'Feminin'], ['2022', '2023', '2024'])
-            if (a, y) not in missing]
+            if (a, y) not in missing and (g, y) not in missing_areas]
         con.executemany('INSERT INTO t VALUES (?, ?, ?, ?, ?)', rows)
         con.execute(f"COPY t TO '{tmp_path / 'BANDS.parquet'}' (FORMAT parquet)")
         return con
@@ -156,6 +156,14 @@ def test_ranking_tile_never_loses_all_its_rows(parquet, present):
     con = parquet(missing={(a, '2024') for a in AMG130M if a != present})
     got = _compose(con, *BAR)
     assert 'band_set' not in got and _rows(con, got) > 0
+
+
+def test_area_missing_in_the_drawn_period_stays_in_the_filter(parquet):
+    con = parquet(missing_areas={('Regiunea Est', '2024')})
+    got = _compose(con, 'horizontal_bar', {'x_axis': 'REF_AREA'})
+    assert got['data']['filters']['TIME_PERIOD'] == ['2024']
+    assert got['data']['filters']['REF_AREA'] == REGIONS
+    assert got['band_set']['kept'] == REGIONS and got['band_set']['omitted'] == GEO[:3]
 
 
 def test_line_tile_keeps_every_option(parquet):

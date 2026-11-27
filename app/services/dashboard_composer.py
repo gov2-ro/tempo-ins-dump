@@ -863,8 +863,9 @@ def _band_slice(spec: dict, roles: dict, chart_type: str, dimensions: list, time
                 actual_values, struct, probe: '_SliceProbe | None') -> tuple[dict, dict | None]:
     """(spec, band_set) for a settled tile (DP-10): a bar or pyramid axis with
     no verified level keeps non-overlapping options, chosen among those with
-    rows in what the tile draws. Fewer than two such options: no band set, so
-    the restriction never empties a tile. Never used to sum."""
+    rows in what the tile draws (for geo: the level is chosen there, and all its
+    members are kept). Fewer than two such options: no band set, so the
+    restriction never empties a tile. Never used to sum."""
     if probe is None or chart_type not in BAND_SET_CHARTS:
         return spec, None
     time_col = _col(time_dim) if time_dim else None
@@ -886,6 +887,15 @@ def _band_slice(spec: dict, roles: dict, chart_type: str, dimensions: list, time
         band = _axis_band_filter(dim, drawn)
         if not band:
             continue
+        if dim['dim_type'] == 'geo':
+            # The drawn period picks the level; every member of it stays, so a
+            # reader who picks another period keeps all its areas.
+            level = next(o['parsed']['geo_level'] for o, v in drawn
+                         if band[0] in _pin_values(dim, o, v))
+            band = list(dict.fromkeys(
+                x for o, v in eff if (o.get('parsed') or {}).get('geo_level') == level
+                for x in _pin_values(dim, o, v)))
+            drawn = eff
         filters = {**spec['filters'], col: band}
         spec = {**spec, 'filters': filters,
                 'slice_id': _slice_id(spec['group_by'], filters)}
