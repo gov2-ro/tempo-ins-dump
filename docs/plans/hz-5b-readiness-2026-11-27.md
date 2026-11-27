@@ -24,7 +24,7 @@ session. It installed nothing and changed nothing. The install steps are in `doc
 | 4 Seed `pipeline/data` from the Mac | Not seeded (about 0.55 GB without raw CSVs; Mac: corpus 456 MB, 2-metas 36 MB). Then `refresh-run.py --dry-run`, a 3-code rehearsal, `promote.sh` without `--apply`. |
 | 5 `TEMPO_NOTIFY_URL` | Owner picks (secret). |
 | 6 DreamHost key for pax | Owner: host, user, root; authorize a key. |
-| 7 Cron + log + logrotate | `/var/log/tempo` is `tempo:tempo` 0755; pax cannot write there, so the cron line as written aborts. Needs sudo, or a log under `/opt/tempo/pipeline/logs`. |
+| 7 Cron + log + logrotate | `/var/log/tempo` is `tempo:tempo` 0755; pax cannot write there, so bash cannot open the redirect and the cron line never runs `refresh-run.py` (only cron mail shows it). Needs sudo, or a log under `/opt/tempo/pipeline/logs`. |
 | 8 Sudo for restart | None. |
 | 9 Memory | Not measured on Linux. Night baseline about 0.6–0.7 GB; the Node gate about 2.2 GB peak (Mac RSS). |
 
@@ -35,7 +35,9 @@ session. It installed nothing and changed nothing. The install steps are in `doc
   at promote time is about 0.5–0.8 GB.
 - Risk: refresh-run keeps the 2 newest run folders, failed ones included (about 1.35 GB each). Two failed runs plus a new
   one go below 5 GB, and then every run is refused until someone prunes.
-- Open: whether the seed needs `data/4-datasets/ro` (5.4 GB on the Mac). If it does, the estimate does not fit.
+- The seed does not need `data/4-datasets/ro` (5.4 GB on the Mac): `refresh-run.py` lists it in `NOT_COPIED`, runs
+  `update-pipeline.py --drop-csv`, and removes the run's `4-datasets` at the end. At most one matrix's CSV is on disk
+  at a time. Seed from the Mac's sizes: about 0.49 GB.
 
 ## Answers from the code
 
