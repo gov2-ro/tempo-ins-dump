@@ -72,6 +72,28 @@ const API = {
         return this.fetch(`/datasets/${code}/options`, { column, ...params });
     },
 
+    /** DP-07: an old `X_judet` link. The generation has no `*_judet` datasets; the counties come
+     *  from `X_localitate`. Returns the first code that exists ({base}_localitate, then {base}),
+     *  or null. Any other code, and any failure, returns null (the caller shows its own error). */
+    async judetSuccessor(code) {
+        const m = /^(.+)_judet$/.exec(String(code || ''));
+        if (!m) return null;
+        for (const c of [`${m[1]}_localitate`, m[1]]) {
+            try { await this.fetch(`/datasets/${c}`, {}); return c; } catch { /* try the next */ }
+        }
+        return null;
+    },
+
+    /** The page URL for another dataset code: keeps lang and the other parameters, drops the
+     *  filters (`f`), which may name columns the new dataset does not have. */
+    codeSwapUrl(href, oldCode, newCode) {
+        const u = new URL(href);
+        if (u.searchParams.has('code')) u.searchParams.set('code', newCode);
+        else u.pathname = u.pathname.split('/').map(seg => decodeURIComponent(seg) === oldCode ? encodeURIComponent(newCode) : seg).join('/');
+        u.searchParams.delete('f');
+        return u.toString();
+    },
+
     getDataset(code, params = {}) {
         return this.fetch(`/datasets/${code}`, params);
     },

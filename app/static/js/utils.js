@@ -319,6 +319,12 @@ function _escHtml(s) {
  *  overlapping_levels. */
 function aggReasonText(src, lang = 'ro', { kind = 'total', dimType = null } = {}) {
     const t = AGG_I18N[lang] || AGG_I18N.ro;
+    if (src && src.reason === 'series_break') {          // a full sentence, no prefix
+        const [a, b] = src.between || ['?', '?'];
+        return lang === 'en'
+            ? `The series has a break between ${a} and ${b}; the change is not computed across it.`
+            : `Seria are o ruptură între ${a} și ${b}; schimbarea nu se calculează peste ea.`;
+    }
     const fn = t.reasons[src && src.reason];
     const why = fn ? fn(dimType) : t.fallback;
     return `${t.prefix[kind] || t.prefix.total}: ${why}`;

@@ -6,6 +6,7 @@ dashboard_composer slice rules, so totals pinning, whitespace variants and
 SDMX time values behave exactly like the dashboard tiles.
 """
 import json
+import re
 import time
 import logging
 
@@ -21,6 +22,7 @@ from app.services import grain_guard
 from app.services.query_builder import (
     build_data_query, resolve_parquet_schema, adapt_to_parquet)
 from app.services import dimension_structure as dstruct
+from app.services import dataset_notes
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +85,42 @@ def _fmt(v, lang='ro'):
     if lang == 'ro':
         s = s.replace(',', '§').replace('.', ',').replace('§', '.')
     return s
+
+
+_PERIOD_PARTS = re.compile(r'(\d{4})(?:\D*?(?:Q\s*([1-4])|M?\s*(\d{1,2})))?', re.I)
+
+
+def _break_side(period, lo, hi, first_month):
+    """-1 old basis, 1 new basis, 0 unknown (same rule as NumberCore.sameSegment)."""
+    m = _PERIOD_PARTS.search(str(period))
+    if not m:
+        return 0
+    y = int(m.group(1))
+    if y <= lo:
+        return -1
+    if y > hi:
+        return 1
+    if y < hi:
+        return 0
+    month = int(m.group(3)) if m.group(3) else (int(m.group(2)) * 3 if m.group(2) else None)
+    return -1 if (first_month and month is not None and month < first_month) else 1
+
+
+def breaks_between(code, p_from, p_to, notes=None):
+    """Public series_break notes that lie between two periods of one series."""
+    out = []
+    for b in dataset_notes.series_breaks(code, notes=notes):
+        if not b.get('between') or len(b['between']) != 2:
+            continue
+        try:
+            lo, hi = int(b['between'][0]), int(b['between'][1])
+            fm = int(b.get('first_month') or 0) or None
+        except (TypeError, ValueError):
+            continue
+        sa, sb = _break_side(p_from, lo, hi, fm), _break_side(p_to, lo, hi, fm)
+        if sa and sb and sa != sb:
+            out.append({**b, 'lo': lo, 'hi': hi})
+    return out
 
 
 def _period_label(p):
@@ -270,11 +308,21 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
 
         # Headline change: same period last year for sub-annual data, else the
         # previous point. Zero/missing comparators are reported, not divided.
+        def _broken(key, frm, to):
+            """A change across a recorded series break is not computed."""
+            cb = breaks_between(matrix_code, frm, to)
+            if cb:
+                suppressed.append({'key': key, 'outcome': ap.UNAVAILABLE,
+                                   'reason': 'series_break', 'column': cb[0]['id'],
+                                   'between': [str(cb[0]['lo']), str(cb[0]['hi'])]})
+            return bool(cb)
+
         change = ap.compute_change(period_totals)
-        if change['status'] == 'ok':
+        sub_annual = change['status'] == 'ok' and change['basis'] == 'yoy' and \
+            period_totals[-2][0] != change['from_period']
+        if change['status'] == 'ok' and not _broken('yoy', change['from_period'],
+                                                    change['to_period']):
             pct = change['value']
-            sub_annual = change['basis'] == 'yoy' and \
-                period_totals[-2][0] != change['from_period']
             kpis.append({'key': 'yoy',
                          'label': tr['yoy_year'] if change['basis'] == 'yoy' else tr['yoy'],
                          'value': pct, 'format': 'pct',
@@ -283,25 +331,27 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             tmpl = tr['s_up'] if pct >= 0 else tr['s_down']
             s_yoy = tmpl.format(pct=_fmt(abs(pct), lang),
                                 prev=_period_label(change['from_period']))
-            if sub_annual:
-                # Secondary card: previous period (MoM/QoQ).
-                step = ap.compute_change(period_totals, prefer_yoy=False)
-                if step['status'] == 'ok':
-                    kpis.append({'key': 'prev', 'label': tr['yoy'],
-                                 'value': step['value'], 'format': 'pct',
-                                 'direction': 'up' if step['value'] >= 0 else 'down',
-                                 'provenance': _prov(ap.comparison_of(step))})
-                else:
-                    suppressed.append({'key': 'prev', 'outcome': ap.UNAVAILABLE,
-                                       'reason': step['reason'], 'column': None})
-        else:
+        elif change['status'] != 'ok':
             suppressed.append({'key': 'yoy', 'outcome': ap.UNAVAILABLE,
                                'reason': change['reason'], 'column': None})
+        if sub_annual:
+            # Secondary card: previous period (MoM/QoQ).
+            step = ap.compute_change(period_totals, prefer_yoy=False)
+            if step['status'] != 'ok':
+                suppressed.append({'key': 'prev', 'outcome': ap.UNAVAILABLE,
+                                   'reason': step['reason'], 'column': None})
+            elif not _broken('prev', step['from_period'], step['to_period']):
+                kpis.append({'key': 'prev', 'label': tr['yoy'],
+                             'value': step['value'], 'format': 'pct',
+                             'direction': 'up' if step['value'] >= 0 else 'down',
+                             'provenance': _prov(ap.comparison_of(step))})
 
         if len(period_totals) >= 3:
             overall = ap.compute_change_against(
                 latest_p, latest_v, first[0], first[1], 'since_first')
-            if overall['status'] == 'ok':
+            if overall['status'] == 'ok' and _broken('overall', first[0], latest_p):
+                pass
+            elif overall['status'] == 'ok':
                 pct = overall['value']
                 kpis.append({'key': 'overall', 'label': tr['overall'], 'value': pct,
                              'format': 'pct',
@@ -341,6 +391,11 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         breaks = json.loads(breaks) if isinstance(breaks, str) else (breaks or [])
     except (json.JSONDecodeError, TypeError):
         breaks = []
+    # A break the notes already record is not a trend change: drop its first new year.
+    if breaks:
+        known = {int(b['between'][1]) for b in dataset_notes.series_breaks(matrix_code)
+                 if b.get('between') and str(b['between'][1]).isdigit()}
+        breaks = [y for y in breaks if str(y)[:4] not in {str(k) for k in known}]
     if breaks:
         years = ', '.join(str(y) for y in breaks[:3])
         s_break = (tr['s_break'] if len(breaks) == 1

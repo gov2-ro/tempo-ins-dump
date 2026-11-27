@@ -294,6 +294,9 @@ class DashboardV2 {
         try {
             this.metadata = await API.getDataset(this.code, { lang: this.lang });
         } catch (e) {
+            // Old `X_judet` link: the dataset was folded into X_localitate (DP-07)
+            const next = e.status === 404 ? await API.judetSuccessor(this.code) : null;
+            if (next) { window.location.replace(API.codeSwapUrl(window.location.href, this.code, next)); return; }
             this.showError(`${this.ui.notFound(this.code)} (${e.message})`);
             return;
         }
@@ -1628,6 +1631,56 @@ class DashboardV2 {
         this.applyYearMarkers();
     }
 
+    /** DP-07: a dashed "ruptura" line between the last old and the first new period of a
+     *  recorded series break, on time-axis charts. Merged into the series' markLine
+     *  (own name `__break`), so year markers and peak/trough annotations stay. */
+    applyBreakMarkers(inst) {
+        if (typeof breakPositions !== 'function') return;
+        const breaks = (this.metadata?.notes || [])
+            .filter(n => n?.kind === 'series_break' && n.data?.between)
+            .map(n => ({ ...n.data, _text: n.text }));
+        if (!breaks.length) return;
+        const timeDim = (this.metadata.dimensions || []).find(d => d.dim_type === 'time');
+        const byKey = new Map();
+        for (const o of timeDim?.options || []) {
+            const parsed = o.parsed || {};
+            for (const k of [o.label, o.sdmx_value]) if (k != null) byKey.set(String(k).trim(), parsed);
+        }
+        const parsedOf = c => {
+            const key = String(typeof c === 'object' ? c.value : c).trim();
+            const hit = byKey.get(key) || byKey.get(key.replace(/^Anul\s+/i, ''));
+            if (hit && hit.year != null) return hit;
+            const y = /(\d{4})/.exec(key);
+            return y ? { year: +y[1] } : {};
+        };
+        let opt;
+        try { opt = inst.getOption(); } catch { return; }
+        const axes = opt?.xAxis || [];
+        const label = this.lang === 'en' ? 'break' : 'ruptur\u0103';
+        const seen = new Set();
+        const patch = (opt?.series || []).map(s => {
+            const xi = s.xAxisIndex || 0;
+            const ax = axes[xi];
+            if (!['line', 'bar'].includes(s.type) || ax?.type !== 'category' || seen.has(xi)) return {};
+            seen.add(xi);
+            const pos = breakPositions(ax.data || [], parsedOf, breaks);
+            const prev = (s.markLine?.data || []).filter(d => d.name !== '__break');
+            if (!pos.length && prev.length === (s.markLine?.data || []).length) return {};
+            return {
+                markLine: {
+                    ...(s.markLine || {}),
+                    silent: true, symbol: 'none', animation: false,
+                    data: [...prev, ...pos.map(q => ({
+                        name: '__break', note: q.note._text || label, xAxis: q.x,
+                        lineStyle: { type: 'dashed', width: 1.5, color: '#ef4444' },
+                        label: { show: true, formatter: label, position: 'insideEndTop', fontSize: 10, color: '#ef4444' },
+                    }))],
+                },
+            };
+        });
+        if (patch.some(p => p.markLine)) inst.setOption({ series: patch });
+    }
+
     /** A vertical line at the chosen year on the line and column charts that
      *  are not pinned to one period. Merged into the series' own markLine,
      *  so peak/trough annotations stay. */
@@ -1861,6 +1914,7 @@ class DashboardV2 {
                             && !this.tileNorms[chart.id]) {
                         applyAnnotations(instance, chart.annotations);
                     }
+                    this.applyBreakMarkers(instance);
                     instance.on('click', p => this.onChartClick({ ...chart, roles }, p));
                 }
                 this.renderOutlierChip(chart);
