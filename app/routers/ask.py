@@ -37,6 +37,8 @@ Logging contract
 import asyncio
 import json
 import logging
+import os
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -65,14 +67,28 @@ if config.ASK_DEBUG:
         _lg.addHandler(_h)
 
 
+CHAT_LOG = "ask-chats.jsonl"
+_chat_log_lock = threading.Lock()
+
+
 def _write_chat_log(entry: dict, secrets: tuple = ()) -> None:
     """Content log: stdout (``fly logs``) plus logs/ask-chats.jsonl. Credentials redacted."""
     line = json.dumps(ask_guard.redact(entry, secrets), ensure_ascii=False, default=str)
     log.info("CHAT_LOG %s", line)
+    data = (line + "\n").encode("utf-8")
     try:
-        config.ASK_LOG_DIR.mkdir(parents=True, exist_ok=True)
-        with open(config.ASK_LOG_DIR / "ask-chats.jsonl", "a", encoding="utf-8") as f:
-            f.write(line + "\n")
+        with _chat_log_lock:
+            config.ASK_LOG_DIR.mkdir(parents=True, exist_ok=True)
+            path = config.ASK_LOG_DIR / CHAT_LOG
+            try:
+                size = path.stat().st_size
+            except OSError:
+                size = 0
+            # Past the cap the file becomes `.1` (the previous `.1` is replaced), as mcp-calls.jsonl does.
+            if size and size + len(data) > config.ASK_LOG_MAX_BYTES:
+                os.replace(path, path.with_name(CHAT_LOG + ".1"))
+            with open(path, "ab") as f:
+                f.write(data)
     except Exception:
         log.error("Failed to write chat log file")
 

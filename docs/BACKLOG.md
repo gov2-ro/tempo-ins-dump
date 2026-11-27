@@ -494,8 +494,8 @@ are recorded next to each item.
   `compose_dashboard` on synthetic fixtures in CI; wire it into `release-check.py`.
 - [x] **P2 — Gate `describe_dataset`/`discover_indicators` by scan size** (MCP-04; done AQ-09 E: bounds from parquet footers): they read whole
   parquets for period bounds (POP107D 2.4 s cold); read bounds from the dimension options instead.
-- [ ] **P2 — Rotate `ask-chats.jsonl`** like `mcp-calls.jsonl` (same volume); body-read timeout for
-  slow clients; replace SDK error bodies with fixed JSON-RPC errors (MCP-09).
+- [ ] **P2 — MCP-09 remainder:** body-read timeout for slow clients; replace SDK error bodies with fixed JSON-RPC
+  errors. *(Rotation of `ask-chats.jsonl` done 2026-11-27: `TEMPO_ASK_LOG_MAX_BYTES`, default 256 MiB, then `.1`.)*
 - [ ] **P2 — Unit type at the source for IPC102\*** (AQ-05): `tools/units.py` overrides the envelope
   to `index`; fix the profile/classifier and drop the override. Remove "inflatie" from `no_concept` in
   the search judgments and the `NOW_A_CONCEPT` exception in `tests/test_pa02_search.py`.

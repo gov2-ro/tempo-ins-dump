@@ -81,6 +81,8 @@ ASK_LOG_CHATS      = os.environ.get("TEMPO_ASK_LOG_CHATS", "false").lower() in (
 # Local debugging only: per-step agent events in responses and POST /api/ask/stream.
 ASK_DEBUG          = os.environ.get("TEMPO_ASK_DEBUG", "false").lower() in ("1", "true", "yes")
 ASK_LOG_DIR        = Path(os.environ.get("TEMPO_ASK_LOG_DIR", str(PROJECT_ROOT / "logs")))
+# ask-chats.jsonl rotates to .1 past this size (like TEMPO_MCP_LOG_MAX_BYTES), so at most about twice is kept.
+ASK_LOG_MAX_BYTES  = int(os.environ.get("TEMPO_ASK_LOG_MAX_BYTES", str(256 * 1024 * 1024)))
 
 # --- Ask request bounds, allowlist and budgets (FIX-08) --------------------
 def _int_env(name: str, default: int) -> int:
