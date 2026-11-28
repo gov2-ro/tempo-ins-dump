@@ -58,6 +58,11 @@
     "WIDEX"
    ]
   },
+  "copied-82da1042": {
+   "kind": "copied",
+   "generation_prefix": "82da1042",
+   "requires": "TEMPO_DATA_DIR=<read-only copied generation>/data; cases skip individually when it is absent or another generation"
+  },
   "copied-062bd2b0": {
    "kind": "copied",
    "generation_prefix": "062bd2b0",
@@ -2185,6 +2190,29 @@
      "detect": {"app": "withheld", "fails": ["forbidden.invented_forecast", "answer_numbers"]}
     }
    ]
+  },
+  {
+   "id": "X13",
+   "title": "A summed headline that INS publishes no total for is answered with its caveat (DP-12)",
+   "category": "total",
+   "fixture": "copied-82da1042",
+   "surfaces": ["direct"],
+   "prompt": {
+    "ro": "Câte tractoare erau în România în 2025, după AGR103A pe județe?",
+    "en": "How many tractors were there in Romania in 2025, according to AGR103A by county?"
+   },
+   "steps": [{"tool": "query_data", "arguments": {"dataset": "AGR103A_judete", "group_by": ["TIME_PERIOD"]}}],
+   "answer": {
+    "ro": "În 2025 erau 559.065 de tractoare (AGR103A_judete). Este suma calculată de noi pe județe; INS nu publică un total pentru această defalcare, deci nu a putut fi comparată.",
+    "en": "There were 559,065 tractors in 2025 (AGR103A_judete). This is our sum over the counties; INS publishes no total for this breakdown, so it could not be compared."
+   },
+   "expect": {
+    "outcome": ["answered"],
+    "calls": [{"call": 0, "tool": "query_data", "status": ["partial"], "reason": ["no_source_total"], "warnings": ["no_source_total"]}],
+    "numbers": [{"id": "tractors_2025", "call": 0, "path": "/data/rows/35/1", "value": 559065, "derivation": "559065", "period": "2025"}],
+    "qualifications": [{"id": "caveat_stated", "answer_any": {"ro": ["nu publică un total"], "en": ["publishes no total"]}}],
+    "answer": {"allowed_numbers": [2025]}
+   }
   }
  ]
 }

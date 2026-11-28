@@ -61,9 +61,15 @@ def test_headline_series_and_kpi_follow_one_rule(tmp_path, monkeypatch, state):
     assert latest is not None and latest["value"] == pytest.approx(110.0)
     assert not any(s["key"] == "latest" for s in ins["suppressed"])
     check = latest["provenance"].get("source_check")
+    change = [t for t in ins["sentences"] if t.startswith(("A crescut", "A scăzut"))]
+    assert change, ins["sentences"]
     if state == 'match':
         assert reason not in codes and check["value"] == 110.0
+        assert not any("INS" in t for t in change)
     else:
+        short = {'source_total_unchecked': 'sumă neverificată cu INS',
+                 'no_source_total': 'INS nu publică un total'}[reason]
+        assert change[0].endswith(f"({short}).")
         assert codes.count(reason) == 1
         assert check == {'source': 'INS', 'checked': False, 'reason': reason}
         # the change KPIs rest on the same sum and carry the same caveat
@@ -99,3 +105,35 @@ def test_composed_headline_tile_is_refused_only_on_a_mismatch(tmp_path, monkeypa
         assert refusal == {'reason': 'source_total_mismatch', 'evidence': 'source_total'}
     else:
         assert refusal is None
+
+
+# ------------------------------------------------- a check vouches only for its own period
+def _gate(period, status, latest):
+    from types import SimpleNamespace
+    from app.services.dataset_meta import source_total_gate
+    conn = duckdb.connect()
+    conn.execute(DDL)
+    conn.execute("INSERT INTO kpi_total_checks VALUES ('M', ?, 10, 10, 0, ?, NULL)", [period, status])
+    weak = SimpleNamespace(dimensions=[{'column': 'REF_AREA', 'treatment': 'partition',
+                                        'verification': 'profile_flat'}])
+    return source_total_gate(conn, 'M', weak, latest_period=latest)
+
+
+@pytest.mark.parametrize("check_period,kpi_period,expected", [
+    ('2026-09', '2025', 'source_total_unchecked'),        # SOM101E: monthly check, annual KPI
+    ('2025', '2026-09', 'source_total_unchecked'),        # the reverse grain
+    ('2024', '2025', 'source_total_unchecked'),           # stale (HZ-5)
+    ('2026', '2025', 'source_total_unchecked'),           # a newer check of another year
+    ('2025', 'Anul 2025', None),                          # one period, two spellings
+    ('Luna septembrie 2025', '2025-09', None),
+    ('Trimestrul II 2025', '2025-Q2', None),
+])
+def test_a_match_vouches_only_for_the_same_period(check_period, kpi_period, expected):
+    reason, check = _gate(check_period, 'match', kpi_period)
+    assert reason == expected
+    assert (check is None) == (expected is not None)
+
+
+def test_a_mismatch_of_any_period_still_withholds():
+    assert _gate('2026-09', 'mismatch', '2025')[0] == 'source_total_mismatch'
+    assert _gate('2024', 'mismatch', '2025')[0] == 'source_total_mismatch'

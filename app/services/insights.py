@@ -52,6 +52,9 @@ T = {
         's_break_many': 'Schimbări de tendință în {years}.',
         's_top_cat': '„{top}" are cea mai mare valoare ({top_val}).',
         's_pinned': 'Pentru „{pins}": {sentence}',
+        # DP-12: the short caveat of a sum INS has not confirmed (same text as the page badge)
+        's_caveat': {'source_total_unchecked': 'sumă neverificată cu INS',
+                     'no_source_total': 'INS nu publică un total'},
     },
     'en': {
         'latest': 'Latest value',
@@ -72,6 +75,8 @@ T = {
         's_break_many': 'Trend changes in {years}.',
         's_top_cat': '"{top}" has the largest value ({top_val}).',
         's_pinned': 'For "{pins}": {sentence}',
+        's_caveat': {'source_total_unchecked': 'sum not checked with INS',
+                     'no_source_total': 'INS publishes no total'},
     },
 }
 
@@ -474,6 +479,11 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             if rank_pins:
                 s_geo = tr['s_pinned'].format(pins=rank_pins[0], sentence=s_geo)
 
+    # DP-12: the change sentence quotes the summed series, so it carries the sum's caveat.
+    caveat = tr['s_caveat'].get((source_check or {}).get('reason')) \
+        if source_check and source_check.get('checked') is False else None
+    if s_yoy and caveat:
+        s_yoy = f"{s_yoy.rstrip('.')} ({caveat})."
     sentences = [s for s in (s_yoy, s_geo, s_break) if s]
     data = {'kpis': kpis, 'sentences': sentences[:3], 'notables': notables,
             'suppressed': suppressed}
