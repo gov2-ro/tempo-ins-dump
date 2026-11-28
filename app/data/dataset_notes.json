@@ -433,9 +433,9 @@
     "first_month": 7
    },
    "decided": {
-    "by": "claude (review), pending owner check",
-    "date": "2026-11-27",
-    "context": "DP-03 review: PPA103A card showed a 2004 high in old lei"
+    "by": "owner",
+    "date": "2026-11-28",
+    "context": "DP-03 review: PPA103A card showed a 2004 high in old lei; owner approved the text 2026-11-28"
    },
    "evidence": "Read-only scan of every parquet with a lei unit and periods on both sides of 2005: in these 51 files (31 parent codes) the median ratio of the 2004 to the 2005 value per series is 7,663–11,500; in the other 64 lei files it is 0.74–1.8 (already in RON). Quarterly files break between 2005-Q2 and 2005-Q3 (PNS102D_macroregiuni_trimestrial: 2,482,972 → 256)."
   }
