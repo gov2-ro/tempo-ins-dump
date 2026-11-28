@@ -5,6 +5,27 @@
 
 
 
+## 2026-11-28 — DP-12 B: generation `82da1042` promoted (local only)
+
+- **What:** the owner approved the promotion. The served `data/corpus/` now has the INS check of the 10 locality
+  KPIs: 8 match and 2 mismatch. Only these 10 rows of `kpi_total_checks` differ from generation `24871b06`; the
+  parquets, view profiles and search index did not change. New generation:
+  `82da1042849fdbaa08f75274908d006c35774480e1985334b76f80e9177292d1`. Not pushed, not deployed.
+- **Cause of the old `unresolved`:** the `_localitate` split children have no option rows for `REF_AREA_2`, so the
+  KPI adds every locality. `check-kpi-totals.py` now compares such a sum with INS's Total option.
+- **Effect:** `POP107D_varste_localitate` and `POP108D_varste_localitate` miss the "85 ani si peste" group. The site
+  and the tools now refuse their summed values (`source_total_mismatch`). Two corpus tests expect the refusal.
+- **Checks:** a table-by-table diff of the two databases; `release-check.py --local` passed on a staged copy; on
+  `:8080` the SOM101E children and `POP107D_grupe_localitate` show a value with the INS source check.
+- **Server:** the `:8080` server was restarted from the main checkout with
+  `uvicorn app.main:app --port 8080` (the same command and folder as before).
+- **Rollback** (to `24871b06`): stop every process that reads `data/corpus/`. Then run these commands in the main
+  checkout:
+  `cp -p data/_archive/data-24871b06-2026-11-28/metadata.duckdb data/corpus/metadata.duckdb` and
+  `cp -p data/_archive/data-24871b06-2026-11-28/generation-manifest.json data/corpus/generation-manifest.json`.
+  Revert the test re-pin commit (`0f75cd8`). Start the server again. The backup DB sha256 starts with `948e0ea2`,
+  the promoted DB with `e5e53e13`.
+
 ## 2026-11-28 — DP-11: owner review fixes (page year grain, spatial tiles, number link, unit column)
 
 - **Page year bar (items 1, 2):** the bar took the mixed period list (years and months) of the first pinned tile. On

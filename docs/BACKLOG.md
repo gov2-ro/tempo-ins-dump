@@ -15,18 +15,21 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 — A URL map period does not set the page grain.** `t={"choropleth":{"y":"2021-09"}}` alone still starts
   the page bar on 2025: the first period-pinned tile (horizontal_bar, default 2025) wins. URLs the page writes carry
   both, so this only affects hand-written links. A fix needs a re-fetch at plan time (DP-11 open issue 1).
-- [ ] **P2 — KPI total check fails on pinned locality dimensions.** `scripts/check-kpi-totals.py` returns
-  `pin_not_single:REF_AREA_2` for 10 datasets (for example SOM101E_anual_localitate), so the page shows
-  "Total indisponibil" although the parent's check matched INS exactly (256,480 in 2026-09). Pin the locality
-  dimension to its INS Total option, then re-run for those codes (reads TEMPO, writes the served DB: owner go first).
-  Also reword `source_total_unchecked` ("suma noastră, încă necomparată cu totalul INS"): owners read "verificat cu
-  INS" as contacting INS.
+- [x] **P2 — KPI total check fails on pinned locality dimensions.** *Done 2026-11-28 (DP-12 B, generation
+  `82da1042`): 8 of the 10 datasets match INS; the two single-year children mismatch (see the P1 line).*
+- [ ] **P3 — Reword `source_total_unchecked`.** Check first whether DP-12 part A already did it. Owners read
+  "verificat cu INS" as contacting INS. Suggested wording: "suma noastră, încă necomparată cu totalul INS".
+
+- [ ] **P2 — A check of another period or grain vouches for a KPI (DP-12).** `source_total_gate` compares periods as
+  strings, so `"2026-09" < "2025"` is false. On `SOM101E` the annual 2025 KPI (263,714) carries the monthly 2026-09
+  `source_check` (256,480, relative difference 0). The value equals the INS annual cell of the `_anual_localitate`
+  child, but the provenance is wrong. A `match` must vouch only for the same period at the same grain.
 
 - [ ] **P1 — The single-year locality children drop the "85 ani si peste" age group (DP-12).**
   `POP107D_varste_localitate` and `POP108D_varste_localitate` stop at "84 ani". The `_grupe_localitate` siblings hold
   "85 ani si peste". Their 2026 totals are too low by exactly that group: 21,179,764 + 466,456 = 21,646,220 (INS) for
-  POP107D, and 21,092,570 + 465,074 = 21,557,644 (INS) for POP108D. The live `kpi_total_checks` still says
-  `unresolved`, so the page can show these sums with the "not yet compared" caveat until the new check is loaded. Fix
+  POP107D, and 21,092,570 + 465,074 = 21,557,644 (INS) for POP108D. Generation `82da1042` (2026-11-28) records both
+  as `source_total_mismatch`, so the site and the tools refuse these sums. Fix
   the stage-12 age split to keep the open-ended top group in the single-year child. Check every other single-year
   child for the same gap.
 
