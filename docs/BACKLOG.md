@@ -6,6 +6,17 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Dataset page v2 (2026-11-26)
 
+- [ ] **P1 — Licence attribution and "not official" line (OGL-ROU-1.0).** The owner says INS TEMPO data is under
+  OGL-ROU-1.0 (data.gov.ro PDF, analysed by the uat-1-spec session 2026-11-29). ins.gov2.ro shows no attribution and
+  no disclaimer today. Conditions: (1) attribution with the address of the source (the dataset's TEMPO-Online page),
+  else "Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0"; (2) no suggestion of official
+  status: add "Proiect independent; nu este un site oficial INS" in the footer/topbar; (3) do not misrepresent the
+  data: our own sums and ranks must say they are ours (the DP-12 caveat covers unchecked sums); (4) no
+  re-identification. Shared text with UAT Atlas: "Sursa: INS, TEMPO-Online, <cod>, <an>. Conține informații publice
+  în baza Licenței pentru Guvernare Deschisă v1.0". Places: dataset page source line, /number.html citation, CSV/XLSX
+  header, llms.txt, MCP/Ask citations. Open: find the INS or data.gov.ro page that names the licence for TEMPO
+  (exception D). Owner approves the wording before it ships.
+
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
   from the last full year when a dataset has annual and monthly series (SOM101E headline: 2025, not 2026-09).
   Option: start monthly datasets from the latest month. Owner keeps it open (2026-11-28).
