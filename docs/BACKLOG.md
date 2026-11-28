@@ -6,6 +6,11 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Dataset page v2 (2026-11-26)
 
+- [ ] **P3 — REST does not disclose `newer_vintage`.** The tools (Ask/MCP) warn when a newer table of the same
+  concept exists (`tools/vintage.py`, from `app/data/concepts.json`), for example POP201K_localitate vs POP201H.
+  `/api/datasets/{code}/data` and `/api/datasets/{code}` carry no such field, so a REST client (UAT Atlas) cannot see
+  it. Add the same disclosure to the dataset metadata response (and the static engine). Reported by uat-1-spec 2026-11-29.
+
 - [x] **P1 — Licence attribution and "not official" line (OGL-ROU-1.0).** Done 2026-11-29 on `fix/ogl-attribution`
   (not deployed). Pages, citations, evidence bundles, MCP instructions and llms.txt carry the owner-approved text; see
   activity-history. CSV/XLSX and SDMX are unchanged by decision.
