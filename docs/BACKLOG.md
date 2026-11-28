@@ -6,6 +6,10 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Dataset page v2 (2026-11-26)
 
+- [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
+  from the last full year when a dataset has annual and monthly series (SOM101E headline: 2025, not 2026-09).
+  Option: start monthly datasets from the latest month. Owner keeps it open (2026-11-28).
+
 - [ ] **P3 — Bubble matrix x labels overlap.** SOM101A_macroregiuni "Distribuție teritorială" (bubbles): the
   macroregion names on the x axis overlap at 1440 px. Rotate, wrap or abbreviate them. Seen in the DP-11 review.
 - [ ] **P3 — A URL map period does not set the page grain.** `t={"choropleth":{"y":"2021-09"}}` alone still starts
