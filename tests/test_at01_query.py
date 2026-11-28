@@ -1027,7 +1027,10 @@ def test_real_overlap_is_refused_and_pop107a_keeps_one_verified_level():
     # Since the 2026-11-22 structure profile its AGE levels are verified, so the policy keeps one level
     # (a verified level is not a pin) and the total stays partial: SEX and RESIDENCE rest on metadata.
     e = call("query_data", dataset="POP107A", group_by=["TIME_PERIOD"], filters={"TIME_PERIOD": ["2025"]})
-    assert (e["status"], e["reason"]) == ("partial", "unverified_total")
+    # DP-12: a headline with a period picked passes the INS source-total gate too. POP107A has no
+    # INS check on record, so the sum is served with that caveat as its reason (was unverified_total).
+    assert (e["status"], e["reason"]) == ("partial", "source_total_unchecked")
+    assert any(w["code"] == "source_total_unchecked" for w in e["warnings"]) and "ATENȚIE" in e["message"]   # default lang ro
     assert {a["column"]: a["treatment"] for a in e["provenance"]["aggregation"]["dimensions"]}["AGE"] == "level"
     assert len(e["data"]["rows"]) == 1
     # SCL102A (school enrolment rate; AGE has overlapping bands such as 3-5 and 3-6 ani) is still refused
