@@ -5,6 +5,20 @@
 
 
 
+## 2026-11-29 — "Computed by INS+" note on the numbers that are ours
+
+- Why: the licence (OGL-ROU-1.0) does not allow a reuse that misrepresents the data. Owner decision 2026-11-29: say
+  which numbers INS+ computes. A raw INS cell, or a sum that INS's published total confirmed, carries nothing.
+- Computed means: aggregation method `sum_partition`, `weighted_mean` or `unweighted_mean`; every change, rank,
+  top/bottom, index, per-mille and trend badge.
+- Dataset page: one line under the source line (also in the static pages); tooltip "Calculat de INS+ din datele INS"
+  on derived KPI cards, "Pe scurt" and its chips, ranking tiles, computed tiles, and tiles while Index, Δ%,
+  ‰ or an averaging seasonal view is on. A tile gets no INS-match exemption: a match covers one period.
+- Place and compare pages show only the first clause once, because their tables and figures are not all INS cells.
+  Compare rank cells and home headline cards have the tooltip. Evidence bundles are unchanged (they carry the method).
+- Ask/MCP: one sentence in the `message` of `rank_entities`, `compare_periods` and aggregating `query_data`
+  results. Over INS published cells the ranking says only that the order is ours. No envelope or code change.
+
 ## 2026-11-29 — Licence attribution and "not official" line (OGL-ROU-1.0)
 
 - Why: INS TEMPO data is reused under OGL-ROU-1.0 and the site showed no attribution and no disclaimer. The owner
