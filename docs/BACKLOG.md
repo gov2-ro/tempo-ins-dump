@@ -18,6 +18,12 @@ see also [charting-ideas.md](charting-ideas.md)
   Also reword `source_total_unchecked` ("suma noastră, încă necomparată cu totalul INS"): owners read "verificat cu
   INS" as contacting INS.
 
+- [ ] **P2 — A locality column without option rows reads as a verified singleton (DP-12).** 21 served datasets have a
+  `REF_AREA_2` with no `dimension_options` rows. The aggregation policy sees at most one effective option and records
+  `treatment=singleton`, `verification=verified`. In fact the sum adds thousands of localities. Fix one of two: write
+  the option rows when the split makes the child, or stop the policy from saying "verified" for such a column.
+  `check-kpi-totals.py` now compares these sums with the INS Total option.
+
 - [ ] **P3 — Share one number.** A user wants to share a single cell, for example CLV104A
   "Consum total de alcool (alcool 100%)", 2019 = 9.1 L pure alcohol per capita. Give each cell a permalink
   (dataset code + one value per dimension + period). The link opens a small card: the value, the unit, the
