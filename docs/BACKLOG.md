@@ -22,6 +22,20 @@ see also [charting-ideas.md](charting-ideas.md)
   Also reword `source_total_unchecked` ("suma noastră, încă necomparată cu totalul INS"): owners read "verificat cu
   INS" as contacting INS.
 
+- [ ] **P1 — The single-year locality children drop the "85 ani si peste" age group (DP-12).**
+  `POP107D_varste_localitate` and `POP108D_varste_localitate` stop at "84 ani". The `_grupe_localitate` siblings hold
+  "85 ani si peste". Their 2026 totals are too low by exactly that group: 21,179,764 + 466,456 = 21,646,220 (INS) for
+  POP107D, and 21,092,570 + 465,074 = 21,557,644 (INS) for POP108D. The live `kpi_total_checks` still says
+  `unresolved`, so the page can show these sums with the "not yet compared" caveat until the new check is loaded. Fix
+  the stage-12 age split to keep the open-ended top group in the single-year child. Check every other single-year
+  child for the same gap.
+
+- [ ] **P2 — A locality column without option rows reads as a verified singleton (DP-12).** 21 served datasets have a
+  `REF_AREA_2` with no `dimension_options` rows. The aggregation policy sees at most one effective option and records
+  `treatment=singleton`, `verification=verified`. In fact the sum adds thousands of localities. Fix one of two: write
+  the option rows when the split makes the child, or stop the policy from saying "verified" for such a column.
+  `check-kpi-totals.py` now compares these sums with the INS Total option.
+
 - [ ] **P3 — Share one number.** A user wants to share a single cell, for example CLV104A
   "Consum total de alcool (alcool 100%)", 2019 = 9.1 L pure alcohol per capita. Give each cell a permalink
   (dataset code + one value per dimension + period). The link opens a small card: the value, the unit, the
