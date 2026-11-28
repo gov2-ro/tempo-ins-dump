@@ -157,3 +157,44 @@ def test_a_match_vouches_only_for_the_same_period(check_period, kpi_period, expe
 def test_a_mismatch_of_any_period_still_withholds():
     assert _gate('2026-09', 'mismatch', '2025')[0] == 'source_total_mismatch'
     assert _gate('2024', 'mismatch', '2025')[0] == 'source_total_mismatch'
+
+
+# ------------------------------------------------- a split child's match of the KPI's period (DP-12 C)
+def _parent_gate(child_rows, latest=('2025', 263714.0), parent=('2026-09', 'match')):
+    from types import SimpleNamespace
+    from app.services.dataset_meta import source_total_gate
+    conn = duckdb.connect()
+    conn.execute(DDL)
+    conn.execute("CREATE TABLE dataset_splits (parent_matrix_code VARCHAR, sub_matrix_code VARCHAR)")
+    conn.execute("INSERT INTO kpi_total_checks VALUES ('P', ?, 1, 1, 0, ?, NULL)", list(parent))
+    for code, period, ours, status in child_rows:
+        conn.execute("INSERT INTO dataset_splits VALUES ('P', ?)", [code])
+        conn.execute("INSERT INTO kpi_total_checks VALUES (?, ?, ?, ?, 0, ?, NULL)",
+                     [code, period, ours, ours, status])
+    weak = SimpleNamespace(dimensions=[{'column': 'REF_AREA', 'treatment': 'partition',
+                                        'verification': 'profile_flat'}])
+    return source_total_gate(conn, 'P', weak, latest_period=latest[0], latest_value=latest[1])
+
+
+def test_som101e_shape_a_child_match_of_the_same_period_and_sum_vouches():
+    reason, check = _parent_gate([('P_lunar', '2026-09', 999.0, 'match'),
+                                  ('P_anual', '2025', 263714.0, 'match')])
+    assert reason is None
+    assert check == {'source': 'INS', 'period': '2025', 'value': 263714.0, 'relative_diff': 0.0,
+                     'via': 'P_anual'}
+
+
+@pytest.mark.parametrize("child_rows,parent", [
+    ([('P_anual', '2025', 263715.0, 'match')], ('2026-09', 'match')),     # another sum
+    ([('P_anual', '2024', 263714.0, 'match')], ('2026-09', 'match')),     # another period
+    ([('P_anual', '2025', 263714.0, 'mismatch')], ('2026-09', 'match')),  # the child disagrees
+    ([], ('2026-09', 'match')),                                           # no child row
+])
+def test_otherwise_the_parent_stays_unchecked(child_rows, parent):
+    assert _parent_gate(child_rows, parent=parent) == ('source_total_unchecked', None)
+
+
+def test_a_parent_mismatch_still_withholds_and_no_value_means_no_fallback():
+    child = [('P_anual', '2025', 263714.0, 'match')]
+    assert _parent_gate(child, parent=('2026-09', 'mismatch'))[0] == 'source_total_mismatch'
+    assert _parent_gate(child, latest=('2025', None))[0] == 'source_total_unchecked'
