@@ -475,9 +475,11 @@ are recorded next to each item.
 - [ ] **P1 — Hero tile from `published_totals`** (audit CH-15, owner: ok). FOM106E opens on
   agriculture × men although INS publishes a Total series the app already stores. The composer's
   default pin should use the published cell when one exists; define how a Total with no parquet row
-  is presented. *Blocker found 2026-11-27: the static site serves no published cells (`static-api.js` refuses
-  `value_source`), so a published hero needs the static build to record the published series first. Design
-  decision for the owner: record them per dataset in `build-static.py`, or keep the hero API-only.*
+  is presented. *Static site (checked 2026-11-28, DP-11):* `build-static.py` records recipe answers from the
+  app, so the published recipes (Q2/Q3) already work there. Only `?value_source=ins_published` on `/data` and
+  `/evidence` is refused by the engine, and no page requests it. Not ported (orchestrator session decision, DP-11). When the
+  hero is designed, the Python answer embeds the published series and `build-static.py` records it. Check then the
+  partitioned datasets and a change of the page filters.
 - [x] **P1 — Pipeline: `has_time` for split children** (CH-10). Done on the copy
   `~/devbox/gov2/tempo-gen-20261118` (AQ-11, 2026-11-19): 339 profiles repaired, 0 left; the 11 other of the
   350 were `_judet` children that no longer exist. Not promoted yet; record `aq-11-record.md`.

@@ -331,3 +331,35 @@ def test_static_search_word_lists_mirror_concept_search():
     js = (Path(__file__).resolve().parents[1] / "app/static/js/engine/search.js").read_text()
     block = re.search(r"const STOPWORDS = new Set\(`(.*?)`", js, re.S).group(1)
     assert set(block.split()) == set(cs._STOPWORDS)
+
+
+def test_static_recipe_serves_ins_published_values(tmp_path, monkeypatch):
+    """DP-11: the build records a published recipe from the real app, so the
+    static /api answers with INS's own cells (the engine has no cells itself)."""
+    import importlib.util
+    from fastapi.testclient import TestClient
+    from at01_fixtures import make_env
+    from test_at01_recipes_links import RECIPES, build_core, install_recipes
+    env = make_env(tmp_path, monkeypatch, build=build_core)
+    install_recipes(tmp_path, monkeypatch, *[r for r in RECIPES if r["id"] == "fx_published"])
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("static_api", ROOT / "scripts" / "static_api.py")
+    static_api = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(static_api)
+    monkeypatch.setattr(static_api, "export_catalog", lambda conn: [])     # no catalog columns here
+    from app.db import get_conn
+    out = tmp_path / "site"
+    static_api.record(get_conn(), out, [], all_datasets=False, log=lambda *a: None)
+    params = {"lang": "en", "year": "2024", "areas": json.dumps(["Alfa"])}
+    server = TestClient(env.client.app).get("/api/recipes/fx_published", params=params).json()
+    script = (
+        "import fs from 'node:fs'; import zlib from 'node:zlib';"
+        "const { makeStaticApi } = await import('./app/static/js/engine/static-api.js');"
+        "const api = makeStaticApi({ async bytes(rel) { try {"
+        f" return zlib.gunzipSync(fs.readFileSync({json.dumps(str(out) + '/')} + rel));"
+        " } catch (e) { if (e.code === 'ENOENT') return null; throw e; } } });"
+        f"console.log(JSON.stringify(await api.handle('/api/recipes/fx_published', {json.dumps(params)})));")
+    got = json.loads(_run([NODE, "--input-type=module", "-e", script]))
+    assert got["value_source"] == "ins_published"
+    assert [(r["label"], r["value"], r["reconstructed"]) for r in got["rows"]] == [("Alfa", 10.0, 9.9)]
+    assert got == server
