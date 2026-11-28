@@ -165,3 +165,42 @@ def test_write_db_replaces_only_the_checked_codes(ck, tree, tmp_path):
     assert con.execute("SELECT matrix_code, period, status FROM kpi_total_checks ORDER BY 1").fetchall() == [
         ("ACC1_numar", "2023", "match"), ("OTHER", "2022", "match")]
     con.close()
+
+
+# DP-12: a split child can carry a column with no option rows (REF_AREA_2 of a _localitate
+# child). The policy calls it a singleton, and the KPI adds all its values.
+SUM_ALL = {"column": "CATEGORY", "treatment": "singleton", "verification": "verified"}
+
+
+def test_a_multi_valued_singleton_without_a_filter_resolves_to_the_ins_total(ck, tree, tmp_path):
+    k = kpi(112.0, [SUM_ALL, TIME])
+    q = ck.Resolver(tree).resolve("ACC1_numar", k)
+    assert q["ids"] == [10, 21, 30]
+    cache = tmp_path / "cache"
+    seed(ck, cache, q, "Categorii, Perioade, UM, Valoare\nTotal, Anul 2023, Numar persoane, 112\n")
+    r = ck.check(tree, {"ACC1_numar": k}, cache, 0.005, 0, offline=True)["ACC1_numar"]
+    assert (r["status"], r["ours"], r["ins"]) == ("match", 112.0, 112.0)
+
+
+@pytest.mark.parametrize("categories", [
+    ["Total", "Mortale"],            # a total row: the KPI counted it twice
+    ["Mortale", "Altele"],           # a value that INS does not list
+])
+def test_a_multi_valued_singleton_with_a_total_or_unknown_value_stays_unresolved(ck, tree, categories):
+    values = ", ".join(f"('{c}', '2023', 'Numar persoane', 1.0)" for c in categories)
+    path = tree / "corpus" / "parquet" / "ACC1.parquet"
+    duckdb.connect().execute(f"COPY (SELECT * FROM (VALUES {values}) t(CATEGORY, TIME_PERIOD, UNIT_MEASURE, "
+                             f"OBS_VALUE)) TO '{path}' (FORMAT parquet)")
+    unit = {"column": "UNIT_MEASURE", "treatment": "unit_pinned"}
+    q = ck.Resolver(tree).resolve("ACC1", kpi(2.0, [SUM_ALL, TIME, unit], {"UNIT_MEASURE": ["Numar persoane"]}))
+    assert q == {"unresolved": "pin_not_single:CATEGORY"}
+
+
+def test_a_multi_valued_singleton_needs_a_total_option_and_no_filter(ck, tree):
+    two = kpi(112.0, [SUM_ALL, TIME], {"CATEGORY": ["Mortale", "Incapacitate temporara"]})
+    assert ck.Resolver(tree).resolve("ACC1_numar", two) == {"unresolved": "pin_not_single:CATEGORY"}
+    meta = json.loads(json.dumps(META))
+    meta["dimensionsMap"][0]["options"] = meta["dimensionsMap"][0]["options"][1:]
+    (tree / "2-metas" / "ro" / "ACC1.json").write_text(json.dumps(meta))
+    q = ck.Resolver(tree).resolve("ACC1_numar", kpi(112.0, [SUM_ALL, TIME]))
+    assert q == {"unresolved": "no_total_option:CATEGORY"}

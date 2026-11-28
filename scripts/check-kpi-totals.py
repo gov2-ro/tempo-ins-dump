@@ -112,6 +112,13 @@ def _total_option(options):
     return tot[0] if len(tot) == 1 else None
 
 
+def _all_real_members(options, values):
+    """True when every data value is an INS option of this dimension other than a Total."""
+    members = {norm_label(o["label"]) for o in options
+               if not TOTAL_RE.match(norm_label(o["label"]))}
+    return all(v is not None and norm_label(str(v)) in members for v in values)
+
+
 def _curated():
     from app.services.dimension_structure import curated_totals
     return curated_totals()
@@ -208,9 +215,19 @@ class Resolver:
                     vals = [r[0] for r in self.pcon.execute(
                         f'SELECT DISTINCT "{col}" FROM read_parquet(?)',
                         [str(self.pq / f"{code}.parquet")]).fetchall()]
-                if not vals or len(vals) != 1:
+                if vals and len(vals) > 1 and t == "singleton" and not kpi["filters"].get(col):
+                    # A column without option rows (a _localitate split child) reads as a
+                    # singleton, and the KPI adds all its values. INS's cell for that is the
+                    # Total option, but only when no value is itself a total or unknown.
+                    if not _all_real_members(opts, vals):
+                        return {"unresolved": f"pin_not_single:{col}"}
+                    o = _total_option(opts)
+                    if o is None:
+                        return {"unresolved": f"no_total_option:{col}"}
+                elif not vals or len(vals) != 1:
                     return {"unresolved": f"pin_not_single:{col}"}
-                o = _match_option(opts, vals[0])
+                else:
+                    o = _match_option(opts, vals[0])
             else:
                 return {"unresolved": f"treatment:{t}:{col}"}
             if o is None:
