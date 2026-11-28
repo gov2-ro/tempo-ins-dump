@@ -946,7 +946,8 @@ class _Aid:
                 return False
             time_cols = {d["dim_column_name"] for d in cctx["dimensions"]
                          if d.get("dim_type") == "time"}
-            if source_checked or (not flt and len(gb) == 1 and gb[0] in time_cols):
+            if source_checked or (len(gb) == 1 and gb[0] in time_cols
+                                  and all(c in time_cols for c in flt)):
                 # source_checked: the candidate's own kpi_total_checks row decides, with no
                 # inheritance from a child (a row exists only where INS was compared)
                 reason, _ = source_total_gate(self.conn, cand, decision)

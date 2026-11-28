@@ -78,6 +78,21 @@ def test_headline_series_and_kpi_follow_one_rule(tmp_path, monkeypatch, state):
                 assert k["provenance"].get("source_check") == check, k["key"]
 
 
+@pytest.mark.parametrize("state", list(ROWS))
+def test_picking_periods_keeps_the_headline_gate(tmp_path, monkeypatch, state):
+    """A filter on time only still asks for the headline sum: the same gate. Before DP-12 it
+    bypassed the gate and served even a sum INS contradicts without a word."""
+    client = _client(tmp_path, monkeypatch, state)
+    body = _data(client, ["TIME_PERIOD"], {"TIME_PERIOD": ["2025"]})
+    codes = [w["code"] for w in body["aggregation"].get("warnings") or []]
+    if state == 'mismatch':
+        assert body["unavailable"] and body["aggregation"]["reason"] == "source_total_mismatch"
+    else:
+        assert not body.get("unavailable") and len(body["rows"]) == 1
+        assert body["rows"][0][-1] == pytest.approx(110.0)
+        assert (REASON[state] in codes) == (state != 'match')
+
+
 @pytest.mark.parametrize("state", ['unchecked', 'mismatch'])
 def test_a_filtered_or_raw_selection_is_not_this_gate(tmp_path, monkeypatch, state):
     """The gate guards the headline series only. The share card (/number.html) reads raw cells
@@ -86,6 +101,10 @@ def test_a_filtered_or_raw_selection_is_not_this_gate(tmp_path, monkeypatch, sta
     raw = _data(client, filters={"TIME_PERIOD": ["2025"]}, limit=5)
     assert not raw.get("unavailable") and raw["rows"]
     assert not [w for w in (raw.get("aggregation") or {}).get("warnings") or []
+                if w["code"] in ("source_total_unchecked", "no_source_total")]
+    # a pick on another dimension is a different sum: its own policy, not this gate
+    one_sex = _data(client, ["TIME_PERIOD"], {"SEX": ["Feminin"]})
+    assert not [w for w in (one_sex.get("aggregation") or {}).get("warnings") or []
                 if w["code"] in ("source_total_unchecked", "no_source_total")]
 
 
@@ -100,11 +119,12 @@ def test_composed_headline_tile_is_refused_only_on_a_mismatch(tmp_path, monkeypa
     ctx = get_aggregation_context(conn, 'POPX')
     decision = decide_grouped(ctx, ['TIME_PERIOD'], {})
     probe = dc._SliceProbe(conn, 'POPX', ctx['dimensions'])
-    refusal = probe.refusal({'group_by': ['TIME_PERIOD'], 'filters': {}}, decision)
-    if state == 'mismatch':
-        assert refusal == {'reason': 'source_total_mismatch', 'evidence': 'source_total'}
-    else:
-        assert refusal is None
+    for filters in ({}, {'TIME_PERIOD': ['2025']}):          # a tile pinned to a period too
+        refusal = probe.refusal({'group_by': ['TIME_PERIOD'], 'filters': filters}, decision)
+        if state == 'mismatch':
+            assert refusal == {'reason': 'source_total_mismatch', 'evidence': 'source_total'}
+        else:
+            assert refusal is None
 
 
 # ------------------------------------------------- a check vouches only for its own period

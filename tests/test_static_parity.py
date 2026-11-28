@@ -387,8 +387,10 @@ def test_parity_for_source_total_states(tmp_path, status, reason, code):
     cases = [json.loads(l) for l in (tmp_path / "out" / "cases.jsonl").read_text().splitlines()]
     head = [c["response"]["aggregation"] for c in cases if "response" in c
             and c["request"].get("group_by") == ["TIME_PERIOD"]
-            and c["request"].get("filters") in ("__MISSING__", {})]
-    assert head, "no headline case generated"
+            and (c["request"].get("filters") in ("__MISSING__", {})
+                 or set(c["request"]["filters"]) == {"TIME_PERIOD"})]
+    # the plain headline and the one with a period picked (DP-12)
+    assert len(head) >= 2, "no headline case generated"
     for agg in head:
         warned = [w["code"] for w in agg.get("warnings") or []]
         if code == "source_total_mismatch":

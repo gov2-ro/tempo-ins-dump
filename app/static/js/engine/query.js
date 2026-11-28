@@ -237,7 +237,9 @@ export async function runQuery(loader, code, filters = MISSING, groupBy = MISSIN
             aggregation = dec;
             const timeCols = new Set(ctx.dimensions.filter(d => d.dim_type === 'time').map(d => d.dim_column_name));
             const available = dec.outcome !== 'unavailable';
-            if (available && !Object.keys(sdFilters).length && sdGroup.length === 1 && timeCols.has(sdGroup[0])) {
+            // The headline series: time on the axis, filters on time only (DP-12).
+            if (available && sdGroup.length === 1 && timeCols.has(sdGroup[0])
+                    && Object.keys(sdFilters).every(c => timeCols.has(c))) {
                 const reason = sourceTotalGate(policy, dec);
                 if (withholdsSourceTotal(reason)) {
                     aggregation = { ...dec, outcome: 'unavailable', reason };
