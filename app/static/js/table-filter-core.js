@@ -72,7 +72,11 @@ const TableFilterCore = (() => {
     /** An explicit empty selection: no rows match. */
     function selectNone(tf, ci) { tf.cols[ci] = new Set(); }
 
-    return { newFilter, isActive, colActive, applyFilter, sortRows, toggle, selectAll, selectNone };
+    /** DP-11: the columns of `cols` that hold one non-null value in all rows. */
+    const constantCols = (rows, cols) => cols.filter(ci => rows.length > 0
+        && rows[0][ci] != null && rows.every(r => r[ci] === rows[0][ci]));
+
+    return { newFilter, isActive, colActive, applyFilter, sortRows, constantCols, toggle, selectAll, selectNone };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TableFilterCore;

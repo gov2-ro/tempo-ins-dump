@@ -2366,6 +2366,11 @@ class DashboardV2 {
         const timeCol = columns.findIndex(c => (this.metadata.dimensions || []).some(
             d => d.dim_type === 'time' && d.dim_column_name === c));
         const valCol = columns.indexOf('OBS_VALUE');
+        // A unit with one value in all loaded rows moves to the value header.
+        const unitCols = valCol === -1 ? [] : columns.map((c, i) => i).filter(i =>
+            (this.metadata.dimensions || []).some(
+                d => d.dim_type === 'unit' && d.dim_column_name === columns[i]));
+        const hidden = new Set(TableFilterCore.constantCols(allRows, unitCols));
         const label = (ci, v) => {
             if (v == null) return '—';
             const map = column_labels?.[columns[ci]];
@@ -2373,7 +2378,7 @@ class DashboardV2 {
             return typeof s === 'number' ? formatNumber(s) : String(s).trim();
         };
         if (!this._tableFilterBuilt) {
-            this.buildTableHeader(columns, allRows, timeCol, valCol, label);
+            this.buildTableHeader(columns, allRows, timeCol, valCol, label, hidden);
             this._tableFilterBuilt = true;
         }
 
@@ -2406,7 +2411,7 @@ class DashboardV2 {
                 : `<td>${text}</td>`;
         };
         table.querySelector('tbody').innerHTML = sorted.map(r =>
-            `<tr>${r.map((v, ci) => cell(r, v, ci)).join('')}</tr>`
+            `<tr>${r.map((v, ci) => hidden.has(ci) ? '' : cell(r, v, ci)).join('')}</tr>`
         ).join('');
         const hint = document.getElementById('dbv2-table-hint');
         if (hint) hint.textContent = valCol !== -1 ? this.ui.shareHint : '';
@@ -2511,7 +2516,7 @@ class DashboardV2 {
 
     /** Table header: column names (click sorts) plus a filter row. Built once
      *  per loaded dataset; filter changes redraw the body only. */
-    buildTableHeader(columns, rows, timeCol, valCol, label) {
+    buildTableHeader(columns, rows, timeCol, valCol, label, hidden) {
         const wrap = document.getElementById('dbv2-table-wrap');
         const tf = this.tableFilter;
         const redraw = () => this.renderTable();
@@ -2519,8 +2524,11 @@ class DashboardV2 {
         wrap.innerHTML = `<table><thead><tr class="dbv2-tr-names"></tr><tr class="dbv2-tr-filters"></tr></thead><tbody></tbody></table>`;
         const names = wrap.querySelector('.dbv2-tr-names');
         const filt = wrap.querySelector('.dbv2-tr-filters');
+        const units = [...hidden].map(i => label(i, rows[0][i])).join(', ');
         names.innerHTML = columns.map((c, i) => {
-            const h = c === 'OBS_VALUE' ? this.ui.value : this.dimLabel(c);
+            if (hidden.has(i)) return '';
+            let h = c === 'OBS_VALUE' ? this.ui.value : this.dimLabel(c);
+            if (i === valCol && units) h += ` (${units})`;
             return `<th class="dbv2-th-name" data-col="${i}">${esc(h)}<span class="dbv2-th-arrow"></span></th>`;
         }).join('');
         names.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
@@ -2531,6 +2539,7 @@ class DashboardV2 {
         }));
 
         columns.forEach((c, ci) => {
+            if (hidden.has(ci)) return;
             const cell = document.createElement('th');
             cell.className = 'dbv2-th-filter';
             filt.appendChild(cell);
