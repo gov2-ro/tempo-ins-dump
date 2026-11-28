@@ -80,9 +80,9 @@ const NumberPage = {
         card.innerHTML = html;
     },
 
-    datasetHref(filters) {
+    // The whole dataset, never the cell's filters (DP-11: the owner wants the full page).
+    datasetHref() {
         const q = new URLSearchParams({ code: this.code });
-        if (filters && Object.keys(filters).length) q.set('f', JSON.stringify(filters));
         if (this.lang !== 'ro') q.set('lang', this.lang);
         return `/dataset-v2.html?${q}`;
     },
@@ -167,9 +167,6 @@ const NumberPage = {
         const insUrl = `http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${this.lang === 'en' ? 'en' : 'ro'}&ind=${encodeURIComponent(insCode)}`;
         const notes = (meta.notes || []).filter(n => n && n.text);
 
-        const openFilters = {};
-        for (const d of dims) if (d !== timeDim) openFilters[d.dim_column_name] = fixed[d.dim_column_name];
-
         const valueHtml = value == null
             ? `<div class="num-null">${ui.noValue}</div>`
             : `<div class="num-value">${_escHtml(shown)}${unit ? `<span class="num-unit">${_escHtml(unit)}</span>` : ''}</div>
@@ -185,7 +182,7 @@ const NumberPage = {
             <div class="num-actions">
                 <button class="dl-btn" id="num-copy-link" type="button">${ui.copyLink}</button>
                 ${value == null ? '' : `<button class="dl-btn" id="num-copy-cite" type="button">${ui.copyCitation}</button>`}
-                <a class="dl-btn" id="num-open" href="${_escHtml(this.datasetHref(openFilters))}">${ui.openDataset}</a>
+                <a class="dl-btn" id="num-open" href="${_escHtml(this.datasetHref())}">${ui.openDataset}</a>
                 <span class="num-ok" id="num-ok" role="status"></span>
             </div>
             <div id="num-series"></div>

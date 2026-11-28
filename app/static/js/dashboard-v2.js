@@ -56,9 +56,9 @@ const UI_STRINGS = {
         seasonalTooltip: 'Suprapune anii: o linie pe an, luni/trimestre pe axa X',
         perCapita: '‰',
         perCapitaTooltip: 'La 1.000 de locuitori (populația rezidentă la 1 ianuarie a aceluiași an)',
-        granularity: { annual: { only: 'doar date anuale', name: 'anuale' },
-                       quarterly: { only: 'doar date trimestriale', name: 'trimestriale' },
-                       monthly: { only: 'doar date lunare', name: 'lunare' } },
+        granularity: { annual: { only: 'doar date anuale', name: 'anuale', bar: 'Ani' },
+                       quarterly: { only: 'doar date trimestriale', name: 'trimestriale', bar: 'Trimestre' },
+                       monthly: { only: 'doar date lunare', name: 'lunare', bar: 'Luni' } },
         granularityTip: l => `Datele conțin mai multe periodicități; acest grafic o arată pe una singură. Omise: ${l}.`,
         granularityKpi: (g, l) => `date ${g}; există și date ${l}`,
         bandSet: 'Grupe fără suprapunere',
@@ -78,6 +78,10 @@ const UI_STRINGS = {
         sortTooltip: 'Bare ordonate după valoare în fiecare grupă; apasă pentru ordinea INS',
         play: 'Redă anii', pause: 'Pauză',
         yearBarLabel: 'Perioada afișată', ownPeriod: 'perioadă proprie',
+        showsYear: y => `arată anul ${y}`, showsPeriod: l => `arată ${l}`,
+        showsPeriodTip: 'Graficul nu are date pentru perioada aleasă; arată perioada din același an.',
+        geoPickNote: 'toate zonele; filtrul evidențiat',
+        geoPickTip: 'Graficul compară zonele, așa că arată toate zonele și evidențiază zona aleasă în filtru.',
         noPeriodData: 'fără date',
         noPeriodDataTip: 'Graficul nu are date pentru această perioadă cu selecția implicită. Alt filtru poate avea date.',
         noPeriodDataSome: n => `fără date în ${n} ${n === 1 ? 'grafic' : 'grafice'}`,
@@ -157,9 +161,9 @@ const UI_STRINGS = {
         seasonalTooltip: 'Overlay years: one line per year, months/quarters on X',
         perCapita: '‰',
         perCapitaTooltip: 'Per 1,000 residents (resident population on 1 January of the same year)',
-        granularity: { annual: { only: 'annual data only', name: 'annual' },
-                       quarterly: { only: 'quarterly data only', name: 'quarterly' },
-                       monthly: { only: 'monthly data only', name: 'monthly' } },
+        granularity: { annual: { only: 'annual data only', name: 'annual', bar: 'Years' },
+                       quarterly: { only: 'quarterly data only', name: 'quarterly', bar: 'Quarters' },
+                       monthly: { only: 'monthly data only', name: 'monthly', bar: 'Months' } },
         granularityTip: l => `The data mix several periodicities; this chart shows one. Left out: ${l}.`,
         granularityKpi: (g, l) => `${g} data; ${l} data also exist`,
         bandSet: 'Non-overlapping groups',
@@ -179,6 +183,10 @@ const UI_STRINGS = {
         sortTooltip: 'Bars sorted by value within each group; click for INS order',
         play: 'Play the years', pause: 'Pause',
         yearBarLabel: 'Period shown', ownPeriod: 'own period',
+        showsYear: y => `shows the year ${y}`, showsPeriod: l => `shows ${l}`,
+        showsPeriodTip: 'The chart has no data for the chosen period; it shows the period of the same year.',
+        geoPickNote: 'all areas; filter highlighted',
+        geoPickTip: 'The chart compares areas, so it shows every area and highlights the area chosen in the filter.',
         noPeriodData: 'no data',
         noPeriodDataTip: 'The chart has no data for this period under its default selection. Another filter may have data.',
         noPeriodDataSome: n => `no data in ${n} ${n === 1 ? 'chart' : 'charts'}`,
@@ -594,10 +602,60 @@ class DashboardV2 {
         for (const [col, v] of Object.entries(this.tileFilters[chart.id] || {})) {
             f[col] = [v];
         }
+        const own = this.ownGeoPicks(chart) ? chart.roles.x_axis : null;
         for (const [col, vals] of Object.entries(this.expandedUserFilters())) {
+            if (col === own) continue;
             f[col] = vals;
         }
         return f;
+    }
+
+    /** DP-11: a spatial tile charts its geo dimension, so a page filter on that dimension
+     *  would leave it with one mark. It keeps every area and highlights the picked ones.
+     *  Returns the page picks on the tile's own geo dimension, or null. */
+    ownGeoPicks(chart) {
+        const col = chart.roles?.x_axis;
+        if (chart.axis !== 'spatial' || !col) return null;
+        const dim = (this.metadata.dimensions || []).find(d => d.dim_type === 'geo' && d.dim_column_name === col);
+        const val = this.userFilters[col];
+        const picks = dim && val ? (Array.isArray(val) ? val : [val]) : [];
+        return picks.length ? { dim, picks } : null;
+    }
+
+    /** Dim the marks of a spatial tile that the page filter on its geo dimension leaves out. */
+    highlightGeoPicks(chart, inst) {
+        const own = this.ownGeoPicks(chart);
+        if (!own || !inst) return;
+        const key = v => String(v ?? '').trim().toLowerCase();
+        const want = new Set();
+        for (const pick of own.picks) {
+            want.add(key(pick));
+            const o = (own.dim.options || []).find(x => key(x.label) === key(pick) || key(x.sdmx_value) === key(pick));
+            if (o) [o.label, o.sdmx_value, o.parsed?.geo_name_clean].forEach(v => v && want.add(key(v)));
+        }
+        let opt;
+        try { opt = inst.getOption(); } catch { return; }
+        const axes = opt.xAxis || [], yAxes = opt.yAxis || [];
+        const patch = (opt.series || []).map(sr => {
+            const ax = axes[sr.xAxisIndex || 0], ay = yAxes[sr.yAxisIndex || 0];
+            const xc = ax?.type === 'category' ? ax.data || [] : null;
+            const yc = ay?.type === 'category' ? ay.data || [] : null;
+            const catName = c => (c && typeof c === 'object' ? c.value : c);
+            return {
+                data: (sr.data || []).map((d, i) => {
+                    const obj = d && typeof d === 'object' && !Array.isArray(d) ? d : { value: d };
+                    // [x, y, size] items index the category axes; plain items follow the category order.
+                    const v = obj.value;
+                    const c = Array.isArray(v) ? (xc ? xc[v[0]] : yc?.[v[1]]) : (xc || yc)?.[i];
+                    const name = obj.name ?? catName(c);
+                    if (name == null) return d;
+                    const hit = want.has(key(name));
+                    return { ...obj, itemStyle: { ...(obj.itemStyle || {}), opacity: hit ? 1 : 0.25,
+                        ...(hit ? { borderColor: '#111827', borderWidth: 1.5 } : {}) } };
+                }),
+            };
+        });
+        inst.setOption({ series: patch });
     }
 
     /** User-selected filter values, with trimmed/untrimmed variants like the
@@ -1052,6 +1110,21 @@ class DashboardV2 {
      *  every pin the composer made is a default the user can change. */
     tileControls(chart) {
         const frag = document.createDocumentFragment();
+        if (this.ownGeoPicks(chart)) {
+            const note = document.createElement('span');
+            note.className = 'dbv2-own-period';
+            note.textContent = this.ui.geoPickNote;
+            note.title = this.ui.geoPickTip;
+            frag.appendChild(note);
+        }
+        if (this._yearFollow?.maps.has(chart.id)) {
+            const note = document.createElement('span');
+            note.className = 'dbv2-own-period';
+            note.id = `dbv2-pnote-${chart.id}`;
+            note.title = this.ui.showsPeriodTip;
+            note.textContent = this.periodNoteText(chart.id);
+            frag.appendChild(note);
+        }
         for (const ctrl of chart.controls || []) {
             if (ctrl.dim_type === 'time' && ctrl.options.length >= 3) {
                 if (this._yearFollow?.ctrls.has(chart.id)) continue;   // the page control drives it
@@ -1645,6 +1718,7 @@ class DashboardV2 {
         if (!base || base.length < 2) return;
         const key = base.join('|');
         const baseSet = new Set(base);
+        const all = { labels: base, shown };
         const currentOf = d => {
             const cur = String(this.tileFilters[d.chart.id]?.[d.ctrl.column] ?? d.ctrl.default);
             const o = d.ctrl.options.find(x => String(x.value) === cur);
@@ -1656,16 +1730,80 @@ class DashboardV2 {
         const urlYear = drivers.filter(d => d.map).map(d => this.tileYears[d.chart.id])
             .find(y => baseSet.has(y));
         const current = (firstCtrl && currentOf(firstCtrl)) || urlYear || base[base.length - 1];
-        const ctrls = new Map(), maps = new Set(), own = new Set();
+        const defaultId = firstCtrl ? String(firstCtrl.ctrl.default) : base[base.length - 1];
+        const ctrls = new Map(), maps = new Map(), own = new Set();
         for (const d of drivers) {
             if (d.ctrl) {
                 // A tile on another year than the page (its slice is already fetched) keeps its own control.
                 if (d.labels.join('|') === key && currentOf(d) === current) ctrls.set(d.chart.id, d.ctrl);
                 else own.add(d.chart.id);
-            } else if (d.labels.every(l => baseSet.has(l))) maps.add(d.chart.id);
+            } else if (d.labels.every(l => baseSet.has(l))) maps.set(d.chart.id, d.labels);
         }
         if (!ctrls.size && !maps.size) return;
-        this._yearFollow = { labels: base, shown, current, ctrls, maps, own };
+        // DP-11: a list that mixes grains (years and months, SOM101E) puts one grain on the bar,
+        // the grain of the starting period. A tile without that grain shows the matching period.
+        const grains = [...new Set(base.map(l => this.periodGrain(l)))];
+        this._yearFollow = { all, grains, current, defaultId, ctrls, maps, own };
+        this.setYearGrain(this.periodGrain(current));
+    }
+
+    /** Period id -> {label, year, grain} from the time dimension (DP-11). */
+    periodInfo(id) {
+        if (!this._periods) {
+            this._periods = new Map();
+            const t = (this.metadata.dimensions || []).find(d => d.dim_type === 'time');
+            for (const o of t?.options || []) {
+                const p = o.parsed || {};
+                this._periods.set(String(o.sdmx_value ?? o.nom_item_id), {
+                    label: String(o.label).trim(), year: p.year ?? null,
+                    grain: p.month ? 'monthly' : p.quarter ? 'quarterly' : 'annual' });
+            }
+        }
+        return this._periods.get(String(id)) || null;
+    }
+
+    periodGrain(id) {
+        return this.periodInfo(id)?.grain || 'annual';
+    }
+
+    /** Put one grain of the shared periods on the page bar, and move the current
+     *  period to the same year in that grain. */
+    setYearGrain(grain) {
+        const yf = this._yearFollow;
+        const idx = yf.all.labels.map((l, i) => i).filter(i => this.periodGrain(yf.all.labels[i]) === grain);
+        yf.grain = grain;
+        yf.labels = idx.map(i => yf.all.labels[i]);
+        yf.shown = idx.map(i => yf.all.shown[i]);
+        if (!yf.labels.includes(yf.current)) {
+            yf.current = this.periodFor(yf.current, yf.labels) || yf.labels[yf.labels.length - 1];
+        }
+    }
+
+    /** The period a tile with periods `have` (oldest first) draws for page period `id`:
+     *  the same period; else, for a month or a quarter, its year; else, for a year, the
+     *  latest month or quarter of that year. Null when the tile has nothing in that year. */
+    periodFor(id, have) {
+        if (have.includes(id)) return id;
+        const year = this.periodInfo(id)?.year;
+        if (year == null) return null;
+        const same = have.filter(h => this.periodInfo(h)?.year === year);
+        if (!same.length) return null;
+        if (this.periodGrain(id) !== 'annual') {
+            const annual = same.find(h => this.periodGrain(h) === 'annual');
+            if (annual) return annual;
+        }
+        return [...same].sort().pop();
+    }
+
+    /** "shows the year 2021" next to a followed map that draws another period than the bar. */
+    periodNoteText(id) {
+        const yf = this._yearFollow;
+        const have = yf?.maps.get(id);
+        if (!have) return '';
+        const pid = this.periodFor(yf.current, have);
+        if (!pid || pid === yf.current) return '';
+        const info = this.periodInfo(pid);
+        return info?.grain === 'annual' ? this.ui.showsYear(info.year) : this.ui.showsPeriod(info?.label || pid);
     }
 
     /** Periods {id, label} (oldest first) in a tile slice, or null without a time column. */
@@ -1725,6 +1863,28 @@ class DashboardV2 {
         note.className = 'dbv2-yearbar-note';
         note.textContent = this.ui.yearDrives(yf.ctrls.size + yf.maps.size);
         bar.append(btn, out, gap, range, note);
+        // DP-11: one grain at a time on the bar; a switch when the periods mix grains.
+        if (yf.grains.length > 1) {
+            const sw = document.createElement('span');
+            sw.className = 'dbv2-yearbar-grain';
+            sw.setAttribute('role', 'group');
+            for (const g of yf.grains) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'dbv2-chip-btn';
+                b.textContent = this.ui.granularity?.[g]?.bar || g;
+                b.setAttribute('aria-pressed', g === yf.grain ? 'true' : 'false');
+                b.addEventListener('click', async () => {
+                    if (g === yf.grain) return;
+                    this.stopPlayer('page');
+                    this.setYearGrain(g);
+                    this.renderYearBar();
+                    await this._pageSetYear?.(yf.labels.indexOf(yf.current));
+                });
+                sw.appendChild(b);
+            }
+            bar.insertBefore(sw, note);
+        }
         const syncBtn = () => {
             const on = !!this._players.page;
             btn.textContent = on ? '❚❚' : '▶';
@@ -1746,16 +1906,21 @@ class DashboardV2 {
                 else tf[ctrl.column] = String(opt.value);
                 jobs.push(this.refreshTile(chart));
             }
-            for (const id of yf.maps) {
-                this.chartInstance(id)?.__years?.set(labels[i]);
-                // Maps send no filter, so the URL keeps their year; the latest is the default.
-                if (i === labels.length - 1) delete this.tileYears[id];
+            for (const [id, have] of yf.maps) {
+                this.chartInstance(id)?.__years?.set(this.periodFor(labels[i], have));
+                const mapChart = this.composition.charts.find(c => c.id === id);
+                if (mapChart) this.highlightGeoPicks(mapChart, this.chartInstance(id));
+                const pnote = document.getElementById(`dbv2-pnote-${id}`);
+                if (pnote) pnote.textContent = this.periodNoteText(id);
+                // Maps send no filter, so the URL keeps the page period; the default needs none.
+                if (labels[i] === yf.defaultId) delete this.tileYears[id];
                 else this.tileYears[id] = labels[i];
             }
             if (yf.maps.size) this.syncURL();
             this.applyYearMarkers();
             await Promise.all(jobs);
         };
+        this._pageSetYear = setYear;
         range.addEventListener('input', () => show(+range.value));
         range.addEventListener('change', () => { this.stopPlayer('page'); syncBtn(); setYear(+range.value); });
         btn.addEventListener('click', async () => {
@@ -1875,6 +2040,7 @@ class DashboardV2 {
         if (!yf) return;
         const norm = l => String(l).replace(/^Anul\s+/i, '').trim();
         const want = yf.shown[yf.labels.indexOf(yf.current)];
+        const wantYear = String(this.periodInfo(yf.current)?.year ?? '');
         for (const inst of this.charts) {
             const id = (inst.getDom?.()?.id || '').replace('dbv2-chart-', '');
             if (yf.ctrls.has(id) || yf.maps.has(id)) continue;
@@ -1885,7 +2051,9 @@ class DashboardV2 {
             const patch = (opt?.series || []).map(s => {
                 const xi = s.xAxisIndex || 0;
                 const cats = axes[xi]?.type === 'category' ? axes[xi].data || [] : [];
-                const hit = cats.find(c => norm(typeof c === 'object' ? c.value : c) === want);
+                const catOf = c => norm(typeof c === 'object' ? c.value : c);
+                // DP-11: an annual axis marks the year of a month or a quarter.
+                const hit = cats.find(c => catOf(c) === want) ?? (wantYear ? cats.find(c => catOf(c) === wantYear) : undefined);
                 const prev = (s.markLine?.data || []).filter(d => d.name !== '__year');
                 if (!['line', 'bar'].includes(s.type) || hit === undefined || seen.has(xi)) {
                     return prev.length === (s.markLine?.data || []).length ? {}
@@ -2089,7 +2257,7 @@ class DashboardV2 {
             };
             if (this._yearFollow?.maps.has(chart.id)) {
                 tileConfig._pageYear = true;
-                tileConfig._pageYearId = this._yearFollow.current;
+                tileConfig._pageYearId = this.periodFor(this._yearFollow.current, this._yearFollow.maps.get(chart.id));
             }
             delete tileConfig.composition;
             try {
@@ -2104,6 +2272,7 @@ class DashboardV2 {
                         applyAnnotations(instance, chart.annotations);
                     }
                     this.applyBreakMarkers(instance);
+                    this.highlightGeoPicks(chart, instance);
                     instance.on('click', p => this.onChartClick({ ...chart, roles }, p));
                 }
                 this.renderOutlierChip(chart);
