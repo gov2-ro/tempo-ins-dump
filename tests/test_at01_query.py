@@ -1008,13 +1008,13 @@ def test_the_selection_it_reports_is_accepted_by_the_evidence_tool(env):
 
 # ================================================================== real corpus (read-only)
 
-PINNED = "24871b06"
+PINNED = "82da1042"
 
 
 def _pinned():
     from app.services import generation
     if not (generation.summary()["id"] or "").startswith(PINNED):
-        pytest.skip(f"pinned to generation {PINNED} (served 2026-11-25)")
+        pytest.skip(f"pinned to generation {PINNED} (served 2026-11-28)")
 
 
 @pytest.mark.corpus
@@ -1045,19 +1045,18 @@ def test_real_conflicting_county_set_is_refused():
 
 
 @pytest.mark.corpus
-def test_real_single_age_localitate_child_is_partial_with_a_complete_alternative():
+def test_real_single_age_localitate_child_is_refused_with_a_complete_alternative():
+    # The child lacks "85 ani si peste", so its sum misses INS's Total (DP-12 B, checked 2026-11-28).
     _pinned()
     kw = dict(group_by=["TIME_PERIOD"], filters={"TIME_PERIOD": ["2026"]})
     e = call("query_data", dataset="POP107D_varste_localitate", **kw)
-    assert e["status"] == "partial" and e["reason"] == "incomplete_domain"
-    assert e["provenance"]["scope"]["description"] == "Vârste 0–84 ani (fără 85 ani și peste)"
-    assert e["data"]["rows"] == [["2026", 21179764.0]]
+    assert e["status"] == "unavailable" and e["reason"] == "source_total_mismatch"
+    assert e["data"]["rows"] == []
     alt = recs(e, "query_data")
     assert alt and alt[0]["arguments"]["dataset"] in ("POP107D", "POP107D_grupe_localitate")
     full = call("query_data", **alt[0]["arguments"])
     assert full["status"] == "partial" and full["reason"] == "unverified_total"
     assert full["data"]["rows"] == [["2026", 21646220.0]]
-    assert 21646220.0 - 21179764.0 == 466456.0                  # exactly the aged 85 and over
     # the county-level child is refused outright (062bd2b0) or no longer written (AQ-11 generation)
     refused = call("query_data", dataset="POP107D_varste_judet", group_by=["TIME_PERIOD"])
     assert refused["status"] in ("unavailable", "error")

@@ -6,7 +6,7 @@ warning and no data call). A national question is never answered with regional r
 published national cell exists.
 
 Part 1: the words (`intent`), no corpus. Part 2: the per-candidate logic on a synthetic corpus with the
-production dataset codes. Part 3: the real corpus, pinned to generation 24871b06 (skipped otherwise).
+production dataset codes. Part 3: the real corpus, pinned to generation 82da1042 (skipped otherwise).
 """
 import pytest
 
@@ -18,7 +18,7 @@ from at01_fixtures import add_dataset, add_search_columns, call, make_env
 from test_aq04a_discovery_defaults import CTY, POP, YEARS, _series, area_dim, card, codes
 from test_at01_changes import time_dim, unit_dim
 
-PINNED = "24871b06"
+PINNED = "82da1042"
 
 
 def quals(query):
@@ -256,7 +256,7 @@ def test_a_currency_no_candidate_is_in_is_reported_and_nothing_is_converted(env)
     assert card(out, "resident_population")["next_call"]["tool"] == "describe_dataset"
 
 
-# ============================================================ 3. the real corpus (generation 24871b06)
+# ============================================================ 3. the real corpus (generation 82da1042)
 
 @pytest.fixture
 def real():

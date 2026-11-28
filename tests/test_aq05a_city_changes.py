@@ -600,7 +600,7 @@ def test_public_mcp_serves_the_city_change_and_keeps_its_scan_and_deadline_limit
 
 @pytest.mark.corpus
 def test_real_city_decline_between_2015_and_2020(real, tmp_path):
-    """Generation 24871b06 (same numbers as 9b3e065d): POP107D_grupe_localitate (population by domicile), 319 catalogue
+    """Generation 82da1042 (same numbers as 9b3e065d): POP107D_grupe_localitate (population by domicile), 319 catalogue
     cities of 3,181 localities with both endpoints. Values verified independently by DuckDB over
     the parquet and the GOS102A catalogue (aq05a record)."""
     args = {"dataset": "POP107D_grupe_localitate", "entity_columns": ["REF_AREA", "REF_AREA_2"],

@@ -221,8 +221,8 @@ def test_a_related_dataset_whose_own_check_failed_is_not_offered(env):
 @pytest.mark.corpus
 def test_loc104a_bucuresti_2023_is_not_the_double_count():
     from app.services import generation
-    if not str(generation.current().get('id') or '').startswith('24871b06'):
-        pytest.skip('pinned to generation 24871b06')
+    if not str(generation.current().get('id') or '').startswith('82da1042'):
+        pytest.skip('pinned to generation 82da1042')
     r = call('query_data', dataset='LOC104A', group_by=['REF_AREA', 'TIME_PERIOD'],
              filters={'TIME_PERIOD': ['2023']}, lang='en')
     assert r['status'] == 'unavailable' and r['reason'] == 'label_hierarchy'
