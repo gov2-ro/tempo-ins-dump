@@ -26,8 +26,8 @@ const NUM_UI = {
         cut: (a, b) => `Seria are o ruptură între ${a} și ${b} (vezi observațiile); sunt arătate doar perioadele de aceeași parte cu această valoare.`,
         copyLink: 'Copiază linkul', copyCitation: 'Copiază citarea', openDataset: 'Deschide în setul de date',
         copied: 'Copiat', copyFailed: 'Nu s-a putut copia',
-        citation: (code, label, period, value, unit, gen, url) =>
-            `INS, TEMPO ${code}: ${label}, ${period} = ${value}${unit ? ' ' + unit : ''}. Date: ins.gov2.ro, versiunea ${gen}, ${url}`,
+        citation: (code, label, period, value, unit, gen, url, source) =>
+            `INS, TEMPO ${code}: ${label}, ${period} = ${value}${unit ? ' ' + unit : ''}. ${source} (${LICENCE_URL}). Date: ins.gov2.ro, versiunea ${gen}, ${url}`,
         error: 'Fișa nu a putut fi încărcată.',
     },
     en: {
@@ -51,8 +51,8 @@ const NUM_UI = {
         cut: (a, b) => `The series breaks between ${a} and ${b} (see the notes); only the periods on this value's side are shown.`,
         copyLink: 'Copy link', copyCitation: 'Copy citation', openDataset: 'Open in the dataset',
         copied: 'Copied', copyFailed: 'Could not copy',
-        citation: (code, label, period, value, unit, gen, url) =>
-            `INS, TEMPO ${code}: ${label}, ${period} = ${value}${unit ? ' ' + unit : ''}. Data: ins.gov2.ro, version ${gen}, ${url}`,
+        citation: (code, label, period, value, unit, gen, url, source) =>
+            `INS, TEMPO ${code}: ${label}, ${period} = ${value}${unit ? ' ' + unit : ''}. ${source} (${LICENCE_URL}). Data: ins.gov2.ro, version ${gen}, ${url}`,
         error: 'The card could not be loaded.',
     },
 };
@@ -164,7 +164,7 @@ const NumberPage = {
         const def = (f) => meta[f] || parent?.[f] || '';
         const textBlock = (h, t) => t ? `<div class="num-h">${h}</div><p class="num-text">${_escHtml(String(t).replace(/\s*\n\s*/g, '\n').trim())}</p>` : '';
         const insCode = meta.parent_matrix_code || meta.matrix_code;
-        const insUrl = `http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${this.lang === 'en' ? 'en' : 'ro'}&ind=${encodeURIComponent(insCode)}`;
+        const insUrl = insTempoUrl(insCode, this.lang);
         const notes = (meta.notes || []).filter(n => n && n.text);
 
         const valueHtml = value == null
@@ -191,6 +191,7 @@ const NumberPage = {
             ${textBlock(ui.methodology, def('metodologie'))}
             <div class="num-h">${ui.source}</div>
             <p class="num-meta"><a href="${_escHtml(insUrl)}" target="_blank" rel="noopener">${ui.sourceLink}</a> · ${_escHtml(meta.matrix_code)}</p>
+            <p class="num-meta" id="num-attribution">${insAttributionHtml(insCode, def('ultima_actualizare'), this.lang)}.</p>
             <div class="num-h">${ui.dataVersion}</div>
             <p class="num-meta">${gen8 ? `<span title="${_escHtml(gen)}">${_escHtml(gen8)}</span>` : ''}${meta.ultima_actualizare ? `${gen8 ? ' · ' : ''}${ui.insUpdated}: ${_escHtml(meta.ultima_actualizare)}` : ''}</p>`);
 
@@ -210,7 +211,8 @@ const NumberPage = {
         };
         document.getElementById('num-copy-link').addEventListener('click', () => copy(url));
         document.getElementById('num-copy-cite')?.addEventListener('click',
-            () => copy(ui.citation(meta.matrix_code, dimText || meta.matrix_name, period, shown, unit, gen8, url)));
+            () => copy(ui.citation(meta.matrix_code, dimText || meta.matrix_name, period, shown, unit, gen8, url,
+                insAttribution(insCode, def('ultima_actualizare'), this.lang))));
 
         if (value != null && timeDim) this.renderSeries({ meta, timeDim, dimCols, fixed, period, unit, value });
     },

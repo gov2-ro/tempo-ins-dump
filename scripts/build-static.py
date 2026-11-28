@@ -333,7 +333,17 @@ https://api-ins.gov2.ro/llms.txt and the human documentation is /api.html.
 
 Totals the rules refuse (overlapping levels, missing weights, repeated keys, a
 sum INS contradicts) are refused here too: do not compute them from raw rows.
-Source: INS — TEMPO Online, http://statistici.insse.ro:8077/tempo-online/
+## Licence and attribution
+
+INS+ is an independent project; not an official INS site.
+Cite INS data with one of these sentences. <code> is the INS matrix code (without a split suffix).
+<year> is the year of the last INS update; omit ", <year>" when it is unknown.
+
+- RO: "Sursa: INS, TEMPO-Online, <code>, <year>. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0"
+- EN: "Source: INS, TEMPO-Online, <code>, <year>. Contains public information under the Open Government Licence v1.0 (Romania)"
+- Licence: https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf
+- TEMPO-Online dataset page: http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=ro&ind=<code>
+- Say which sums and ranks are yours, not INS's.
 """
 
 

@@ -6,17 +6,14 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Dataset page v2 (2026-11-26)
 
-- [ ] **P1 — Licence attribution and "not official" line (OGL-ROU-1.0).** The owner says INS TEMPO data is under
-  OGL-ROU-1.0 (data.gov.ro PDF, analysed by the uat-1-spec session 2026-11-29). ins.gov2.ro shows no attribution and
-  no disclaimer today. Conditions: (1) attribution with the address of the source (the dataset's TEMPO-Online page),
-  else "Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0"; (2) no suggestion of official
-  status: add "Proiect independent; nu este un site oficial INS" in the footer/topbar; (3) do not misrepresent the
-  data: our own sums and ranks must say they are ours (the DP-12 caveat covers unchecked sums); (4) no
-  re-identification. Shared text with UAT Atlas: "Sursa: INS, TEMPO-Online, <cod>, <an>. Conține informații publice
-  în baza Licenței pentru Guvernare Deschisă v1.0". Places: dataset page source line, /number.html citation, CSV/XLSX
-  header, llms.txt, MCP/Ask citations. Licence evidence: the TEMPO-Online footer links the OGL-ROU-1.0 PDF ("Reutilizarea conținutului
-  ... se fac numai conform licenței pentru o guvernare deschisă"). Owner approved both lines 2026-11-29; in progress
-  (fix/ogl-attribution).
+- [x] **P1 — Licence attribution and "not official" line (OGL-ROU-1.0).** Done 2026-11-29 on `fix/ogl-attribution`
+  (not deployed). Pages, citations, evidence bundles, MCP instructions and llms.txt carry the owner-approved text; see
+  activity-history. CSV/XLSX and SDMX are unchanged by decision.
+  Licence evidence: the TEMPO-Online footer links the OGL-ROU-1.0 PDF.
+
+- [ ] **P3 — OGL follow-ups.** (1) Check that every sum and rank that we compute says it is ours, not INS's (licence
+  condition: do not misrepresent the data); DP-12 covers only unchecked summed KPIs. (2) The SDMX XML responses and
+  the CSV/XLSX files carry no attribution (left unchanged on 2026-11-29).
 
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
   from the last full year when a dataset has annual and monthly series (SOM101E headline: 2025, not 2026-09).

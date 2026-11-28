@@ -7,7 +7,18 @@
 import { pyFloatRepr } from './policy.js';
 
 const SCHEMA = 'tempo-evidence/1';
-const INS_URL = 'http://statistici.insse.ro:8077/tempo-online/';
+// Mirror of app/services/attribution.py (OGL-ROU-1.0).
+const LICENCE_URL = 'https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf';
+const insCode = dataset => dataset.split('_')[0];
+const tempoUrl = (dataset, lang) => 'http://statistici.insse.ro/tempoins/index.jsp?page=tempo3'
+    + `&lang=${lang === 'en' ? 'en' : 'ro'}&ind=${insCode(dataset)}`;
+function sentence(dataset, sourceUpdated, lang) {
+    const m = String(sourceUpdated || '').match(/(?:19|20)\d\d/);
+    const cite = insCode(dataset) + (m ? `, ${m[0]}` : '');
+    return lang === 'en'
+        ? `Source: INS, TEMPO-Online, ${cite}. Contains public information under the Open Government Licence v1.0 (Romania)`
+        : `Sursa: INS, TEMPO-Online, ${cite}. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0`;
+}
 export const MAX_INPUT_ROWS = 200_000;
 const README_LIVE =
     'A live link re-runs this selection on the data the site serves at the time;\n'
@@ -83,17 +94,17 @@ export function evidenceCsv(header, rows) {
 }
 const pyJson = obj => JSON.stringify(obj, null, 1) + '\n';
 
-function attribution(sources) {
+function attribution(sources, lang) {
     const today = new Date().toISOString().slice(0, 10);
+    const sentences = [...new Set(sources.map(s => sentence(s.dataset, s.source_updated, lang)))];
     return {
         sources: sources.map(s => ({ dataset: s.dataset, title: s.title ?? null,
-            publisher: 'Institutul Național de Statistică (INS), TEMPO Online', url: INS_URL,
+            publisher: 'Institutul Național de Statistică (INS), TEMPO Online', url: tempoUrl(s.dataset, lang),
             source_updated: s.source_updated ?? null })),
-        reuse_terms: null,
-        reuse_terms_note: 'Not verified for this bundle; consult INS terms before republishing.',
-        citation: sources.map(s => `INS, TEMPO Online, ${s.dataset} — ${s.title || ''}`
-            + (s.source_updated ? ` (actualizat ${s.source_updated})` : '')).join('; ')
-            + `. Accesat ${today} prin INS+.`,
+        reuse_terms: 'OGL-ROU-1.0',
+        reuse_terms_url: LICENCE_URL,
+        citation: sentences.map(s => `${s}.`).join(' ')
+            + (lang === 'en' ? ` Accessed ${today} via INS+.` : ` Accesat ${today} prin INS+.`),
     };
 }
 
@@ -131,7 +142,7 @@ export async function datasetEvidence(api, ApiError, code, { filters, groupBy, a
             rounding: 'values are unrounded; the site rounds only for display',
             unavailable: !!res.unavailable,
         }),
-        'attribution.json': pyJson(attribution([{ dataset: code, ...facts }])),
+        'attribution.json': pyJson(attribution([{ dataset: code, ...facts }], lang)),
         'result.csv': evidenceCsv(res.columns, res.rows),
     };
     if (agg && !res.unavailable) {

@@ -5,6 +5,21 @@
 
 
 
+## 2026-11-29 — Licence attribution and "not official" line (OGL-ROU-1.0)
+
+- Why: INS TEMPO data is reused under OGL-ROU-1.0 and the site showed no attribution and no disclaimer. The owner
+  approved the wording on 2026-11-29. Licence evidence: the TEMPO-Online footer says "Reutilizarea conținutului ...
+  se fac numai conform licenței pentru o guvernare deschisă" and links
+  https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf (evidence reported by the owner side; not re-fetched here).
+- One wording in `app/services/attribution.py`, mirrored in `js/site-chrome.js` and `js/engine/evidence.js` (a test
+  compares them). `<code>` is the INS matrix code (a split child cites its parent). `<year>` is the year of INS's last
+  update; it is omitted when unknown (uat-1-spec uses the same meaning).
+- Shown on: every page (footer line); the dataset page source line; `/number.html` (source block and copied
+  citation); the Ask citations; evidence ZIP `attribution.json` (`citation`, `reuse_terms`, `reuse_terms_url`,
+  per-dataset TEMPO `url`); the MCP instructions; `api.html`; both `llms.txt` texts.
+- The home notice keeps "not an official Romanian Government project": "gov2" can suggest government.
+- Not changed: CSV/XLSX (neither format has a metadata row), SDMX XML, the tool envelope and its codes.
+
 ## 2026-11-28 — DP-12 C: a split child's check confirms the parent KPI
 
 - A parent's own INS check can be of another period than its KPI (SOM101E: the check is 2026-09 monthly, the KPI is
