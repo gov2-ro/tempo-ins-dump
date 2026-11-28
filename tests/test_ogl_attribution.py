@@ -78,3 +78,27 @@ def test_mcp_instructions_ask_for_the_citation():
     from app.services.public_mcp import INSTRUCTIONS
     assert att.LICENCE_URL in INSTRUCTIONS
     assert "not an official INS site" in INSTRUCTIONS
+
+
+# ------------------------------------------------------------------ which numbers are ours
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+def test_browser_marks_only_computed_values_and_carries_the_texts(tmp_path):
+    chrome = (STATIC / "js/site-chrome.js").read_text()
+    part = chrome[chrome.index("const DERIVED_TIP"):chrome.index("/** The \"not an official INS site\"")]
+    cases = [{"method": "sum_partition"}, {"method": "weighted_mean"}, {"method": "unweighted_mean"},
+             {"method": "sum_partition", "source_check": {"checked": False, "reason": "source_total_unchecked"}},
+             {"method": "sum_partition", "source_check": {"source": "INS", "period": "2025"}},   # INS agrees
+             {"method": "single_row"}, {"method": "aggregate_row"}, None]
+    script = tmp_path / "t.mjs"
+    script.write_text(f"{part}\nconsole.log(JSON.stringify([{json.dumps(cases)}.map(isComputedValue), DERIVED_LINE]));\n")
+    marks, line = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    assert marks == [True, True, True, True, False, False, False, False]
+    for lang, full in att.DERIVED_LINE.items():           # the dataset page adds the clause on the table
+        assert full.startswith(line[lang].split(" din datele")[0].split(" from INS data")[0])
+
+
+def test_dataset_page_states_which_numbers_are_ours():
+    from app.routers.pages import _source_line
+    assert att.DERIVED_LINE["ro"] in _source_line("POP105A", {}, "ro")
+    assert "the table values are those that INS publishes" in _source_line("POP105A", {}, "en")

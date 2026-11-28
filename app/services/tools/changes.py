@@ -119,6 +119,8 @@ def compare_periods(args, ctx):
         message += " " + M.t(lang, "changes.tail")
     if cities:
         message += " " + M.t(lang, "changes.class_tail")
+    if returned:       # changes and ranks are ours
+        message += " " + M.t(lang, "query.derived_note")
     return contract.envelope(
         "compare_periods", ctx, status=r["status"], reason=r["reason"], message=message,
         data=data, provenance=r["provenance"], limits=limits, warnings=warnings,

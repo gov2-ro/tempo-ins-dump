@@ -1135,3 +1135,14 @@ def test_real_localities_keep_county_and_locality(real):
         "REF_AREA": "Braila", "REF_AREA_2": "42682 MUNICIPIUL BRAILA"}
     w = next(x for x in e["warnings"] if x["code"] == "boundary_continuity_unverified")
     assert "domicile (domiciliu) population" in w["message"]
+
+
+def test_changes_say_they_are_computed_by_ins_plus(env):
+    from app.services.tools import registry
+    args = {"dataset": "COUNTX", "entity_columns": ["REF_AREA"], "intervals": [iv("2010", "2020")]}
+    assert registry.call_tool("compare_periods", {**args, "lang": "en"})["message"].endswith(
+        "Computed by INS+ from INS data.")
+    assert registry.call_tool("compare_periods", {**args, "lang": "ro"})["message"].endswith(
+        "Calculat de INS+ din datele INS.")
+    refused = registry.call_tool("compare_periods", {**args, "intervals": [iv("1992", "2005")], "lang": "en"})
+    assert "Computed by INS+" not in refused["message"]

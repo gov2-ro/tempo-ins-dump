@@ -16,6 +16,13 @@ SENTENCE = {
           "Open Government Licence v1.0 (Romania)",
 }
 
+# The dataset page's line on which numbers are ours (`site-chrome.js` holds the browser texts).
+DERIVED_LINE = {
+    "ro": "Totalurile, clasamentele și variațiile sunt calculate de INS+ din datele INS; "
+          "valorile din tabel sunt cele publicate de INS.",
+    "en": "INS+ computes the totals, rankings and changes; the table values are those that INS publishes.",
+}
+
 
 def ins_code(dataset: str) -> str:
     """The INS matrix code of a served dataset (a split child `X_suffix` is part of `X`)."""

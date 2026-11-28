@@ -924,6 +924,8 @@ class LensApp {
         const label = ind.code === 'CON104S' && ind.format === 'percent'
             ? (this.lang === 'en' ? 'GDP deflator · quarterly change' : 'Deflator PIB · variație trimestrială') : ind.label;
         const unit = ind.format === 'percent' ? (ind.unit || '').replace(/^%\s*/, '') : ind.unit || '';
+        if (ind.change_pct != null || isComputedValue(ind.provenance)
+                || (ind.code === 'CON104S' && ind.format === 'percent')) card.title = derivedTip(this.lang);
         card.innerHTML = `<div class="headline-card-info">
             <div class="headline-label" title="${_escHtml(label)}">${_escHtml(label)}</div>
             ${context ? `<div class="teaser-context">${_escHtml(context)}</div>` : ''}
