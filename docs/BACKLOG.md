@@ -14,8 +14,9 @@ see also [charting-ideas.md](charting-ideas.md)
   data: our own sums and ranks must say they are ours (the DP-12 caveat covers unchecked sums); (4) no
   re-identification. Shared text with UAT Atlas: "Sursa: INS, TEMPO-Online, <cod>, <an>. Conține informații publice
   în baza Licenței pentru Guvernare Deschisă v1.0". Places: dataset page source line, /number.html citation, CSV/XLSX
-  header, llms.txt, MCP/Ask citations. Open: find the INS or data.gov.ro page that names the licence for TEMPO
-  (exception D). Owner approves the wording before it ships.
+  header, llms.txt, MCP/Ask citations. Licence evidence: the TEMPO-Online footer links the OGL-ROU-1.0 PDF ("Reutilizarea conținutului
+  ... se fac numai conform licenței pentru o guvernare deschisă"). Owner approved both lines 2026-11-29; in progress
+  (fix/ogl-attribution).
 
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
   from the last full year when a dataset has annual and monthly series (SOM101E headline: 2025, not 2026-09).
