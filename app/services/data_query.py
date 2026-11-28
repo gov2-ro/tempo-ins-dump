@@ -299,18 +299,22 @@ def run_query(conn, matrix_code: str, filters=MISSING, group_by=MISSING,
             decision = decide_grouped(ctx, sd_group, sd_filters,
                                       allow_approximation=approximate)
             aggregation = decision.to_dict()
-            # The headline series (every non-time dim collapsed, no caller
-            # filter) is the insights KPI's query: same source-total gate, so
-            # v1's headline card cannot show a sum INS contradicts.
+            # The headline series (every non-time dim collapsed; the caller may
+            # only pick periods) is the insights KPI's query: same source-total
+            # gate, so no page or tool shows a sum INS contradicts. A sum INS was
+            # never compared with is served with a warning (DP-12, owner 2026-11-28).
             time_cols = {d['dim_column_name'] for d in ctx['dimensions']
                          if d.get('dim_type') == 'time'}
-            if decision.available and not sd_filters and len(sd_group) == 1 \
-                    and sd_group[0] in time_cols:
-                from app.services.dataset_meta import source_total_gate
+            if decision.available and len(sd_group) == 1 and sd_group[0] in time_cols \
+                    and all(c in time_cols for c in sd_filters):
+                from app.services.dataset_meta import source_total_gate, withholds_source_total
                 reason, _ = source_total_gate(conn, matrix_code, decision)
-                if reason:
+                if withholds_source_total(reason):
                     aggregation.update(outcome='unavailable', reason=reason)
                     return _unavailable(matrix_code, sd_group, row_count, aggregation)
+                if reason:
+                    aggregation['warnings'] = [*(aggregation.get('warnings') or []),
+                                               {'column': None, 'code': reason}]
             if not decision.available:
                 return _unavailable(matrix_code, sd_group, row_count, aggregation)
             group_by_cols = sd_group

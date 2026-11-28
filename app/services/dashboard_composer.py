@@ -849,10 +849,11 @@ class _SliceProbe:
             return {'reason': g.get('reason'), 'evidence': g.get('evidence')}
         time_cols = {_col(d) for d in self.dimensions if d.get('dim_type') == 'time'}
         gb = spec['group_by']
-        if not any(spec['filters'].values()) and len(gb) == 1 and gb[0] in time_cols:
-            from app.services.dataset_meta import source_total_gate
+        if len(gb) == 1 and gb[0] in time_cols \
+                and all(c in time_cols for c, v in spec['filters'].items() if v):
+            from app.services.dataset_meta import source_total_gate, withholds_source_total
             reason, _ = source_total_gate(self.conn, self.code, decision)
-            if reason:
+            if withholds_source_total(reason):
                 return {'reason': reason, 'evidence': 'source_total'}
         return None
 

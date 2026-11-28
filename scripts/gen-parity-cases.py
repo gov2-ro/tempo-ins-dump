@@ -50,6 +50,8 @@ def requests_for(conn, code: str, rnd: random.Random, n_fuzz: int) -> list[dict]
     if time_col:
         add(MISSING, [time_col])
         add(MISSING, [time_col], approximate=True)
+        if values[time_col]:            # the headline with periods picked (DP-12: the same gate)
+            add({time_col: values[time_col][-1:]}, [time_col])
     add(MISSING, MISSING, limit=1000)
 
     # fuzz

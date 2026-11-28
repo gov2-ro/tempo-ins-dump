@@ -134,7 +134,8 @@ def test_task_fixtures_are_declared_and_pinned_cases_name_the_copied_generation(
             fx = DOC["fixtures"][t["pinned"]["fixture"]]
             assert fx["kind"] == "copied" and fx["generation_prefix"] == "062bd2b0"
     assert sorted(t["id"] for t in DOC["tasks"] if t.get("pinned")) == ["X01", "X02", "X03", "X07", "X08"]
-    assert [t["id"] for t in DOC["tasks"] if DOC["fixtures"][t["fixture"]]["kind"] == "copied"] == ["X03B"]
+    # X13 (DP-12): an unchecked headline on the live generation 82da1042
+    assert [t["id"] for t in DOC["tasks"] if DOC["fixtures"][t["fixture"]]["kind"] == "copied"] == ["X03B", "X13"]
 
 
 # ------------------------------------------------------------------ independent arithmetic (synthetic)

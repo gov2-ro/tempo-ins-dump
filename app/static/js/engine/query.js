@@ -4,7 +4,7 @@
 // Python is the specification; tools/static-engine/parity.mjs replays recorded
 // answers against this file.
 
-import { decideGrouped, sourceTotalGate, pyStr } from './policy.js';
+import { decideGrouped, sourceTotalGate, withholdsSourceTotal, pyStr } from './policy.js';
 import { resultScope } from './scope.js';
 
 export const MISSING = undefined;          // an absent JSON parameter
@@ -237,12 +237,16 @@ export async function runQuery(loader, code, filters = MISSING, groupBy = MISSIN
             aggregation = dec;
             const timeCols = new Set(ctx.dimensions.filter(d => d.dim_type === 'time').map(d => d.dim_column_name));
             const available = dec.outcome !== 'unavailable';
-            if (available && !Object.keys(sdFilters).length && sdGroup.length === 1 && timeCols.has(sdGroup[0])) {
+            // The headline series: time on the axis, filters on time only (DP-12).
+            if (available && sdGroup.length === 1 && timeCols.has(sdGroup[0])
+                    && Object.keys(sdFilters).every(c => timeCols.has(c))) {
                 const reason = sourceTotalGate(policy, dec);
-                if (reason) {
+                if (withholdsSourceTotal(reason)) {
                     aggregation = { ...dec, outcome: 'unavailable', reason };
                     return unavailable(policy, sdGroup, rowCount, aggregation);
                 }
+                // DP-12: an unchecked sum is served with the reason as a caveat.
+                if (reason) aggregation = { ...dec, warnings: [...(dec.warnings || []), { column: null, code: reason }] };
             }
             if (!available) return unavailable(policy, sdGroup, rowCount, aggregation);
             groupCols = sdGroup;

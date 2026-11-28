@@ -574,6 +574,16 @@ def clear_context_cache():
 _WEAK_VERIFICATIONS = frozenset({'profile_flat', 'metadata', 'label', 'unverified', None})
 
 
+def _norm_period(p) -> str | None:
+    """One spelling per period: ISO id from a TEMPO label ("Anul 2025" -> "2025",
+    "Luna septembrie 2025" -> "2025-09"); an id passes through."""
+    if p is None:
+        return None
+    from sdmx_labels import parse_time_period
+    s = str(p).strip()
+    return parse_time_period(s) or s
+
+
 def source_total_gate(conn, matrix_code, decision, latest_period=None):
     """(reason to withhold | None, source_check | None) for a summed KPI.
 
@@ -584,9 +594,12 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
     a match. Verified/curated sums stand unless INS disagrees.
 
     `latest_period`: the period of the KPI the caller computed (insights). A `match` row
-    older than it says nothing about this number (a refresh added periods after INS was
-    asked), so it counts as unchecked. Callers that pass no period are unchanged. A stale
-    `mismatch` still withholds: it is never published on an older check's authority.
+    vouches only for that same period (labels and ids normalized: "Anul 2025" = "2025",
+    "Luna septembrie 2025" = "2025-09"). A check of another period (older, after a refresh
+    added periods; or of another grain, a 2026-09 monthly check for a 2025 annual KPI) says
+    nothing about this number, so it counts as unchecked. Callers that pass no period are
+    unchanged. A `mismatch` of any period still withholds: a sum is never published on an
+    older check's authority.
     """
     summed = [d for d in (decision.dimensions if decision else [])
               if d.get('treatment') in ('partition', 'level')]
@@ -599,9 +612,9 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
     except duckdb.CatalogException:
         return None, None
     status = row.get('status')
-    if status == 'match' and latest_period is not None and row.get('period') is not None \
-            and str(row['period']).strip() < str(latest_period).replace('Anul ', '').strip():
-        row, status = {}, None              # stale: as if INS had not been asked
+    if status == 'match' and latest_period is not None \
+            and _norm_period(row.get('period')) != _norm_period(latest_period):
+        row, status = {}, None              # another period: as if INS had not been asked
     if status == 'mismatch':
         return 'source_total_mismatch', None
     if status == 'match':
@@ -612,6 +625,14 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
             return 'no_source_total', None
         return 'source_total_unchecked', None
     return None, None
+
+
+def withholds_source_total(reason) -> bool:
+    """Whether a source_total_gate reason withholds the sum. Only a sum that INS contradicts
+    is withheld. An unchecked sum (`source_total_unchecked`) and a sum with no INS Total to
+    compare (`no_source_total`) are served with that code as a caveat: owner decision
+    2026-11-28 (DP-12), which reverses the audit-era rule "no unchecked sum"."""
+    return reason == 'source_total_mismatch'
 
 
 def decide_grouped(ctx: dict, group_by, filters, *,

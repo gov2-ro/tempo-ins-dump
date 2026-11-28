@@ -29,7 +29,8 @@ from app.services import grain_guard
 from app.services import scope as scope_mod
 from app.services.aggregation_policy import _is_total_option, is_subset_label
 from app.services.chart_selector import TOTAL_RE
-from app.services.dataset_meta import decide_grouped, get_aggregation_context, source_total_gate
+from app.services.dataset_meta import (decide_grouped, get_aggregation_context, source_total_gate,
+                                       withholds_source_total)
 from app.services.query_builder import resolve_parquet_schema, to_sdmx_name
 from app.services.tools import contract as C
 from app.services.tools import messages as M
@@ -173,6 +174,21 @@ def _answer(aid: "_Aid", warnings: list) -> dict:
         if (res.get("aggregation") or {}).get("method") == "sum_partition":
             status, reason = "partial", "unverified_total"
             warnings.append(C.warning("unverified_total", M.t(lang, "query.unverified_total")))
+    # DP-12: a sum INS was never compared with is served with its caveat, in the prose too,
+    # so that a summary keeps it. The code stays the reason when nothing graver is reported.
+    caveat = next((w.get("code") for w in (res.get("aggregation") or {}).get("warnings") or []
+                   if w.get("code") in SOURCE_TOTAL_CAVEATS), None)
+    if grouped and caveat and rows:
+        message += " " + M.t(lang, SOURCE_TOTAL_CAVEATS[caveat])
+        if reason in (None, "unverified_total"):
+            status, reason = "partial", caveat
+        # A related dataset whose own total INS confirmed is offered next to the caveat (AQ-10).
+        try:
+            alts = aid.verified_alternatives(limit=1, source_checked=True)
+        except Exception:
+            log.exception("source-checked alternative lookup failed code=%s", aid.code)
+            alts = []
+        recs += [aid.query_rec(M.t(lang, "query.total_alternative", alt=a), a) for a in alts]
     if limits["preview_truncated"] or limits["time_windowed"]:
         recs.append(aid.narrowing_rec())
     data = {"columns": columns, "rows": rows, "column_labels": _labels(res),
@@ -210,6 +226,8 @@ def _result_warnings(aid: "_Aid", rows: list, columns: list, grouped: bool) -> l
         elif w.get("code") == "mixed_grain_on_axis":
             out.append(C.warning("mixed_grain_on_axis", M.t(lang, "query.mixed_grain", col=w.get("column")),
                                  subject=w.get("column")))
+        elif w.get("code") in SOURCE_TOTAL_CAVEATS:
+            out.append(C.warning(w["code"], M.t(lang, SOURCE_TOTAL_CAVEATS[w["code"]])))
     grain = ((res.get("quality") or {}).get("grain") or {}).get("status")
     if grain in ("conflicting", "duplicate_keys"):
         out.append(C.warning(
@@ -396,6 +414,9 @@ def _refusal_provenance(aid: "_Aid") -> dict:
 # ================================================================== a refusal
 
 SOURCE_TOTAL_REASONS = ("source_total_unchecked", "source_total_mismatch", "no_source_total")
+# Served with a caveat, not refused (DP-12): the warning code and its message key.
+SOURCE_TOTAL_CAVEATS = {"source_total_unchecked": "query.total_unchecked_caveat",
+                        "no_source_total": "query.no_source_total_caveat"}
 
 
 def refusal_reason(res: dict, code: str) -> str:
@@ -925,11 +946,14 @@ class _Aid:
                 return False
             time_cols = {d["dim_column_name"] for d in cctx["dimensions"]
                          if d.get("dim_type") == "time"}
-            if source_checked or (not flt and len(gb) == 1 and gb[0] in time_cols):
+            if source_checked or (len(gb) == 1 and gb[0] in time_cols
+                                  and all(c in time_cols for c in flt)):
                 # source_checked: the candidate's own kpi_total_checks row decides, with no
                 # inheritance from a child (a row exists only where INS was compared)
                 reason, _ = source_total_gate(self.conn, cand, decision)
-                if reason:
+                # A substitute offered as checked needs INS's agreement (AQ-10); the plain
+                # headline check refuses only what /data refuses (DP-12).
+                if reason and (source_checked or withholds_source_total(reason)):
                     return False
         except Exception:
             log.exception("candidate policy check failed cand=%s", cand)

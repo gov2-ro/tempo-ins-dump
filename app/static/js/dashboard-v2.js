@@ -893,13 +893,15 @@ class DashboardV2 {
                 // number reads as the dataset-wide value, which it isn't
                 sub = [k.unit, k.period, ...(k.context || [])].filter(Boolean).join(' · ');
                 sub += aggBadgeHTML(k.provenance, this.lang) + scopeNoteHTML(k.provenance?.scope, this.lang);
+                const caveat = sourceCaveat(k.provenance, this.lang);
+                if (caveat) sub += `<div class="dbv2-kpi-caveat">${_escHtml(caveat.text)}</div>`;
                 // The insight KPIs describe the whole dataset; with a selection
                 // they must not read as the selected place's value (PA-02b).
                 if (Object.keys(this.expandedUserFilters()).length) sub += ` · <em>${this.ui.wholeDataset}</em>`;
             } else if (k.format === 'pct') {
                 const up = k.direction === 'up';
                 value = `<span class="${up ? 'dbv2-up' : 'dbv2-down'}">${up ? '▲' : '▼'} ${Math.abs(k.value).toFixed(1)}%</span>`;
-                sub = k.since ? `${this.ui.since} ${k.since}` : '';
+                sub = (k.since ? `${this.ui.since} ${k.since}` : '') + sourceCaveatHTML(k.provenance, this.lang);
             } else if (k.badge) {
                 value = `<span class="dbv2-badge dbv2-badge-${k.badge}">${k.badge_label}</span>`;
             } else {
@@ -1515,6 +1517,7 @@ class DashboardV2 {
         const mixed = (data?.aggregation?.warnings || []).some(w => w.code === 'mixed_grain_on_axis')
             ? `<span class="agg-badge agg-badge-mixed" title="${_escHtml(this.ui.mixedGrainTip)}">${_escHtml(this.ui.mixedGrain)}</span>` : '';
         const html = aggBadgeHTML(data?.aggregation, this.lang) + scopeNoteHTML(data?.scope, this.lang) + mixed
+            + sourceCaveatHTML(data?.aggregation, this.lang)
             + this.granularityBadgeHTML(chart) + this.bandSetBadgeHTML(chart);
         if (!html) return null;
         const tmp = document.createElement('template');

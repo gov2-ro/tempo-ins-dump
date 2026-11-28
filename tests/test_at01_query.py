@@ -658,19 +658,22 @@ def test_source_total_disagreement_withholds_the_sum(genv, tmp_path, monkeypatch
     assert again["recovery"][0]["arguments"]["recipe"] == "net_earnings_county"
 
 
+# DP-12 (owner decision 2026-11-28) reverses the audit-era rule "no unchecked sum": a sum that INS
+# never confirmed is served with its reason as a caveat, in the warnings and in the prose.
 @pytest.mark.parametrize("code,reason,text", [
-    ("SRCNO", "no_source_total", "no Total row"),
-    ("SRCUNC", "source_total_unchecked", "not been checked")])
-def test_unchecked_or_unanchored_sums_are_withheld(genv, code, reason, text):
+    ("SRCNO", "no_source_total", "INS publishes no total"),
+    ("SRCUNC", "source_total_unchecked", "not yet been compared")])
+def test_unchecked_or_unanchored_sums_are_served_with_a_caveat(genv, code, reason, text):
     e = q(dataset=code, group_by=["TIME_PERIOD"])
-    assert e["status"] == "unavailable" and e["reason"] == reason and rows(e) == []
-    assert text in e["message"]
-    assert any(r["kind"] == "narrow" for r in e["recovery"]) and recs(e, "describe_dataset")
+    assert e["status"] == "partial" and e["reason"] == reason and rows(e) == [["2024", 100.0]]
+    assert "CAVEAT" in e["message"] and text in e["message"]
+    assert [w for w in e["warnings"] if w["code"] == reason and text in w["message"]]
 
 
-def test_an_unchecked_child_points_to_a_related_dataset_that_passes_its_checks(genv):
+def test_an_unchecked_child_also_points_to_a_related_dataset_that_passes_its_checks(genv):
     e = q(dataset="SRCKID", group_by=["TIME_PERIOD"])
-    assert e["status"] == "unavailable" and e["reason"] == "source_total_unchecked"
+    assert e["status"] == "partial" and e["reason"] == "source_total_unchecked"
+    assert rows(e) == [["2024", 100.0]]
     alt = recs(e, "query_data")
     assert [r["arguments"]["dataset"] for r in alt] == ["SRCPAR"]
     out = q(**alt[0]["arguments"])
@@ -1024,7 +1027,10 @@ def test_real_overlap_is_refused_and_pop107a_keeps_one_verified_level():
     # Since the 2026-11-22 structure profile its AGE levels are verified, so the policy keeps one level
     # (a verified level is not a pin) and the total stays partial: SEX and RESIDENCE rest on metadata.
     e = call("query_data", dataset="POP107A", group_by=["TIME_PERIOD"], filters={"TIME_PERIOD": ["2025"]})
-    assert (e["status"], e["reason"]) == ("partial", "unverified_total")
+    # DP-12: a headline with a period picked passes the INS source-total gate too. POP107A has no
+    # INS check on record, so the sum is served with that caveat as its reason (was unverified_total).
+    assert (e["status"], e["reason"]) == ("partial", "source_total_unchecked")
+    assert any(w["code"] == "source_total_unchecked" for w in e["warnings"]) and "ATENȚIE" in e["message"]   # default lang ro
     assert {a["column"]: a["treatment"] for a in e["provenance"]["aggregation"]["dimensions"]}["AGE"] == "level"
     assert len(e["data"]["rows"]) == 1
     # SCL102A (school enrolment rate; AGE has overlapping bands such as 3-5 and 3-6 ani) is still refused

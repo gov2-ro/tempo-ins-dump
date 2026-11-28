@@ -15,6 +15,7 @@ from app.db import get_conn
 from app.services.chart_selector import TOTAL_RE as _TOTAL_RE
 from app.services.dataset_meta import get_aggregation_context, get_dataset_meta, _parquet_dim_values
 from app.services.dataset_meta import source_total_gate as _source_total_gate
+from app.services.dataset_meta import withholds_source_total as _withholds_source_total
 from app.services.dashboard_composer import (
     _build_slice, _effective, _total_entry, primary_time_dim, spec_decision,
     time_granularity)
@@ -51,6 +52,9 @@ T = {
         's_break_many': 'Schimbări de tendință în {years}.',
         's_top_cat': '„{top}" are cea mai mare valoare ({top_val}).',
         's_pinned': 'Pentru „{pins}": {sentence}',
+        # DP-12: the short caveat of a sum INS has not confirmed (same text as the page badge)
+        's_caveat': {'source_total_unchecked': 'sumă neverificată cu INS',
+                     'no_source_total': 'INS nu publică un total'},
     },
     'en': {
         'latest': 'Latest value',
@@ -71,6 +75,8 @@ T = {
         's_break_many': 'Trend changes in {years}.',
         's_top_cat': '"{top}" has the largest value ({top_val}).',
         's_pinned': 'For "{pins}": {sentence}',
+        's_caveat': {'source_total_unchecked': 'sum not checked with INS',
+                     'no_source_total': 'INS publishes no total'},
     },
 }
 
@@ -272,16 +278,20 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         if by_option:
             kpis.append(by_option)
 
-    # A summed total is published only when the source agrees (FIX-03 repair:
-    # scripts/check-kpi-totals.py asked INS for the same cell).
+    # A summed total that INS contradicts is withheld (FIX-03 repair:
+    # scripts/check-kpi-totals.py asked INS for the same cell). A sum INS was never
+    # compared with, or that has no INS Total, is published with that reason as a
+    # caveat (DP-12, owner decision 2026-11-28).
     source_check = None
     if period_totals:
         reason, source_check = _source_total_gate(conn, matrix_code, decision,
                                                   latest_period=period_totals[-1][0])
-        if reason:
+        if _withholds_source_total(reason):
             suppressed.append({'key': 'latest', 'outcome': ap.UNAVAILABLE,
                                'reason': reason, 'column': None})
             period_totals = []
+        elif reason:
+            source_check = {'source': 'INS', 'checked': False, 'reason': reason}
 
     if period_totals:
         latest_p, latest_v = period_totals[-1]
@@ -469,6 +479,11 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
             if rank_pins:
                 s_geo = tr['s_pinned'].format(pins=rank_pins[0], sentence=s_geo)
 
+    # DP-12: the change sentence quotes the summed series, so it carries the sum's caveat.
+    caveat = tr['s_caveat'].get((source_check or {}).get('reason')) \
+        if source_check and source_check.get('checked') is False else None
+    if s_yoy and caveat:
+        s_yoy = f"{s_yoy.rstrip('.')} ({caveat})."
     sentences = [s for s in (s_yoy, s_geo, s_break) if s]
     data = {'kpis': kpis, 'sentences': sentences[:3], 'notables': notables,
             'suppressed': suppressed}

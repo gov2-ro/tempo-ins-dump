@@ -2601,7 +2601,8 @@ class LensApp {
             const periodLabel = String(latest.period).replace(/^Anul\s+/, '');
             this.addInsight(row, this.ui.latestValue, this.formatBigNumber(latest.total),
                 (trendHtml ? trendHtml + ' ' : '') + (periodLabel ? `<span class="insight-period">${periodLabel}</span>` : '')
-                + aggBadgeHTML(series.aggregation, this.lang) + scopeNoteHTML(series.scope, this.lang));
+                + aggBadgeHTML(series.aggregation, this.lang) + scopeNoteHTML(series.scope, this.lang)
+                + sourceCaveatHTML(series.aggregation, this.lang));
         } else {
             this.addInsight(row, this.ui.dataPoints, formatNumber(rows.length, 0));
         }
