@@ -5,6 +5,22 @@
 
 
 
+## 2026-11-28 — DP-12 A: unchecked summed totals shown with a caveat
+
+- By owner decision (2026-11-28), this reverses the audit-era rule "no unchecked sum". A summed headline that INS
+  never confirmed (`source_total_unchecked`) or that has no INS Total (`no_source_total`) is now served with that
+  reason as a caveat: insights KPIs, `/data` (`aggregation.warnings`), the static engine, the composer's headline
+  tile, and the Ask/MCP tools (status partial, the code as reason, the caveat in the warning and the prose). A sum
+  that INS contradicts (`source_total_mismatch`) stays withheld everywhere. One function,
+  `dataset_meta.withholds_source_total`, decides this for every consumer.
+- A substitute dataset offered as "checked" (`verified_alternatives`) still needs an INS match.
+- A match vouches only for the KPI's own period (SOM101E's 2026-09 monthly check vouched for its 2025 annual KPI).
+- A query that filters only on time is the headline series too. It bypassed the gate before, so it could serve a
+  sum that INS contradicts without a word.
+- "Pe scurt" year-on-year sentences carry the short caveat. Ask task X13 (AGR103A_judete, no INS total) added;
+  the Ask replay on 82da1042 is otherwise unchanged (132/132 → 134/134).
+- Built by peer session ins-local-2711-2; reviewed by the orchestrator.
+
 ## 2026-11-28 — DP-12 B: generation `82da1042` promoted (local only)
 
 - **What:** the owner approved the promotion. The served `data/corpus/` now has the INS check of the 10 locality
