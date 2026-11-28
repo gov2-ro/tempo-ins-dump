@@ -69,3 +69,10 @@ def test_filter_change_keeps_the_sort():
               "const rows=F.sortRows(F.applyFilter(R,tf,C),sort).map(r=>r[1]);"
               "tf.min='5';return [rows,F.sortRows(F.applyFilter(R,tf,C),sort).map(r=>r[1]),sort];")
     assert got == [["c", "a"], ["c"], {"col": 2, "dir": -1}]
+
+
+def test_constant_cols_need_one_non_null_value_in_all_rows():
+    got = _js("return [F.constantCols([['u','a',1],['u','b',2]],[0,1]),"
+              "F.constantCols([[null,'a'],[null,'b']],[0]),F.constantCols([],[0]),"
+              "F.constantCols([['u'],[null]],[0])];")
+    assert got == [[0], [], [], []]
