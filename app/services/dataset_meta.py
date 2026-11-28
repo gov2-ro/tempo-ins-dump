@@ -614,6 +614,14 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
     return None, None
 
 
+def withholds_source_total(reason) -> bool:
+    """Whether a source_total_gate reason withholds the sum. Only a sum that INS contradicts
+    is withheld. An unchecked sum (`source_total_unchecked`) and a sum with no INS Total to
+    compare (`no_source_total`) are served with that code as a caveat: owner decision
+    2026-11-28 (DP-12), which reverses the audit-era rule "no unchecked sum"."""
+    return reason == 'source_total_mismatch'
+
+
 def decide_grouped(ctx: dict, group_by, filters, *,
                    allow_approximation: bool = False, levels: dict | None = None):
     """The shared aggregation verdict for a grouped API/agent query.

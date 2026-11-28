@@ -451,7 +451,12 @@ export function decideGrouped(ctx, groupBy, filters, allowApproximation) {
                     measure: ctx.measure, allowApproximation, apiMode: true });
 }
 
-/** dataset_meta.source_total_gate: reason to withhold a summed headline, or null. */
+/** dataset_meta.withholds_source_total: only a sum INS contradicts is withheld (DP-12). */
+export function withholdsSourceTotal(reason) {
+    return reason === 'source_total_mismatch';
+}
+
+/** dataset_meta.source_total_gate: the source-total reason for a summed headline, or null. */
 export function sourceTotalGate(policy, dec) {
     const summed = (dec ? dec.dimensions : []).filter(d => d.treatment === 'partition' || d.treatment === 'level');
     if (!summed.length) return null;

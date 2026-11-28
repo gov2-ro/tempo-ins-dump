@@ -15,6 +15,7 @@ from app.db import get_conn
 from app.services.chart_selector import TOTAL_RE as _TOTAL_RE
 from app.services.dataset_meta import get_aggregation_context, get_dataset_meta, _parquet_dim_values
 from app.services.dataset_meta import source_total_gate as _source_total_gate
+from app.services.dataset_meta import withholds_source_total as _withholds_source_total
 from app.services.dashboard_composer import (
     _build_slice, _effective, _total_entry, primary_time_dim, spec_decision,
     time_granularity)
@@ -272,16 +273,20 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         if by_option:
             kpis.append(by_option)
 
-    # A summed total is published only when the source agrees (FIX-03 repair:
-    # scripts/check-kpi-totals.py asked INS for the same cell).
+    # A summed total that INS contradicts is withheld (FIX-03 repair:
+    # scripts/check-kpi-totals.py asked INS for the same cell). A sum INS was never
+    # compared with, or that has no INS Total, is published with that reason as a
+    # caveat (DP-12, owner decision 2026-11-28).
     source_check = None
     if period_totals:
         reason, source_check = _source_total_gate(conn, matrix_code, decision,
                                                   latest_period=period_totals[-1][0])
-        if reason:
+        if _withholds_source_total(reason):
             suppressed.append({'key': 'latest', 'outcome': ap.UNAVAILABLE,
                                'reason': reason, 'column': None})
             period_totals = []
+        elif reason:
+            source_check = {'source': 'INS', 'checked': False, 'reason': reason}
 
     if period_totals:
         latest_p, latest_v = period_totals[-1]

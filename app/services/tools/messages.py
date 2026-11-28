@@ -248,6 +248,12 @@ TEXT = {
         "query.total_unchecked": "This summed series has not been checked against INS's own Total "
                                  "(no check on record) and the grouping is not verified, so the "
                                  "sum was withheld.",
+        "query.total_unchecked_caveat": "CAVEAT: this is our sum of the source rows; it has not yet "
+                                        "been compared with the total that INS publishes. Say so "
+                                        "when you quote it.",
+        "query.no_source_total_caveat": "CAVEAT: this is our sum of the source rows; INS publishes "
+                                        "no total for this breakdown, so the sum cannot be compared "
+                                        "with one. Say so when you quote it.",
         "query.total_recipe": "INS's own published total is served by the reviewed recipe '{rid}'.",
         "query.total_alternative": "{alt} has certified unique keys, the requested columns and "
                                    "values, and the policy and INS-total checks do not withhold "
@@ -1021,6 +1027,13 @@ TEXT = {
         "query.total_unchecked": "Această serie însumată nu a fost verificată față de Totalul INS "
                                  "(nu există nicio verificare înregistrată), iar gruparea nu este "
                                  "verificată, deci suma a fost reținută.",
+        "query.total_unchecked_caveat": "ATENȚIE: aceasta este suma calculată de noi din rândurile "
+                                        "sursei; nu am comparat-o încă cu totalul publicat de INS. "
+                                        "Spuneți acest lucru când o citați.",
+        "query.no_source_total_caveat": "ATENȚIE: aceasta este suma calculată de noi din rândurile "
+                                        "sursei; INS nu publică un total pentru această defalcare, "
+                                        "deci suma nu poate fi comparată cu unul. Spuneți acest "
+                                        "lucru când o citați.",
         "query.total_recipe": "Totalul publicat de INS este servit de rețeta revizuită '{rid}'.",
         "query.total_alternative": "{alt} are chei unice certificate, coloanele și valorile "
                                    "cerute, iar verificările de politică și de total INS nu rețin "

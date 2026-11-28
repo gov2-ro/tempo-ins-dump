@@ -376,6 +376,27 @@ function scopeNoteHTML(scope, lang = 'ro') {
     return t ? `<span class="agg-badge agg-badge-scope" title="${_escHtml(t)}">${_escHtml(t)}</span>` : '';
 }
 
+/** DP-12: a sum served without INS's agreement. `src` is a KPI provenance
+ *  (source_check.reason) or a /data aggregation (warnings[].code). */
+const SOURCE_CAVEAT_I18N = {
+    ro: { source_total_unchecked: ['sumă neverificată cu INS', 'Sumă calculată de noi; nu am comparat-o încă cu totalul publicat de INS.'],
+          no_source_total: ['INS nu publică un total', 'Sumă calculată de noi; INS nu publică un total pentru această defalcare, deci nu o putem compara.'] },
+    en: { source_total_unchecked: ['sum not checked with INS', 'Our sum; not yet compared with the total that INS publishes.'],
+          no_source_total: ['INS publishes no total', 'Our sum; INS publishes no total for this breakdown, so we cannot compare it.'] },
+};
+
+function sourceCaveat(src, lang = 'ro') {
+    const code = src?.source_check?.reason
+        || (src?.warnings || []).map(w => w.code).find(c => c in SOURCE_CAVEAT_I18N.ro);
+    const t = code && (SOURCE_CAVEAT_I18N[lang] || SOURCE_CAVEAT_I18N.ro)[code];
+    return t ? { code, label: t[0], text: t[1] } : null;
+}
+
+function sourceCaveatHTML(src, lang = 'ro') {
+    const c = sourceCaveat(src, lang);
+    return c ? `<span class="agg-badge agg-badge-caveat" title="${_escHtml(c.text)}">${_escHtml(c.label)}</span>` : '';
+}
+
 /** Method + verification as a tooltip, for plain totals too. */
 function aggMethodTitle(src, lang = 'ro') {
     if (!src) return '';

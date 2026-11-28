@@ -363,3 +363,37 @@ def test_static_recipe_serves_ins_published_values(tmp_path, monkeypatch):
     assert got["value_source"] == "ins_published"
     assert [(r["label"], r["value"], r["reconstructed"]) for r in got["rows"]] == [("Alfa", 10.0, 9.9)]
     assert got == server
+
+
+@pytest.mark.parametrize("status,reason,code", [
+    ("match", None, None),
+    (None, None, "source_total_unchecked"),
+    ("unresolved", "no_total_option:AGE", "no_source_total"),
+    ("mismatch", None, "source_total_mismatch")])
+def test_parity_for_source_total_states(tmp_path, status, reason, code):
+    """DP-12: the engine serves an unchecked headline sum with the same caveat code as Python,
+    and refuses only a sum that INS contradicts."""
+    import duckdb
+    from fix02b_corpus import build_corpus
+    corpus = build_corpus(tmp_path / "data", True)
+    db = duckdb.connect(str(corpus / "metadata.duckdb"))
+    db.execute("CREATE TABLE kpi_total_checks (matrix_code VARCHAR PRIMARY KEY, period VARCHAR, ours DOUBLE, "
+               "ins DOUBLE, rel DOUBLE, status VARCHAR, reason VARCHAR)")
+    if status:
+        db.execute("INSERT INTO kpi_total_checks VALUES ('POPX', '2025', 110, 100, 0.1, ?, ?)", [status, reason])
+    db.close()
+    s = _parity(tmp_path / "data", tmp_path / "out", ["POPX"], per_dataset=40)
+    assert s["ok"] == s["cases"]
+    cases = [json.loads(l) for l in (tmp_path / "out" / "cases.jsonl").read_text().splitlines()]
+    head = [c["response"]["aggregation"] for c in cases if "response" in c
+            and c["request"].get("group_by") == ["TIME_PERIOD"]
+            and c["request"].get("filters") in ("__MISSING__", {})]
+    assert head, "no headline case generated"
+    for agg in head:
+        warned = [w["code"] for w in agg.get("warnings") or []]
+        if code == "source_total_mismatch":
+            assert agg["outcome"] == "unavailable" and agg["reason"] == code
+        elif code:
+            assert agg["outcome"] != "unavailable" and warned.count(code) == 1
+        else:
+            assert agg["outcome"] != "unavailable" and not warned

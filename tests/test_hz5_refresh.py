@@ -445,14 +445,18 @@ def _client_with_period(tmp_path, monkeypatch, period):
     return client
 
 
-def test_insights_publishes_a_current_match_and_withholds_an_older_one(tmp_path, monkeypatch):
+def test_insights_publishes_a_current_match_and_caveats_an_older_one(tmp_path, monkeypatch):
     client = _client_with_period(tmp_path / "a", monkeypatch, '2025')
-    assert any(k["key"] == "latest" for k in client.get("/api/datasets/POPX/insights").json()["kpis"])
+    latest = next(k for k in client.get("/api/datasets/POPX/insights").json()["kpis"] if k["key"] == "latest")
+    assert latest["provenance"]["source_check"]["value"] == 110.0
+    # An older match says nothing about this number: unchecked. Since DP-12 (owner decision
+    # 2026-11-28) an unchecked sum is published with that reason as a caveat, not withheld.
     client = _client_with_period(tmp_path / "b", monkeypatch, '2024')
     ins = client.get("/api/datasets/POPX/insights").json()
-    assert not any(k["key"] == "latest" for k in ins["kpis"])
-    assert {"key": "latest", "reason": "source_total_unchecked"}.items() <= next(
-        s for s in ins["suppressed"] if s["key"] == "latest").items()
+    latest = next(k for k in ins["kpis"] if k["key"] == "latest")
+    assert latest["provenance"]["source_check"] == {
+        'source': 'INS', 'checked': False, 'reason': 'source_total_unchecked'}
+    assert not any(s["key"] == "latest" for s in ins["suppressed"])
 
 
 # ------------------------------------------------------------------ the audit's bucketed grain check
