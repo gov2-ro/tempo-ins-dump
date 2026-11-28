@@ -5,6 +5,21 @@
 
 
 
+## 2026-11-28 — DP-11: owner review fixes (page year grain, spatial tiles, number link, unit column)
+
+- **Page year bar (items 1, 2):** the bar took the mixed period list (years and months) of the first pinned tile. On
+  SOM101E the annual map drew nothing on a month, and the thumb stopped at 2025 inside the list. The bar now shows one
+  grain (the grain of the starting period), with a Ani/Luni switch. A tile without that grain draws the same year (or
+  the latest month of the year) and says so ("arată anul 2021").
+- **Spatial tiles (item 4):** a spatial tile ignores the page filter on its own geo dimension and highlights the
+  picked area. We chose this over hiding the tile: the tile keeps its comparison and the grid keeps its shape.
+- **Number page (item 3):** "Deschide setul de date" opens the whole dataset. This reverses the DP-03 rule.
+- **Unit column (item 5):** a unit column with one value in all loaded rows moves into the "Valoare (…)" header.
+- **Published totals on static (item 6):** Q2/Q3 recipes already serve INS published values on the static build
+  (recorded at build time). No page asks for `value_source=ins_published`, so the engine port was not built; a test
+  now checks the recorded recipe value. CH-15 notes the cheaper route.
+- Built by peer sessions ins-local-2711-2 (1–4) and -3 (5, 6); reviewed and checked in Chrome by the orchestrator.
+
 ## 2026-11-27 — Night fixes: "din care" refusal, exact localities, population default, empty years (peer sessions)
 
 - **Subset refusal (night2):** query_data's `label_hierarchy` refusal names the "din care" options and offers the other

@@ -6,6 +6,18 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Dataset page v2 (2026-11-26)
 
+- [ ] **P3 — Bubble matrix x labels overlap.** SOM101A_macroregiuni "Distribuție teritorială" (bubbles): the
+  macroregion names on the x axis overlap at 1440 px. Rotate, wrap or abbreviate them. Seen in the DP-11 review.
+- [ ] **P3 — A URL map period does not set the page grain.** `t={"choropleth":{"y":"2021-09"}}` alone still starts
+  the page bar on 2025: the first period-pinned tile (horizontal_bar, default 2025) wins. URLs the page writes carry
+  both, so this only affects hand-written links. A fix needs a re-fetch at plan time (DP-11 open issue 1).
+- [ ] **P2 — KPI total check fails on pinned locality dimensions.** `scripts/check-kpi-totals.py` returns
+  `pin_not_single:REF_AREA_2` for 10 datasets (for example SOM101E_anual_localitate), so the page shows
+  "Total indisponibil" although the parent's check matched INS exactly (256,480 in 2026-09). Pin the locality
+  dimension to its INS Total option, then re-run for those codes (reads TEMPO, writes the served DB: owner go first).
+  Also reword `source_total_unchecked` ("suma noastră, încă necomparată cu totalul INS"): owners read "verificat cu
+  INS" as contacting INS.
+
 - [ ] **P3 — Share one number.** A user wants to share a single cell, for example CLV104A
   "Consum total de alcool (alcool 100%)", 2019 = 9.1 L pure alcohol per capita. Give each cell a permalink
   (dataset code + one value per dimension + period). The link opens a small card: the value, the unit, the
