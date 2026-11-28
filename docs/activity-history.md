@@ -5,6 +5,17 @@
 
 
 
+## 2026-11-28 — DP-12 C: a split child's check confirms the parent KPI
+
+- A parent's own INS check can be of another period than its KPI (SOM101E: the check is 2026-09 monthly, the KPI is
+  the 2025 annual total). Since DP-12 A that KPI counted as unchecked. Now `source_total_gate` accepts a split child's
+  `match` of the KPI's period whose summed value is the same number (within 1e-9); `source_check.via` names the child.
+  A different sum, a different period or a child mismatch keeps the parent unchecked; a parent mismatch still
+  withholds. Only insights passes the KPI value, so `/data`, the composer and the tools are unchanged.
+- Measured on 82da1042 (insights in-process, with and without the rule): all 19 candidate parents flip to a match
+  through their `_anual` (or `_localitate`) child with the same total: AMG111A/B, AMG115A/B/E/F/K/L/X/Z,
+  AMG116A/B/E/F, AMG131A/B, POP108C, SOM101E (unchecked before), and LMV102E (no check shown before).
+
 ## 2026-11-28 — DP-12 A: unchecked summed totals shown with a caveat
 
 - By owner decision (2026-11-28), this reverses the audit-era rule "no unchecked sum". A summed headline that INS
