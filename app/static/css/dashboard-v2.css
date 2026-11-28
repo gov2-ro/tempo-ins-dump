@@ -196,6 +196,8 @@ div.dbv2-grid.layout-dyn {
 .dbv2-yearbar-note { font-size: 0.72rem; color: var(--text-2); }
 .dbv2-yearbar-gap { font-size: 0.72rem; color: var(--text-2); }
 .dbv2-yearbar-gap:empty { display: none; }
+.dbv2-yearbar-grain { display: inline-flex; gap: 4px; }
+.dbv2-yearbar-grain .dbv2-chip-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .dbv2-own-period {
     font-size: 0.68rem;
     color: var(--text-2);
@@ -203,6 +205,7 @@ div.dbv2-grid.layout-dyn {
     border-radius: 8px;
     padding: 0 6px;
 }
+.dbv2-own-period:empty { display: none; }
 
 /* ----------------------------------------------------------------- tiles */
 
