@@ -47,6 +47,27 @@ let turnLang = null;
 function isRo() { return (turnLang || siteLang()) !== 'en'; }
 const tr = (ro, en) => (isRo() ? ro : en);
 
+/** The licence sentence for each INS matrix the answer cites. The year is the one INS last
+ *  updated the dataset (from the tool results of this turn; omitted when none says). */
+function attributionLines(result) {
+    const updated = {};
+    for (const t of result.tool_trace || []) {
+        for (const s of t.output?.provenance?.sources || []) {
+            if (s.source_updated) updated[String(s.dataset).split('_')[0]] ||= s.source_updated;
+        }
+    }
+    const box = document.createElement('div');
+    box.className = 'chat-attribution';
+    const codes = result.citations.map(c => String(typeof c === 'string' ? c : c.matrix_code).split('_')[0]);
+    const lang = isRo() ? 'ro' : 'en';
+    for (const code of new Set(codes)) {
+        const line = document.createElement('div');
+        line.innerHTML = `${insAttributionHtml(code, updated[code], lang)}.`;
+        box.appendChild(line);
+    }
+    return box;
+}
+
 /** Terminal outcome of a turn (AT-02). HTTP 200 and a text answer are not enough to call it a
  *  substantive answer: partial, refused, clarification and failed are shown as such. */
 const OUTCOME_LABEL = {
@@ -836,6 +857,7 @@ function buildAssistantResponse(result) {
             }
         });
         div.appendChild(cites);
+        div.appendChild(attributionLines(result));
     }
 
     // Warnings (filter out internal diagnostics)

@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 
 from app.config import PARQUET_DIR
 from app.db import get_conn
+from app.services import attribution as att
 
 router = APIRouter()
 
@@ -29,7 +30,6 @@ _STATIC = Path(__file__).parent.parent / "static"
 _CODE_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 _STATE_PARAMS = ("f", "g", "t", "place")
 _JUDET_RE = re.compile(r"^([A-Za-z0-9_]+)_judet$")
-INS_URL = "http://statistici.insse.ro:8077/tempo-online/"
 
 
 @lru_cache(maxsize=1)
@@ -121,7 +121,6 @@ def _summary(code: str, facts: dict, lang: str, static: bool = False) -> str:
                      f"{cov['first']} – {cov['last']} ({freq}, {cov.get('periods')})"))
     if facts.get("source_updated"):
         rows.append(("Actualizat la sursă" if not en else "Source updated", facts["source_updated"]))
-    rows.append(("Sursa" if not en else "Source", "INS — TEMPO Online"))
     dl = "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in rows)
     definition = facts.get("definition")
     return (f'<section class="dbv2-ssr" id="dbv2-ssr" aria-label="{"Despre set" if not en else "About this dataset"}">'
@@ -132,8 +131,20 @@ def _summary(code: str, facts: dict, lang: str, static: bool = False) -> str:
             + ('<p class="dbv2-ssr-links">'
                + ("" if static else f'<a href="/api/datasets/{quote(code)}/download?format=csv">CSV</a> · '
                                     f'<a href="/sdmx/2.1/data/INS,{quote(code)}/">SDMX</a> · ')
-               + f'<a href="{INS_URL}" rel="noopener">TEMPO Online</a></p>')
+               + f'<a href="{e(att.tempo_url(code, lang))}" rel="noopener">TEMPO Online</a></p>')
+            + _source_line(code, facts, lang)
             + "</section>")
+
+
+def _source_line(code: str, facts: dict, lang: str) -> str:
+    """The licence sentence, with TEMPO-Online and the licence name linked."""
+    e = html.escape
+    licence = ("Open Government Licence v1.0 (Romania)" if lang == "en"
+               else "Licenței pentru Guvernare Deschisă v1.0")
+    text = e(att.sentence(code, facts.get("source_updated"), lang))
+    for words, url in (("TEMPO-Online", att.tempo_url(code, lang)), (licence, att.LICENCE_URL)):
+        text = text.replace(words, f'<a href="{e(url)}" rel="noopener">{words}</a>', 1)
+    return f'<p class="dbv2-ssr-source">{text}.</p>'
 
 
 def _notes_html(code: str, en: bool) -> str:

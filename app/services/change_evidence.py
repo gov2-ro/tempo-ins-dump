@@ -259,7 +259,8 @@ def bundle(result: dict, link: str | None = None) -> bytes:
                          "source_query in selection.json; not raw INS observations",
         }),
         "attribution.json": ev._json(ev._attribution([{
-            "dataset": code, "title": src.get("metric"), "source_updated": src.get("source_updated")}])),
+            "dataset": code, "title": src.get("metric"), "source_updated": src.get("source_updated")}],
+            result["lang"])),
         "recompute.py": RECOMPUTE_PY,
     }
     files["README.txt"] = (
@@ -322,7 +323,7 @@ def _add_city_class(files: dict, result: dict, key_cols) -> None:
         {"dataset": result["dataset"], "title": prov["sources"][0].get("metric"),
          "source_updated": prov["sources"][0].get("source_updated")},
         {"dataset": ranking.CITY_CATALOGUE, "title": ref.get("metric"),
-         "source_updated": ref.get("source_updated")}]))
+         "source_updated": ref.get("source_updated")}], result["lang"]))
     files["README.txt"] = files["README.txt"].replace(
         "recompute.py            python recompute.py  recomputes absolute, percent, eligibility and\n"
         "                        ranks from inputs/endpoints.csv and checks result.csv (exit 0 = equal)\n",

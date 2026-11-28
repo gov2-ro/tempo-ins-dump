@@ -97,6 +97,50 @@ function setBarLang(lang) {
     if (label) label.textContent = lang === 'ro' ? 'EN' : 'RO';
     const trigger = document.querySelector('#search-trigger span');
     if (trigger) trigger.textContent = CHROME_UI[lang].searchTrigger;
+    renderDisclaimer(lang);
+}
+
+/** The OGL-ROU-1.0 attribution (mirror of app/services/attribution.py). */
+const LICENCE_URL = 'https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf';
+const NOT_OFFICIAL = {
+    ro: 'Proiect independent; nu este un site oficial INS',
+    en: 'Independent project; not an official INS site',
+};
+function insTempoUrl(code, lang) {
+    return `http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${lang === 'en' ? 'en' : 'ro'}`
+        + `&ind=${encodeURIComponent(String(code).split('_')[0])}`;
+}
+function insAttribution(code, sourceUpdated, lang) {
+    const year = String(sourceUpdated || '').match(/(?:19|20)\d\d/);
+    const cite = String(code).split('_')[0] + (year ? `, ${year[0]}` : '');
+    return lang === 'en'
+        ? `Source: INS, TEMPO-Online, ${cite}. Contains public information under the Open Government Licence v1.0 (Romania)`
+        : `Sursa: INS, TEMPO-Online, ${cite}. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0`;
+}
+/** The same sentence as HTML, with TEMPO-Online and the licence name linked. */
+function insAttributionHtml(code, sourceUpdated, lang) {
+    const licence = lang === 'en' ? 'Open Government Licence v1.0 (Romania)' : 'Licenței pentru Guvernare Deschisă v1.0';
+    let text = insAttribution(code, sourceUpdated, lang).replace(/[&<>"]/g,
+        c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    for (const [words, url] of [['TEMPO-Online', insTempoUrl(code, lang)], [licence, LICENCE_URL]]) {
+        text = text.replace(words, () => `<a href="${url.replace(/&/g, '&amp;')}" target="_blank" rel="noopener">${words}</a>`);
+    }
+    return text;
+}
+
+/** The "not an official INS site" line on every page: in the page's own footer when it has one
+ *  with an empty notice (index.html writes its notice itself), else in a footer of its own. */
+function renderDisclaimer(lang) {
+    const own = document.querySelector('.footer-notice');
+    if (own && own.id === 'footer-notice') return;
+    let node = own || document.getElementById('site-disclaimer');
+    if (!node) {
+        node = document.createElement('footer');
+        node.id = 'site-disclaimer';
+        node.className = 'site-disclaimer';
+        document.body.appendChild(node);
+    }
+    node.textContent = `${NOT_OFFICIAL[lang] || NOT_OFFICIAL.ro}.`;
 }
 
 const CHROME_UI = {
@@ -508,6 +552,7 @@ devNotesLoad();
 renderTopbar();
 document.addEventListener('DOMContentLoaded', () => {
     renderTopbar();
+    renderDisclaimer(barLang());
     window.siteChrome = new SiteChrome();
     window.siteChrome.init();
 });

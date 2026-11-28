@@ -2012,6 +2012,15 @@ body.sidebar-open #app {
     overflow-wrap: anywhere;
 }
 
+.site-disclaimer {
+    margin-top: auto;
+    padding: 6px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-2);
+    text-align: center;
+}
+
 .site-footer {
     margin-top: 48px;
     border-top: 1px solid var(--border);

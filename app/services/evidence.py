@@ -21,8 +21,9 @@ import os
 import zipfile
 from datetime import datetime, timezone
 
+from app.services import attribution as att
+
 SCHEMA = "tempo-evidence/1"
-INS_URL = "http://statistici.insse.ro:8077/tempo-online/"
 MAX_INPUT_ROWS = 200_000      # raw input rows a single-source bundle may carry
 
 
@@ -65,18 +66,19 @@ def _manifest(kind: str, generation: dict | None, contract: str | None, extra=No
             "query_contract": contract, "generation": generation, **(extra or {})}
 
 
-def _attribution(sources: list[dict]) -> dict:
+def _attribution(sources: list[dict], lang: str = "ro") -> dict:
     today = datetime.now(timezone.utc).date().isoformat()
+    # One licence sentence per INS matrix (split children share their parent's).
+    sentences = dict.fromkeys(att.sentence(s["dataset"], s.get("source_updated"), lang) for s in sources)
+    accessed = f"Accessed {today} via INS+." if lang == "en" else f"Accesat {today} prin INS+."
     return {
         "sources": [{"dataset": s["dataset"], "title": s.get("title"),
                      "publisher": "Institutul Național de Statistică (INS), TEMPO Online",
-                     "url": INS_URL, "source_updated": s.get("source_updated")} for s in sources],
-        "reuse_terms": None,
-        "reuse_terms_note": "Not verified for this bundle; consult INS terms before republishing.",
-        "citation": "; ".join(
-            f"INS, TEMPO Online, {s['dataset']} — {s.get('title') or ''}"
-            + (f" (actualizat {s['source_updated']})" if s.get("source_updated") else "")
-            for s in sources) + f". Accesat {today} prin INS+.",
+                     "url": att.tempo_url(s["dataset"], lang),
+                     "source_updated": s.get("source_updated")} for s in sources],
+        "reuse_terms": att.LICENCE_NAME,
+        "reuse_terms_url": att.LICENCE_URL,
+        "citation": " ".join(f"{x}." for x in sentences) + f" {accessed}",
     }
 
 
@@ -121,7 +123,7 @@ def dataset_bundle(conn, code: str, filters, group_by, approximate: bool, lang: 
             "rounding": "values are unrounded; the site rounds only for display",
             "unavailable": bool(res.get("unavailable")),
         }),
-        "attribution.json": _json(_attribution([{"dataset": code, **facts}])),
+        "attribution.json": _json(_attribution([{"dataset": code, **facts}], lang)),
     }
     files["result.csv"] = _csv(res["columns"], res["rows"])
     if agg and not res.get("unavailable"):
@@ -186,7 +188,7 @@ def published_bundle(conn, code: str, filters, group_by, lang: str, link: str, r
             "definition": facts.get("definition"), "unit": facts.get("unit"),
             "rounding": "values are unrounded; the site rounds only for display",
         }),
-        "attribution.json": _json(_attribution(sources)),
+        "attribution.json": _json(_attribution(sources, lang)),
         "result.csv": _csv(cols, res["rows"]),
     }
     files["README.txt"] = (
@@ -363,7 +365,7 @@ def recipe_bundle(result: dict, link: str) -> bytes:
             **({"reconstruction_formula": r["reconstruction_formula"], "check": result.get("check"),
                 "aggregates": result.get("aggregates")} if r.get("value_source") == "ins_published" else {}),
         }),
-        "attribution.json": _json(_attribution(result["sources"])),
+        "attribution.json": _json(_attribution(result["sources"], (result.get("request") or {}).get("lang") or "ro")),
         "recompute.py": RECOMPUTE_PY if ratio else RECOMPUTE_TABLES_PY,
     }
     if ratio:

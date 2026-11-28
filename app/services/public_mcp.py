@@ -49,7 +49,7 @@ from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
 from app import config
-from app.services import ask_guard, generation, recipes
+from app.services import ask_guard, attribution, generation, recipes
 from app.services.tools import contract as C
 from app.services.tools import messages as M
 from app.services.tools import registry
@@ -75,7 +75,12 @@ INSTRUCTIONS = (
     "its source, definition, unit, period, scope and data generation. A refusal means no safe value "
     "exists for that request: follow its recovery suggestion; do not total or rank raw rows yourself. "
     "Messages and warnings follow each call's `lang` (ro default, or en): pass the user's language. "
-    "The server never calls a model.")
+    "The server never calls a model. "
+    "When you quote a number, cite its source with this licence sentence, once per INS matrix code (the "
+    "dataset code before any `_` suffix), with the year of source_updated (omit the year when unknown): "
+    f"RO \"{attribution.SENTENCE['ro'].format(code='<code>', year=', <year>')}\" or "
+    f"EN \"{attribution.SENTENCE['en'].format(code='<code>', year=', <year>')}\" "
+    f"({attribution.LICENCE_URL}). INS+ is an independent project, not an official INS site.")
 # Appended when TEMPO_MCP_LOG_CALLS is on, so a client (and its user) is told before any call.
 LOGGING_NOTICE = (" This is a development server: every accepted tool call (arguments and result) is recorded "
                   "and may be published to improve the answers. The record holds no IP address or client "
