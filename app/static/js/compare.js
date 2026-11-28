@@ -204,9 +204,10 @@ class ComparePage {
             ${excl}${chk}
             <section class="dbv2-tile"><div class="dbv2-tile-chart" id="rcp-chart" role="img"
                 aria-label="${_escHtml(r.recipe.name)} ${_escHtml(r.year)}"></div></section>
+            <p class="derived-line">${_escHtml(DERIVED_LINE[this.lang] || DERIVED_LINE.ro)}</p>
             <div class="rcp-table-wrap"><table class="rcp-table">
-                <thead><tr><th>${T.rank}</th><th>${T.area}</th>${cols.map(c => `<th>${_escHtml(c.label)}</th>`).join('')}</tr></thead>
-                <tbody>${r.rows.map(x => `<tr><td>${x.rank}</td><td>${_escHtml(x.label)}</td>
+                <thead><tr><th title="${_escHtml(derivedTip(this.lang))}">${T.rank}</th><th>${T.area}</th>${cols.map(c => `<th>${_escHtml(c.label)}</th>`).join('')}</tr></thead>
+                <tbody>${r.rows.map(x => `<tr><td title="${_escHtml(derivedTip(this.lang))}">${x.rank}</td><td>${_escHtml(x.label)}</td>
                     ${cols.map(c => `<td>${cell(c, x)}</td>`).join('')}</tr>`).join('')}</tbody>
             </table></div>
             <div class="rcp-meta">${T.sources}:<ul>${src}</ul>INS — TEMPO Online.</div>`;
@@ -324,6 +325,9 @@ class ComparePage {
         const nameB = name(this.b, sb);
         const section = document.getElementById('cmp-line');
         document.getElementById('cmp-line-title').textContent = this.ui.evolution;
+        const derived = document.getElementById('cmp-derived');
+        derived.textContent = DERIVED_LINE[this.lang] || DERIVED_LINE.ro;
+        derived.classList.remove('hidden');
         section.classList.remove('hidden');
         const chart = echarts.init(document.getElementById('cmp-line-chart'));
         chart.setOption({

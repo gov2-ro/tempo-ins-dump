@@ -11,10 +11,11 @@ see also [charting-ideas.md](charting-ideas.md)
   activity-history. CSV/XLSX and SDMX are unchanged by decision.
   Licence evidence: the TEMPO-Online footer links the OGL-ROU-1.0 PDF.
 
-- [ ] **P3 — OGL follow-up: say which numbers are ours.** Owner (2026-11-29): add a note. Sums, ranks, shares,
-  per-mille, indexes and changes that INS+ computes say "calculat de INS+ din datele INS" (licence condition: do not
-  misrepresent the data); raw INS cells need nothing. In progress (fix/ogl-derived-note).
-  SDMX XML and CSV/XLSX carry no attribution: the owner accepts this (2026-11-29), no change.
+- [x] **P3 — OGL follow-up: say which numbers are ours.** Done 2026-11-29 on `fix/ogl-derived-note` (not deployed);
+  see activity-history. SDMX XML and CSV/XLSX carry no attribution: the owner accepts this (2026-11-29), no change.
+
+- [ ] **P3 — Home page scrolls sideways at 360 px.** The page is 8 px (RO) and 68 px (EN) wider than the screen.
+  Measured 2026-11-29 on main and on `fix/ogl-derived-note` with the same result; cause not traced.
 
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
   from the last full year when a dataset has annual and monthly series (SOM101E headline: 2025, not 2026-09).

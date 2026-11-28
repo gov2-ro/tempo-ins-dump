@@ -2012,6 +2012,8 @@ body.sidebar-open #app {
     overflow-wrap: anywhere;
 }
 
+.derived-line { margin: 4px 0; font-size: 12px; color: var(--text-2); }
+
 .site-disclaimer {
     margin-top: auto;
     padding: 6px 24px;

@@ -441,6 +441,8 @@ class PlaceProfileApp {
     }
 
     _renderComparisonHeader() {
+        const derived = document.getElementById('derived-line');
+        if (derived) derived.textContent = DERIVED_LINE[this.lang] || DERIVED_LINE.ro;
         const kpi = this.data.kpis[this.activeKpiIndex];
         document.getElementById('comparison-kpi-label').textContent = kpi ? this._kl(kpi) : '';
         const meta = document.getElementById('comparison-kpi-meta');

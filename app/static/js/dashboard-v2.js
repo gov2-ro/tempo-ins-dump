@@ -824,7 +824,7 @@ class DashboardV2 {
         }
         const label = Object.entries(this.userFilters).filter(([, v]) => v)
             .map(([, v]) => (Array.isArray(v) ? v : [v]).map(x => String(x).trim()).join(', ')).join(' · ');
-        const card = (title, value, sub) => `<div class="dbv2-kpi dbv2-kpi-sel">
+        const card = (title, value, sub, derived) => `<div class="dbv2-kpi dbv2-kpi-sel"${derived ? ` title="${_escHtml(derivedTip(this.lang))}"` : ''}>
                 <div class="dbv2-kpi-label">${_escHtml(title)}</div>
                 <div class="dbv2-kpi-value">${value}</div>
                 ${sub ? `<div class="dbv2-kpi-sub">${sub}</div>` : ''}</div>`;
@@ -869,7 +869,8 @@ class DashboardV2 {
             }
             const sub = [unit, String(latest).replace(/^Anul\s+/i, '') + (series.size > 1 ? ` (${this.ui.commonPeriod})` : '')]
                 .filter(Boolean).map(_escHtml).join(' · ') + change;
-            return card(series.size > 1 ? name : `${this.ui.selection}: ${name}`, formatNumber(v), sub);
+            return card(series.size > 1 ? name : `${this.ui.selection}: ${name}`, formatNumber(v), sub,
+                change !== '' || isComputedValue(data.aggregation));
         }).join('');
     }
 
@@ -910,9 +911,12 @@ class DashboardV2 {
                 // dataset shape (e.g. split parent) — hide it rather than show 5156%
                 if (k.fill_rate != null && k.fill_rate <= 1) sub = `${this.ui.fillRate}: ${Math.round(k.fill_rate * 100)}%`;
             }
-            const tip = k.provenance ? [aggMethodTitle(k.provenance, this.lang), this.granularityText(k.provenance)]
-                .filter(Boolean).join(' · ') : '';
-            return `<div class="dbv2-kpi" ${k.provenance ? `title="${_escHtml(tip)}"` : ''}>
+            // changes and the trend badge are ours; the headline is ours when it is a sum INS did not confirm
+            const derived = k.format === 'pct' || !!k.badge || (k.key === 'latest' && isComputedValue(k.provenance));
+            const tip = [k.provenance && aggMethodTitle(k.provenance, this.lang),
+                         k.provenance && this.granularityText(k.provenance), derived && derivedTip(this.lang)]
+                .filter(Boolean).join(' · ');
+            return `<div class="dbv2-kpi" ${tip ? `title="${_escHtml(tip)}"` : ''}>
                 <div class="dbv2-kpi-label">${k.label}</div>
                 <div class="dbv2-kpi-value">${value}</div>
                 ${sub ? `<div class="dbv2-kpi-sub">${sub}</div>` : ''}
@@ -957,6 +961,7 @@ class DashboardV2 {
             const sEl = document.getElementById('dbv2-sentences');
             sEl.innerHTML = `<span class="dbv2-sentences-label">${this.ui.brief}</span> ` +
                 ins.sentences.map(s => `<span class="dbv2-sentence">${s}</span>`).join(' ');
+            sEl.title = derivedTip(this.lang);
             sEl.classList.remove('hidden');
             this.renderNotables(ins.notables || [], sEl);
         }
@@ -982,7 +987,9 @@ class DashboardV2 {
         }).join('');
         const more = k.more > 0 ? `<div class="dbv2-byopt-more">${this.ui.byOptionMore(k.more)}</div>` : '';
         const sub = [k.unit, k.period].filter(Boolean).map(_escHtml).join(' · ');
-        return `<div class="dbv2-kpi dbv2-kpi-byopt" ${k.provenance ? `title="${_escHtml(aggMethodTitle(k.provenance, this.lang))}"` : ''}>
+        const tip = [k.provenance && aggMethodTitle(k.provenance, this.lang), derivedTip(this.lang)]   // our order
+            .filter(Boolean).join(' · ');
+        return `<div class="dbv2-kpi dbv2-kpi-byopt" title="${_escHtml(tip)}">
             <div class="dbv2-kpi-label">${_escHtml(k.label)}</div>
             ${sub ? `<div class="dbv2-kpi-sub">${sub}</div>` : ''}
             <div class="dbv2-byopt-list">${rows}</div>${more}
@@ -1000,7 +1007,7 @@ class DashboardV2 {
             const arrow = n.type === 'bottom' ? '▼' : '▲';
             btn.innerHTML = `${arrow} ${n.label}${n.amount ? ` <span class="dbv2-notable-amt">${n.amount}</span>` : ''}`;
             btn.title = (n.type === 'bottom' ? this.ui.notableBottom : this.ui.notableTop)
-                + ' · ' + this.ui.crossFilterHint;
+                + ' · ' + this.ui.crossFilterHint + ' · ' + derivedTip(this.lang);
             btn.addEventListener('click', () => this.setCrossFilter(n.column, n.value));
             host.appendChild(btn);
         }
@@ -2086,6 +2093,8 @@ class DashboardV2 {
             const container = document.getElementById(`dbv2-chart-${chart.id}`);
             container.innerHTML = '';
             const data = slices.get(chart.id);
+            const titleEl = container.parentNode.querySelector('.dbv2-tile-title');
+            titleEl?.removeAttribute('title');
             if (data?.unavailable) {
                 // The policy refused this selection (e.g. the user filtered a
                 // dim into overlapping levels): say why instead of "no data".
@@ -2120,6 +2129,14 @@ class DashboardV2 {
             if (note) bar0?.insertBefore(note, bar0.querySelector('.dbv2-tile-type'));
             const badge = this.sliceBadge(data, chart);
             if (badge) bar0?.insertBefore(badge, bar0.querySelector('.dbv2-tile-type'));
+
+            // A ranking, a computed slice, or a transform that is on: the figures are ours.
+            if (chart.axis === 'ranking' || isComputedValue(data.aggregation)
+                    || transform === 'index' || transform === 'yoy'
+                    || (transform === 'seasonal' && this.metadata.measure === 'non_additive')
+                    || this.tileNorms[chart.id]) {
+                titleEl?.setAttribute('title', derivedTip(this.lang));
+            }
 
             let tileData = data;
             let valueFormat = null;

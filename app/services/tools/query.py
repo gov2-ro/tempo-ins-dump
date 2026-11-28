@@ -191,6 +191,9 @@ def _answer(aid: "_Aid", warnings: list) -> dict:
         recs += [aid.query_rec(M.t(lang, "query.total_alternative", alt=a), a) for a in alts]
     if limits["preview_truncated"] or limits["time_windowed"]:
         recs.append(aid.narrowing_rec())
+    # OGL-ROU-1.0: say which numbers are ours. An INS cell (single_row, aggregate_row) needs nothing.
+    if grouped and rows and (res.get("aggregation") or {}).get("method") in COMPUTED_METHODS:
+        message += " " + M.t(lang, "query.derived_note")
     data = {"columns": columns, "rows": rows, "column_labels": _labels(res),
             "selection": res.get("selection")}
     return C.envelope("query_data", ctx, status=status, reason=reason, message=message, data=data,
@@ -414,6 +417,8 @@ def _refusal_provenance(aid: "_Aid") -> dict:
 # ================================================================== a refusal
 
 SOURCE_TOTAL_REASONS = ("source_total_unchecked", "source_total_mismatch", "no_source_total")
+# The aggregation methods whose value INS+ computes.
+COMPUTED_METHODS = ("sum_partition", "weighted_mean", "unweighted_mean")
 # Served with a caveat, not refused (DP-12): the warning code and its message key.
 SOURCE_TOTAL_CAVEATS = {"source_total_unchecked": "query.total_unchecked_caveat",
                         "no_source_total": "query.no_source_total_caveat"}

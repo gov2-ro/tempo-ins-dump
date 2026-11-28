@@ -1067,3 +1067,15 @@ def test_real_single_age_localitate_child_is_refused_with_a_complete_alternative
     refused = call("query_data", dataset="POP107D_varste_judet", group_by=["TIME_PERIOD"])
     assert refused["status"] in ("unavailable", "error")
     assert refused["reason"] in ("source_total_unchecked", "conflicting_grain", "unknown_dataset")
+
+
+# ================================================================== OGL: which numbers are ours
+
+@pytest.mark.parametrize("lang,note", [("en", "Computed by INS+ from INS data."),
+                                       ("ro", "Calculat de INS+ din datele INS.")])
+def test_a_computed_sum_says_it_is_ours_and_an_ins_cell_does_not(env, lang, note):
+    ours = q(dataset="GENY", group_by=["TIME_PERIOD"], lang=lang)          # sum_partition
+    cell = q(dataset="GENX", group_by=["TIME_PERIOD"], lang=lang)          # INS's Total row
+    raw = q(dataset="GENY", lang=lang)                                     # raw rows
+    assert note in ours["message"]
+    assert note not in cell["message"] and note not in raw["message"]

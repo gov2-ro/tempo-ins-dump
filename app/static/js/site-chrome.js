@@ -128,6 +128,23 @@ function insAttributionHtml(code, sourceUpdated, lang) {
     return text;
 }
 
+/** OGL-ROU-1.0: say which numbers are ours. `DERIVED_TIP` is the tooltip of a computed figure;
+ *  `DERIVED_LINE` the visible line of a page that shows computed figures. A raw INS cell, or a total
+ *  INS publishes, gets neither. */
+const DERIVED_TIP = { ro: 'Calculat de INS+ din datele INS', en: 'Computed by INS+ from INS data' };
+const DERIVED_LINE = {
+    ro: 'Totalurile, clasamentele și variațiile sunt calculate de INS+ din datele INS.',
+    en: 'INS+ computes the totals, rankings and changes from INS data.',
+};
+const derivedTip = lang => DERIVED_TIP[lang] || DERIVED_TIP.ro;
+/** A value INS+ computes: an aggregation (`src` is a /data aggregation or a provenance block) that
+ *  INS's published total did not confirm. */
+function isComputedValue(src) {
+    const check = src?.source_check;
+    return ['sum_partition', 'weighted_mean', 'unweighted_mean'].includes(src?.method)
+        && !(check && check.checked !== false);
+}
+
 /** The "not an official INS site" line on every page: in the page's own footer when it has one
  *  with an empty notice (index.html writes its notice itself), else in a footer of its own. */
 function renderDisclaimer(lang) {

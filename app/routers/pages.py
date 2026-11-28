@@ -144,7 +144,8 @@ def _source_line(code: str, facts: dict, lang: str) -> str:
     text = e(att.sentence(code, facts.get("source_updated"), lang))
     for words, url in (("TEMPO-Online", att.tempo_url(code, lang)), (licence, att.LICENCE_URL)):
         text = text.replace(words, f'<a href="{e(url)}" rel="noopener">{words}</a>', 1)
-    return f'<p class="dbv2-ssr-source">{text}.</p>'
+    return (f'<p class="dbv2-ssr-source">{text}.</p>'
+            f'<p class="dbv2-ssr-source dbv2-ssr-derived">{e(att.DERIVED_LINE["en" if lang == "en" else "ro"])}</p>')
 
 
 def _notes_html(code: str, en: bool) -> str:

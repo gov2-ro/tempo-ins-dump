@@ -284,10 +284,12 @@ def rank_entities(args, ctx):
         data["aggregates"] = aggregates
     if published:
         data["value_source"] = "ins_published"
-    return C.envelope("rank_entities", ctx, status=status, reason=reason,
-                      message=M.t(lang, "rank.published_message", n=len(rows), year=year) if published
-                      else M.t(lang, "rank.message", k=min(args.top_k, len(rows)), n=len(rows), year=year,
-                               scope=scope.get("description", "")),
+    message = (M.t(lang, "rank.published_message", n=len(rows), year=year) if published
+               else M.t(lang, "rank.message", k=min(args.top_k, len(rows)), n=len(rows), year=year,
+                        scope=scope.get("description", "")))
+    if rows:       # the order is ours, also over INS's published cells
+        message = f"{message.rstrip()} {M.t(lang, 'rank.derived_order_note' if published else 'query.derived_note')}"
+    return C.envelope("rank_entities", ctx, status=status, reason=reason, message=message,
                       data=data, provenance=prov, warnings=warnings,
                       limits={"returned_rows": len(data["rows"]), "total_rows": len(rows),
                               "source_complete": True, "preview_truncated": False})
