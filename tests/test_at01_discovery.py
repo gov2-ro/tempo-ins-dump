@@ -865,7 +865,7 @@ def test_value_lookup_carries_the_source_for_citation(env):
 
 # ------------------------------------------------------------------ pinned real generation
 
-PINNED = "24871b06"
+PINNED = "82da1042"
 
 
 @pytest.fixture
@@ -880,7 +880,7 @@ def real():
 @pytest.mark.corpus
 def test_corpus_long_time_axis_is_reachable(real):
     # Generation-independent: the expected periods come from the parquet itself, read directly
-    # (INS adds months on each refresh: 2026-06 / 270 periods on 9b3e065d, 2026-09 / 273 on 24871b06).
+    # (INS adds months on each refresh: 2026-06 / 270 periods on 9b3e065d, 2026-09 / 273 on 82da1042).
     import duckdb
     from app.config import PARQUET_DIR
     n, first, last = duckdb.connect().execute(
@@ -891,7 +891,7 @@ def test_corpus_long_time_axis_is_reachable(real):
     t = d["time"]
     assert t["frequency"] == "monthly" and (t["first"], t["last"]) == (first, last)
     assert t["periods_with_data"] == n
-    assert t["metadata_range"]["last"] <= t["last"]     # narrower on 9b3e065d, equal on 24871b06
+    assert t["metadata_range"]["last"] <= t["last"]     # narrower on 9b3e065d, equal on 82da1042
     got, off = [], 0
     while off is not None:
         page = call("find_dimension_values", dataset="AMG157G", column="TIME_PERIOD", limit=100, offset=off)

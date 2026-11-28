@@ -679,7 +679,7 @@ def test_the_new_texts_exist_in_both_languages_and_name_the_county_and_the_level
 
 # ================================================================== the real generation (read-only copy)
 
-PINNED = "24871b06"
+PINNED = "82da1042"
 
 
 @pytest.mark.corpus

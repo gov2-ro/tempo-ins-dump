@@ -468,23 +468,24 @@ def _generation_id():
 
 
 @pytest.mark.corpus
-def test_real_single_age_child_is_disclosed_as_zero_to_84():
-    """Generation 24871b06 (same numbers as 9b3e065d): the locality child sums to 21,179,764 for 2026, INS
+def test_real_single_age_child_that_misses_ins_total_is_refused():
+    """Generation 82da1042 (same numbers as 9b3e065d): the locality child sums to 21,179,764 for 2026, INS
     publishes 21,646,220; the 466,456 difference are the people aged 85+, who
-    exist only in the grouped-age sibling."""
-    if not _generation_id().startswith("24871b06"):
-        pytest.skip("pinned to generation 24871b06 (served 2026-11-25)")
+    exist only in the grouped-age sibling. The INS check records the mismatch
+    (DP-12 B), so the sum is not reported. The synthetic test above keeps the
+    age-range disclosure."""
+    if not _generation_id().startswith("82da1042"):
+        pytest.skip("pinned to generation 82da1042 (served 2026-11-28)")
     from app.db import get_conn
     from app.services.data_query import run_query
     conn = get_conn()
     year = {"TIME_PERIOD": ["2026"]}
     child = run_query(conn, "POP107D_varste_localitate", year, ["TIME_PERIOD"])
-    assert not child.get("unavailable") and child["aggregation"]["outcome"] == "valid_total"
-    assert child["rows"] == [["2026", 21179764.0]]                    # the value is unchanged
-    assert child["scope"]["domain_complete"] is False
-    assert child["scope"]["restrictions"] == [
-        {"column": "AGE", "kind": "age_range", "covered": [[0, 84]], "domain": [0, None],
-         "requested": False}]
+    assert child["unavailable"] and child["rows"] == []
+    assert child["aggregation"]["reason"] == "source_total_mismatch"
+    ours, ins, status = conn.execute(
+        "SELECT ours, ins, status FROM kpi_total_checks WHERE matrix_code = 'POP107D_varste_localitate'").fetchone()
+    assert (ours, ins, status) == (21179764.0, 21646220.0, "mismatch")
     # the grouped-age sibling holds everyone: no age restriction (null: other
     # partitions are only metadata-verified), and the 85+ band closes the gap
     sib = run_query(conn, "POP107D_grupe_localitate", year, ["TIME_PERIOD"])
@@ -493,4 +494,4 @@ def test_real_single_age_child_is_disclosed_as_zero_to_84():
     band = run_query(conn, "POP107D_grupe_localitate", {**year, "AGE": ["85 ani si peste"]}, ["TIME_PERIOD"])
     assert band["rows"] == [["2026", 466456.0]]
     assert band["scope"]["restrictions"][0]["requested"] is True
-    assert child["rows"][0][1] + band["rows"][0][1] == sib["rows"][0][1]
+    assert ours + band["rows"][0][1] == sib["rows"][0][1]

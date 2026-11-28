@@ -1,4 +1,4 @@
-"""PKG-TOOLS F1 on the served corpus (read-only), pinned to generation 24871b06 (re-pinned from 062bd2b0)."""
+"""PKG-TOOLS F1 on the served corpus (read-only), pinned to generation 82da1042 (re-pinned from 062bd2b0)."""
 import pytest
 
 from at01_fixtures import call

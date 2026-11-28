@@ -1064,7 +1064,7 @@ def test_a_restricted_source_scope_makes_the_result_partial(env, monkeypatch):
 
 # ------------------------------------------------------------ real corpus (read-only, generation-pinned)
 
-PINNED = "24871b06"
+PINNED = "82da1042"
 
 
 @pytest.fixture
@@ -1110,7 +1110,7 @@ def test_real_refusals(real):
         return call("compare_periods", dataset=code, lang="en", **kw)
     # POP107A's AGE spans singles and bands. Until 9b3e065d it was refused (overlapping_levels); since the
     # 2026-11-22 structure profile both levels are verified (age_w1, age_w5), so the policy keeps one level
-    # and the result is partial. No geo dataset in 24871b06 is still refused for overlapping levels: the
+    # and the result is partial. No geo dataset in 82da1042 is still refused for overlapping levels: the
     # refusal itself is covered by the synthetic tests above.
     e = run("POP107A")
     agg = e["provenance"]["aggregation"]
