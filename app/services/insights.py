@@ -285,7 +285,8 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
     source_check = None
     if period_totals:
         reason, source_check = _source_total_gate(conn, matrix_code, decision,
-                                                  latest_period=period_totals[-1][0])
+                                                  latest_period=period_totals[-1][0],
+                                                  latest_value=period_totals[-1][1])
         if _withholds_source_total(reason):
             suppressed.append({'key': 'latest', 'outcome': ap.UNAVAILABLE,
                                'reason': reason, 'column': None})

@@ -584,7 +584,27 @@ def _norm_period(p) -> str | None:
     return parse_time_period(s) or s
 
 
-def source_total_gate(conn, matrix_code, decision, latest_period=None):
+def _child_match(conn, parent, period, value) -> dict | None:
+    """source_check from a split child's match of `period` whose summed value is `value`."""
+    if value is None:
+        return None
+    try:
+        rows = conn.execute(
+            "SELECT k.matrix_code, k.period, k.ours, k.ins, k.rel FROM dataset_splits s "
+            "JOIN kpi_total_checks k ON k.matrix_code = s.sub_matrix_code "
+            "WHERE s.parent_matrix_code = ? AND k.status = 'match' ORDER BY k.matrix_code",
+            [parent]).fetchall()
+    except duckdb.CatalogException:
+        return None
+    want = _norm_period(period)
+    for code, p, ours, ins, rel in rows:
+        if _norm_period(p) == want and ours is not None \
+                and abs(float(ours) - float(value)) <= 1e-9 * max(1.0, abs(float(value))):
+            return {'source': 'INS', 'period': p, 'value': ins, 'relative_diff': rel, 'via': code}
+    return None
+
+
+def source_total_gate(conn, matrix_code, decision, latest_period=None, latest_value=None):
     """(reason to withhold | None, source_check | None) for a summed KPI.
 
     kpi_total_checks holds, per dataset, how its summed latest KPI compared with
@@ -600,6 +620,11 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
     nothing about this number, so it counts as unchecked. Callers that pass no period are
     unchanged. A `mismatch` of any period still withholds: a sum is never published on an
     older check's authority.
+
+    `latest_value`: the KPI value (insights). When the parent's own match is of another period,
+    a split child's match vouches instead if it is of the KPI's period and its sum is this same
+    number (SOM101E: the parent row is 2026-09, its _anual_localitate child matched 2025 with the
+    same total). The child must be the same sum, not a similar one: equal within 1e-9.
     """
     summed = [d for d in (decision.dimensions if decision else [])
               if d.get('treatment') in ('partition', 'level')]
@@ -614,6 +639,9 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None):
     status = row.get('status')
     if status == 'match' and latest_period is not None \
             and _norm_period(row.get('period')) != _norm_period(latest_period):
+        child = _child_match(conn, matrix_code, latest_period, latest_value)
+        if child:
+            return None, child
         row, status = {}, None              # another period: as if INS had not been asked
     if status == 'mismatch':
         return 'source_total_mismatch', None
