@@ -5,6 +5,16 @@
 
 
 
+## 2026-11-29 — Independent audit of the live site
+
+- What: read-only audit of `ins.gov2.ro` and `api-ins.gov2.ro` at commit 984955a (security, data correctness, browser crawl,
+  accessibility, SEO, performance). Report: `docs/reports/site-audit-2026-11-29.md`. No code changed.
+- Fix first: reflected XSS via `/?code=` (`explore-app.js:1503`); summed KPIs that add a total to its parts (LOC108C/D/E,
+  AMG1010, SAN107A, SAN108A); home "recently updated" badges from `dataset_trends` contradict the dataset pages; the
+  largest CSV exports fail.
+- Limits: numbers were not compared with INS TEMPO (plain HTTP on :8077, unreachable from the audit container); Ask was
+  not called; no load testing.
+
 ## 2026-11-29 — Source sentence on the static dataset page (fix/static-attribution)
 
 - Why: the live smoke after the first VPS promotion found that `dataset-v2.html?code=X`, the URL the site's own links use,

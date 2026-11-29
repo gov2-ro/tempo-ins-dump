@@ -167,4 +167,36 @@ the one page tested.
 
 ## 7. Browser crawl
 
-_Pending — see the addendum below._
+Playwright, desktop 1366 px and mobile 390 px, RO and EN, 12 datasets, 5 place pages.
+No uncaught exceptions and no horizontal overflow at 390 px on the pages crawled.
+
+1. **Split-parent codes are missing from the static build, so related links are dead**
+   (confirmed; re-checked: `/rec/datasets/POP105A.ro.json.gz` 404, `/dataset/POP107A/` 404,
+   `api-ins.gov2.ro/api/datasets/POP107A` 200).
+   - `/dataset/POP107D/`: 3 of 5 "Compară →" links target POP105A/POP106A/POP107A.
+     `/dataset/AMG130M/`: all 5 target missing codes. 9 of 15 sampled links are dead.
+   - The compare page then shows only "POP105A not found". `api.html` examples use POP107A.
+2. **CSV/XLSX/evidence on large datasets fail with an English message in Romanian mode**
+   (confirmed): `/dataset/POP107D/` → `alert("Descărcarea a eșuat: This selection needs
+   25.6 MB of data, more than the static site loads at once (12 MB)…")`.
+   Source: `app/static/js/engine/static-api.js:222`, `engine/evidence.js:122`.
+3. **"ani individuali" on POP107D** (confirmed, 2/2): the selection block reads "Total
+   indisponibil: verificare statistică eșuată"; same 12 MB budget is the likely cause.
+4. **Compare chart puts annual and monthly series on one category axis** (confirmed):
+   `/compare.html?a=AMG130M&b=FOM106B`; axis titles "count"/"currency" in Romanian mode.
+5. **Ask page**: fully disabled on the static site yet still in the main nav; mixed RO/EN
+   strings in both languages (`app/static/ask.html:594-626`) (confirmed).
+6. **English mode keeps Romanian number formatting in places** (confirmed): "Avg. net salary
+   4.959 RON/month"; "21.646.220" next to "2,108,049" on one page.
+7. **Unknown URLs show a bare Apache 404** with "…error was encountered while trying to use an
+   ErrorDocument" — the ErrorDocument is misconfigured (confirmed).
+8. **Search does not find places**: "Brasov", "Brașov", "Timișoara" return unrelated datasets (confirmed).
+9. **Small** (confirmed unless noted): place breadcrumb stays Romanian in English
+   (`place-page.js:229`); stray ";" in breadcrumbs ("A.4 FORTA DE MUNCA ; ›"); empty unlabelled
+   county filter input on `/dataset/POP105A_judete_varste/`; missing diacritics in labels
+   ("Brasov", "Iasi" next to "Municipiul București"); page title stays English after
+   language switch + Back (suspected); XLSX loads its library from `cdnjs.cloudflare.com` on
+   click (`app/static/js/api.js:198`); the three `statistici.insse.ro` links are plain `http://`.
+
+Not tested: XLSX export (cdnjs unreachable from the audit container), Ask submission, dark
+theme, ~40 external documentation links, the full set of ~995 `number.html` links (4 sampled).
