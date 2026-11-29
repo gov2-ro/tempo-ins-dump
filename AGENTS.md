@@ -348,7 +348,9 @@ default. Details: [docs/DEPLOY-STATIC.md](docs/DEPLOY-STATIC.md).
 ## Working Style
 - Act as a senior full-stack developer; suggest improvements/optimizations proactively
 - Keep answers concise; challenge assumptions rather than just agreeing
-- If a request is ambiguous, ask follow-up questions before working
+- Decide and go on; do not ask the owner (owner rule, 2026-11-29). Ask only before a step that spends paid API
+  budget (LLM calls) or needs large disk space (several GB). State each choice you made, and why, in the report.
+  Push, deploy, promotion and the static upload still need the owner's yes, as this file says elsewhere.
 - For large files (>300 lines) or complex changes, plan BEFORE editing; break refactors into independently functional chunks
 - Less code = less debt — make minimal, targeted changes; do not add files unless necessary
 - For complex changes, add a debug-mode flag with verbose logging
