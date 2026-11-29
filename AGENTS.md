@@ -83,8 +83,9 @@ Read-only corpus audit: `python scripts/audit-corpus.py --data-dir data`.
 their label matching agrees), `split_rules.py` (split-rule engine for stage 12),
 `tempo_http.py` (TEMPO response rules for the fetchers: UTF-8 with a cp1250 fallback, and the
 HTTP-200 "could not be returned" error envelope, which is a retryable failure, not an empty dataset).
-`update-pipeline.py` runs a one-cell data probe (POP107A) first and exits 1 before any state change
-when it fails.
+`update-pipeline.py` runs a one-cell data probe (POP107A) first. It exits 4 before any state change when
+it aborts before any matrix (probe, news page or CSV, context fetch, unreadable state file); exit 1 means
+required matrix failures. `scripts/refresh-run.py` fails the run on 4 and builds no candidate when nothing was touched.
 
 Other root scripts: `generate_sdmx_yaml.py`, `build-geo-regions.py`,
 `duckdb-browser.py` (Flask DB/parquet explorer, :5000),

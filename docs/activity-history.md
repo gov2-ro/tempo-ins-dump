@@ -34,6 +34,17 @@
 - The home notice keeps "not an official Romanian Government project": "gov2" can suggest government.
 - Not changed: CSV/XLSX (neither format has a metadata row), SDMX XML, the tool envelope and its codes.
 
+## 2026-11-29 — VPS rehearsals; refresh run stops on a pre-run abort
+
+- VPS rehearsal 1 (ins-vps-2711, 3 codes, no deploy) failed on two install gaps: `html5lib` (news page) and the
+  DuckDB `fts` extension (search index). Both are now in `requirements-pipeline.txt` and `hz-5-record.md` §7.
+- It also showed a bug: an aborted news fetch exited 1 like "some matrices failed", so the run went on with 0
+  touched codes. `update-pipeline.py` now exits 4 when it aborts before any matrix (news page or CSV, INS probe,
+  context fetch, state file); exit 1 stays "some matrices failed". `refresh-run.py` fails the feed on 4, or on 1
+  without this run's `last_run` record. With no touched code it stops with `no_changes` (or `failed`) and builds no
+  candidate. A `--matrix` run no longer fetches the news page. Built by ins-local-2711-2 (fix/refresh-abort).
+- Linux timings (2 vCPU): manifest 502 s and audit 509 s (Mac about 95–99 s), about 0.8 GB peak RSS each.
+
 ## 2026-11-28 — DP-12 C: a split child's check confirms the parent KPI
 
 - A parent's own INS check can be of another period than its KPI (SOM101E: the check is 2026-09 monthly, the KPI is
