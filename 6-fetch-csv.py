@@ -59,6 +59,11 @@ requests.packages.urllib3.disable_warnings(category=InsecureRequestWarning)
 REQUEST_TIMEOUT = (30, 600)
 # Waits between retries of one county (about 8.5 min in all: a short INS outage or a laptop wake).
 COUNTY_RETRY_WAITS = (30, 60, 120, 300)
+# Short waits before a matrix request is given up when the answer is not a CSV.
+BODY_RETRY_WAITS = (5, 20, 60)
+# Wait before the retry with 'Total' options. INS can send a bare header for a short time
+# (EXP101A, VPS 2026-11-29: both requests, 0.1 s apart, had no rows).
+TOTALS_RETRY_WAIT = 60
 
 # Set up logging
 logging.basicConfig(level=logging.INFO,
@@ -150,11 +155,53 @@ def count_csv_rows(file_path: str) -> int:
         with open(file_path, 'r', encoding='utf-8') as f:
             lines = f.readlines()
             # Count non-empty lines, excluding the header
+            if is_header_only("".join(lines)):
+                return 0
             data_rows = len([line for line in lines[1:] if line.strip()])
             return data_rows
     except Exception as e:
         logger.error(f"Error counting rows in {file_path}: {e}")
         return -1
+
+def is_header_only(text: str) -> bool:
+    """True for a real CSV header with no data rows: comma-separated, last column "Valoare".
+
+    A dimension label can contain a newline (EXP102A), so the header may span lines.
+    """
+    columns = text.strip().split(",")
+    return len(columns) > 1 and columns[-1].strip() == "Valoare"
+
+
+def is_cell_limit_message(text: str) -> bool:
+    low = text.lower()
+    return ('celule' in low and '30000' in low) or ('pragul' in low and 'celule' in low)
+
+
+def post_pivot(matrix_code: str, url: str, payload: Dict, headers: Dict, timeout):
+    """POST one pivot query. Return the response when its body can be read as an answer:
+    a CSV header (with or without rows), several lines, or the cell-limit message.
+
+    An empty body, the error sentence or any other single line is not an answer (INS sends
+    those when degraded). Retry shortly, then raise FetchIncomplete, so that it never
+    counts as an empty dataset.
+    """
+    for wait in BODY_RETRY_WAITS + (None,):
+        response = requests.post(url, json=payload, headers=headers, verify=False, timeout=timeout)
+        response.raise_for_status()
+        text = decode_body(response.content)
+        if not is_error_envelope(text) and (
+                is_header_only(text) or is_cell_limit_message(text)
+                or len([line for line in text.splitlines() if line.strip()]) > 1):
+            return response
+        logger.warning(f"{matrix_code} - INS answer is not a CSV | Status: {response.status_code} | "
+                       f"Response headers: {dict(getattr(response, 'headers', {}))} | "
+                       f"{len(response.content)} bytes: {text[:500]!r}")
+        if wait is None:
+            raise FetchIncomplete(f"FAILED: {matrix_code} - INS returned no CSV "
+                                  f"({'empty body' if not text.strip() else 'unexpected text'})")
+        tqdm.write(f"{matrix_code}: INS returned no CSV, retrying in {wait} s")
+        time.sleep(wait)
+
 
 def calculate_cell_count(matrix_def: Dict, include_totals: bool = False) -> int:
     """
@@ -606,11 +653,8 @@ def fetch_by_generic_chunks(matrix_code: str, matrix_def: Dict, output_dir: str,
         payload = convert_to_pivot_payload(modified, matrix_code, include_totals=False)
 
         try:
-            response = requests.post(url, json=payload, headers=headers, verify=False, timeout=60)
-            response.raise_for_status()
+            response = post_pivot(f"{matrix_code} chunk {i}", url, payload, headers, 60)
             text = response.content.decode('utf-8', errors='ignore')
-            if is_error_envelope(decode_body(response.content)):
-                raise RuntimeError("INS error message instead of data")
         except Exception as e:
             logger.error(f"{matrix_code} chunk {i} - request error: {e}")
             tqdm.write(f"GENERIC-CHUNK FAILED: {matrix_code} chunk {i}: {e}")
@@ -623,8 +667,6 @@ def fetch_by_generic_chunks(matrix_code: str, matrix_def: Dict, output_dir: str,
             return False
 
         lines = [l for l in text.splitlines(keepends=True) if l.strip()]
-        if not lines:
-            continue
         if header_row is None:
             header_row = lines[0]
         elif lines[0] != header_row:
@@ -772,8 +814,7 @@ def fetch_insse_pivot_data(matrix_code: str, matrix_def: Dict, output_dir: str, 
     try:
         # Make request
         tqdm.write(f"Making pivot request for {matrix_code}")
-        response = requests.post(url, json=payload, headers=headers, verify=False, timeout=REQUEST_TIMEOUT)
-        response.raise_for_status()
+        response = post_pivot(matrix_code, url, payload, headers, REQUEST_TIMEOUT)
 
         # Check for cell limit error from INS API
         # Error message: "Selectia dvs actuala ar solicita X celule... pragul de 30000 de celule"
@@ -784,14 +825,6 @@ def fetch_insse_pivot_data(matrix_code: str, matrix_def: Dict, output_dir: str, 
             tqdm.write(error_msg)
             logger.warning(f"{matrix_code}.csv - {error_msg} | Response: {response_text[:500]}")
             # Don't save the error response as a CSV file
-            raise FetchIncomplete(error_msg)
-
-        # A failed query answers 200 with one sentence. Never save it: it would read as
-        # a header-only CSV and end as "empty dataset" (exit 3, never retried).
-        if is_error_envelope(decode_body(response.content)):
-            error_msg = f"FAILED: {matrix_code} - INS returned its error message instead of data"
-            tqdm.write(error_msg)
-            logger.warning(f"{matrix_code}.csv - {error_msg} | Response: {response_text[:300]}")
             raise FetchIncomplete(error_msg)
 
         # Save CSV response
@@ -878,14 +911,12 @@ def fetch_insse_pivot_data(matrix_code: str, matrix_def: Dict, output_dir: str, 
                 # Create new payload with totals included
                 payload_with_totals = convert_to_pivot_payload(matrix_def, matrix_code, include_totals=True)
 
-                # Make retry request
-                retry_response = requests.post(url, json=payload_with_totals, headers=headers, verify=False, timeout=REQUEST_TIMEOUT)
-                retry_response.raise_for_status()
+                # Make retry request, after a pause: an immediate one repeats a transient answer
+                time.sleep(TOTALS_RETRY_WAIT)
+                retry_response = post_pivot(matrix_code, url, payload_with_totals, headers, REQUEST_TIMEOUT)
 
                 # Check for cell limit error on retry
                 retry_text = retry_response.content.decode('utf-8', errors='ignore')
-                if is_error_envelope(decode_body(retry_response.content)):
-                    raise FetchIncomplete(f"{matrix_code}: INS returned its error message on the Totals retry")
                 if ('celule' in retry_text.lower() and '30000' in retry_text) or \
                    ('pragul' in retry_text.lower() and 'celule' in retry_text.lower()):
                     error_msg = f"RETRY FAILED: {matrix_code} - Query with Totals exceeds INS API cell limit (30,000 cells)"
@@ -920,6 +951,7 @@ def fetch_insse_pivot_data(matrix_code: str, matrix_def: Dict, output_dir: str, 
                             tqdm.write(f"Failed to fetch diagnostic Excel/HTML: {e}")
 
             except FetchIncomplete:
+                pathlib.Path(output_file).unlink(missing_ok=True)   # not fetched: no header-only file
                 raise
             except Exception as e:
                 tqdm.write(f"RETRY EXCEPTION: Failed to retry {matrix_code} with Totals: {e}")

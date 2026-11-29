@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import duckdb
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -192,14 +193,42 @@ def test_strict_makes_optional_failure_fatal(pipe):
 
 
 def test_empty_dataset_is_recorded_not_retried(pipe):
-    pipe.feed([("05.05.2026", "AAA1")])
-    pipe.rcs[("6-fetch-csv.py", "AAA1")] = 3
+    pipe.feed([("05.05.2026", "BBB2")])            # nothing in the corpus for it
+    pipe.rcs[("6-fetch-csv.py", "BBB2")] = 3
     assert pipe.go() == 0
     st = pipe.state()
-    assert st["matrices"]["AAA1"]["outcome"] == "empty"
+    assert st["matrices"]["BBB2"]["outcome"] == "empty"
     assert st["retry"] == {}
+    assert "9-csv-to-parquet.py" not in pipe.scripts("BBB2")
+    assert st["last_run"]["empty"] == ["BBB2"]
+
+
+def write_parquet(path, rows):
+    duckdb.connect().execute(f"COPY (SELECT 1 AS v FROM range({rows})) TO '{path}' (FORMAT parquet)")
+
+
+@pytest.mark.parametrize("where", ["unreadable parent", "parent", "split child"])
+def test_empty_answer_for_a_served_matrix_is_a_failure_and_retried(pipe, where):
+    if where == "parent":
+        write_parquet(pipe.parquet, 2)
+    elif where == "split child":
+        pipe.parquet.unlink()
+        pipe.children["AAA1"] = ["AAA1_x"]
+        write_parquet(pipe.parquet.with_name("AAA1_x.parquet"), 2)
+    pipe.seed_watermark()
+    pipe.feed([("05.05.2026", "AAA1")])
+    pipe.rcs[("6-fetch-csv.py", "AAA1")] = 3
+    assert pipe.go() == 1
+    st = pipe.state()
+    assert st["matrices"]["AAA1"]["outcome"] == "failed" and "AAA1" in st["retry"]
+    assert st["last_run"]["failed"] == ["AAA1"] and st["last_run"]["empty"] == []
+    assert st["watermark"] == STATE_OLD_WM
     assert "9-csv-to-parquet.py" not in pipe.scripts("AAA1")
-    assert st["last_run"]["empty"] == ["AAA1"]
+
+
+def test_a_zero_row_parquet_is_not_data(pipe):
+    write_parquet(pipe.parquet, 0)
+    assert pipe.mod.corpus_has_data("AAA1") is False
 
 
 def test_fetch_context_failure_aborts_before_matrices(pipe):

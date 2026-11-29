@@ -60,6 +60,8 @@ def stage6(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)            # stage 6 resolves data/ from cwd
     mod = load()
     monkeypatch.setattr(mod, "CHUNK_DELAY", 0)
+    monkeypatch.setattr(mod, "BODY_RETRY_WAITS", ())
+    monkeypatch.setattr(mod, "TOTALS_RETRY_WAIT", 0)
     metas = tmp_path / "data" / "2-metas" / "ro"
     metas.mkdir(parents=True)
     return mod, metas
@@ -107,6 +109,22 @@ def test_failed_chunk_fails_the_matrix_and_leaves_no_file(stage6, monkeypatch):
     assert mod.main(["--matrix", "EXPBIG", "--force"]) == mod.EXIT_FETCH_FAILED == 1
     assert not Path("data/4-datasets/ro/EXPBIG.csv").exists()   # not "fetched" for the next run
     assert not list(Path("data/4-datasets/ro").glob("*.part"))
+
+
+def test_chunk_with_an_empty_body_fails_instead_of_being_skipped(stage6, monkeypatch):
+    mod, metas = stage6
+    write_meta(metas, "EXPBIG", N_GROUPS)
+    ins = FakeINS()
+
+    def post(url, **kw):
+        r = ins(url, **kw)
+        if ins.calls == 4:
+            r.content = b""
+        return r
+
+    monkeypatch.setattr(mod.requests, "post", post)
+    assert mod.main(["--matrix", "EXPBIG", "--force"]) == mod.EXIT_FETCH_FAILED
+    assert not Path("data/4-datasets/ro/EXPBIG.csv").exists()
 
 
 def test_chunk_with_different_header_fails(stage6, monkeypatch):
