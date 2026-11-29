@@ -67,6 +67,16 @@ if [ "$STATIC_ONLY" = 0 ] && [ -n "$BASE_GEN" ] && [ "$BASE_GEN" != "$NOW_GEN" ]
     die "run $RUN_ID was built on generation ${BASE_GEN:0:8}, but $PIPE/data is ${NOW_GEN:0:8}: another run was promoted since. Start a new run."
 fi
 [ "$STATIC" = 0 ] || [ -f "$RUN/static/static-manifest.json" ] || die "$RUN has no gated static build (use --no-static to skip it)"
+# A --static-codes build holds a few datasets; uploading it would replace the whole public site
+# (VPS rehearsal 3). Only a run that recorded static_scope "full" may upload. A run without the
+# field predates the rule and is refused too.
+STATIC_SCOPE="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('static_scope') or '')" "$RUN/status.json" 2>/dev/null || true)"
+if [ "$STATIC" = 1 ] && [ "$STATIC_SCOPE" != full ]; then
+    if [ "$APPLY" = 1 ]; then
+        die "run $RUN_ID has static scope '${STATIC_SCOPE:-unknown}', not 'full': its static build must not replace the site. Use --no-static."
+    fi
+    say "WARNING: static scope '${STATIC_SCOPE:-unknown}', not 'full': --apply will refuse the static upload (use --no-static)."
+fi
 # One writer at a time: hold the refresh run's lock while promoting (the lock is on this shell's fd 9).
 exec 9>"$PIPE/run.lock"
 python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null || die "a refresh run holds $PIPE/run.lock"

@@ -240,6 +240,13 @@ def feed_aborted(rc: int, last_run: dict, started_iso: str) -> str | None:
 
 
 # --------------------------------------------------------------------------- pieces
+def promote_command(run_id: str, static_scope: str) -> str:
+    """The approval command for the notification. A subset static build must never be uploaded
+    over the whole site, so its command promotes the API and data only."""
+    flag = "" if static_scope == "full" else " --no-static"
+    return f"bash scripts/deploy/hetzner/promote.sh --apply{flag} {run_id}"
+
+
 def touched_codes(run_data: Path, since_started: str) -> list[str]:
     """Parents refreshed in this run (state) plus their registered children."""
     import duckdb
@@ -510,6 +517,9 @@ def run(args) -> int:
         # ---- static build + gate
         static = run_dir / "static"
         build = [py, CODE / "scripts/build-static.py", "--out", static, "--base-url", args.static_base_url]
+        # promote.sh uploads the static build over the whole site: it refuses a subset (VPS rehearsal 3).
+        status["static_scope"] = "subset" if args.static_codes else "full"
+        status["static_codes"] = [c.strip() for c in (args.static_codes or "").split(",") if c.strip()]
         if args.static_codes:
             build += ["--codes", args.static_codes]
             status["notes"].append(f"static build limited to --codes {args.static_codes} (rehearsal subset)")
@@ -543,13 +553,15 @@ def run(args) -> int:
         status["last_success"] = today.isoformat()
         status["last_candidate_run_id"] = run_id
         status["pending_since"] = None
-        status["promote"] = f"bash scripts/deploy/hetzner/promote.sh --apply {run_id}"
+        status["promote"] = promote_command(run_id, status["static_scope"])
         _prune(base, keep=args.keep_runs, protect=run_id)
         msg = (f"TEMPO refresh {run_id}: {outcome}. Generation {status['generation'][:8]}, "
                f"{status['touched']['count']} datasets touched, {len(failed)} failed "
                f"({', '.join(failed[:5])}), retry set {len(status['feed']['retry_set'])}. "
                f"DB {status['db_bytes_before'] / 1e6:.0f} -> {status['db_bytes_after'] / 1e6:.0f} MB. "
-               f"Gates passed. Approve: {status['promote']}")
+               f"Gates passed. Approve: {status['promote']}"
+               + (" (the static build is a subset: promote.sh refuses to upload it)"
+                  if status["static_scope"] != "full" else ""))
         rc = finish(outcome)
         notify(msg)
         return rc
