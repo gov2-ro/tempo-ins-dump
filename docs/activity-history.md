@@ -5,6 +5,22 @@
 
 
 
+## 2026-11-29 — HZ-5c: plain-language summary per refresh candidate (fix/candidate-summary)
+
+- Why: the owner could not judge "Candidate 0f1fe1d7". An approval must say what changes on the site. Brief:
+  `docs/plans/hz-5c-candidate-summary.md`; built by a Sonnet agent, reviewed by the coordinator.
+- `scripts/candidate-summary.py RUN_DIR --served DATA_DIR` writes `summary.md` and `summary.json`. It reads only.
+  Contents: the kind (TEST RUN / WEEKLY RUN), a deterministic verdict from `status.json`, changed datasets (new
+  period, revised values, no visible change), added or removed datasets, INS total checks, failed datasets, code
+  commits, and a technical footer.
+- `refresh-run.py` runs it as a non-required step and builds the notification from it (under 3,500 bytes; "Summary
+  unavailable" when the step fails). `promote.sh` without `--apply` prints `summary.md` first; its guards are unchanged.
+- `status.json` gains `kind`, `code_commit` and `code_dirty`. The candidate code folder gains `CODE_COMMIT`, which
+  promote.sh's rsync puts at `current/CODE_COMMIT`.
+- Non-obvious: the served code commit is unknown until the first release promoted from this version. A skipped API
+  parity check, or any failed step other than the feed, gives "Do not publish".
+- Coordinator fix: the verdict says "1 dataset failed and keeps its old data" (singular).
+
 ## 2026-11-29 — Owner approvals: push, VPS cron, first VPS promotion (pending its test)
 
 - The owner pushed main (origin/main 7769644).
