@@ -4,6 +4,14 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Refresh candidate summary (2026-11-29)
+
+- [ ] **HZ-5c follow-ups.** (1) `deploy.sh` (manual deploy) does not write `CODE_COMMIT`, so after a manual deploy the
+  summary cannot tell the served commit. Add the file there, or stop using manual deploys. (2) The summary treats a
+  skipped static API parity check as "Do not publish". A VPS without `node` would then never get a ready verdict:
+  decide whether to install node there or accept it. (3) A Romanian summary is not in scope; add it when the owner asks.
+  (4) Automatic promotion: decide after a few weeks of summaries.
+
 ## Dataset page v2 (2026-11-26)
 
 - [ ] **P3 — REST does not disclose `newer_vintage`.** The tools (Ask/MCP) warn when a newer table of the same
