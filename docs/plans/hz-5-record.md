@@ -333,15 +333,15 @@ It is a test candidate on old code: promote it only on the owner's word.
 
 | Step | Seconds | Peak RSS | Mac (run 3 above) |
 |---|---|---|---|
-| feed | 578 | 648 MB | |
-| compact | 17 | 364 MB | |
+| feed (3 matrices, global profiles, search index) | 578 | 648 MB | 62 s |
+| compact | 17 | 364 MB | 2.7 s |
 | manifest | 487 | 804 MB | 99 s |
-| audit | 484 | 809 MB | |
-| stage | 27 | | |
-| release-check-local | 19 | | |
-| static-build | 6,407 | 823 MB | 1,069 s |
-| api-cases | 126 | 747 MB | |
-| release-check-static (node) | 49 | 1,764 MB | |
+| audit | 484 | 809 MB | 95 s |
+| stage | 27 | 213 MB | 6 s |
+| release-check-local | 19 | 297 MB | 5.5 s |
+| static-build (full, 3,333 datasets) | 6,407 | 823 MB | 1,069 s |
+| api-cases | 126 | 747 MB | 253 s (without POP107D) |
+| release-check-static (node) | 49 | 1,764 MB | 18 s / 2,203 MB |
 
 - The VPS is about 5–6 times slower than the Mac on the CPU-bound steps.
 - Static build, split from the log timestamps:
@@ -353,7 +353,20 @@ It is a test candidate on old code: promote it only on the owner's word.
 - Memory: the lowest available RAM was 884 MB, at the node gate. Swap peaked at 1,925/2,047 MB. About 1.46 GB of that
   swap belonged to idle Claude sessions and their MCP servers, not to the pipeline.
 - Disk: the run folder is 1.51 GB; 16.6 GB is free on the 25 GB volume (the volume was grown).
-- Estimate for a real weekly run: 2.5–4 h. The first scheduled run also does the monthly sweep (about +90 min).
+- Estimate for a real weekly run: 2.5–4 h. The first scheduled run also does the monthly sweep (about +90 min), because
+  no `last_sweep` exists yet. Run one sweep by hand first, or give the first cron run `--sweep no`.
+
+State of `/opt/tempo/pipeline` after run 4 (from the VPS handover, `/opt/tempo/pipeline/HANDOVER.md`, outside git):
+- `code/`: a clean clone of origin/main at bad578a, with a `.env` (mode 600) for the static upload.
+- `venv/`: Python 3.12.3, `requirements-pipeline.txt` plus html5lib 1.1 (489 MB). `INSTALL fts` ran once for pax.
+- `data/`: the seed, generation `82da1042849f` (497 MB). No run changed it.
+- `runs/rehearsal-vps-3/` (subset, never promote, may be pruned) and `runs/rehearsal-vps-4/` (full candidate).
+- `logs/rehearsal-vps-{1..4}.log`. The volume was grown from 15 GB to 25 GB on 2026-11-29.
+- Nothing was deployed: the API serves generation 24871b06, and DreamHost serves the same generation.
+
+The proposed cron line is not enabled; it waits for the owner and for a pull of the fixes after bad578a:
+
+    0 3 * * * cd /opt/tempo/pipeline/code && TEMPO_NOTIFY_URL=https://ntfy.sh/<topic> /opt/tempo/pipeline/venv/bin/python scripts/refresh-run.py --base /opt/tempo/pipeline --python /opt/tempo/pipeline/venv/bin/python >> /opt/tempo/pipeline/logs/refresh-run.log 2>&1
 
 ## 9. Memory on the VPS (4 GB shared with the API at `MemoryMax=1G` and the scrapers)
 
