@@ -175,6 +175,18 @@ before the static upload. After the API swap the API already serves the new gene
 leave `pipeline/data` behind it. A failed upload exits 1 and prints the retry command (`--static-only`).
 `deploy.sh` now sources the same `lib.sh` (a refactor of its steps 4-7; its dry-run path is unchanged).
 
+### Candidate summary (HZ-5c)
+
+`scripts/candidate-summary.py RUN_DIR --served DATA_DIR [--served-code DIR]` writes `RUN_DIR/summary.md` and
+`summary.json`. It compares the candidate with the data the API serves now. It only reads. The verdict comes from
+`status.json` only. `refresh-run.py` runs it as the non-required step `summary`, after the final status and before
+the notification. When the step fails, the run keeps its outcome and the notification says "Summary unavailable" and
+names the log. The notification holds the kind line, the verdict, up to 5 dataset lines, the dry-run command and the
+approval command (under 3,500 bytes). `promote.sh` without `--apply` prints `summary.md` first, when it exists.
+`status.json` has new fields `kind` (`test` or `weekly`), `code_commit` and `code_dirty`. `build_candidate` writes
+`CODE_COMMIT` into the candidate code folder, so a promoted release can tell its commit. A release that predates
+this has no such file: the summary then says the served commit is not known. Brief: [hz-5c-candidate-summary.md](hz-5c-candidate-summary.md).
+
 ## 7. Install on the VPS (HZ-5b, owner present)
 
 **Check first (read-only), and write the answers here before installing:**

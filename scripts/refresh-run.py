@@ -292,15 +292,62 @@ def clear_stale_dim_checks(db: Path, codes: list[str]) -> None:
         con.close()
 
 
+def git_commit(code_dir: Path) -> tuple[str | None, bool]:
+    """(HEAD commit of the checkout, whether it has uncommitted changes). (None, False) when git cannot say."""
+    try:
+        sha = subprocess.run(["git", "-C", str(code_dir), "rev-parse", "HEAD"], capture_output=True, text=True,
+                             timeout=30, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "-C", str(code_dir), "status", "--porcelain", "--untracked-files=no"],
+                                    capture_output=True, text=True, timeout=30, check=True).stdout.strip())
+        return sha or None, dirty
+    except (OSError, subprocess.SubprocessError):
+        return None, False
+
+
 def build_candidate(run_dir: Path, code_dir: Path) -> Path:
-    """release/code/: what deploy.sh uploads, from the checkout this script runs from."""
+    """release/code/: what deploy.sh uploads, from the checkout this script runs from.
+    CODE_COMMIT names the commit, so the next candidate summary can tell what the API serves."""
     out = run_dir / "release" / "code"
     for d in CODE_DIRS:
         shutil.copytree(code_dir / d, out / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for f in CODE_FILES:
         (out / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(code_dir / f, out / f)
+    sha, _ = git_commit(code_dir)
+    if sha:
+        (out / "CODE_COMMIT").write_text(sha + "\n")
     return out
+
+
+def candidate_message(status: dict, summary: dict | None, log_path: Path | None, run_id: str, limit: int = 3500) -> str:
+    """The notification of a candidate: kind, verdict, up to 5 dataset lines, the summary command, the
+    approval command. Without a summary: a short line and the old one-paragraph message (`status['message']`)."""
+    dry = f"bash scripts/deploy/hetzner/promote.sh {run_id}"
+    if summary is None:
+        head = [f"{'TEST RUN' if status.get('kind') == 'test' else 'WEEKLY RUN'}",
+                f"Summary unavailable (see {log_path})." if log_path else "Summary unavailable."]
+        tail = [status["message"], f"Dry run: {dry}"]
+    else:
+        lines = summary.get("dataset_lines") or []
+        shown = [ln if len(ln) <= 110 else ln[:107] + "..." for ln in lines[:5]]
+        head = [summary["kind_line"], summary["verdict"], *shown]
+        if len(lines) > 5:
+            head.append(f"... and {len(lines) - 5} more")
+        tail = [f"Full summary: {dry} (dry run)", f"Approve: {status['promote']}"]
+    body = "\n".join([*head, *tail])
+    while len(body.encode("utf-8")) > limit and len(head) > 2:
+        head.pop()
+        body = "\n".join([*head, *tail])
+    return body if len(body.encode("utf-8")) <= limit else body.encode("utf-8")[:limit].decode("utf-8", "ignore")
+
+
+def run_summary(runner, status: dict, run_dir: Path, data: Path, py: str) -> tuple[dict | None, Path]:
+    """The candidate summary: a non-required step. Returns (summary.json content or None, log path)."""
+    (run_dir / "summary.json").unlink(missing_ok=True)
+    runner.step("summary", [py, CODE / "scripts/candidate-summary.py", run_dir, "--served", data,
+                            "--served-code", data.parent.parent / "current"], required=False)
+    log_path = runner.logs / f"{runner.n:02d}-summary.log"
+    return read_json(run_dir / "summary.json", None), log_path
 
 
 def generation_id(stage: Path) -> str:
@@ -339,7 +386,9 @@ def run(args) -> int:
     status = {"run_id": run_id, "started": datetime.now().isoformat(timespec="seconds"), "reason": why,
               "outcome": "running", "steps": [], "notes": [], "pending_since": prev.get("pending_since"),
               "last_sweep": prev.get("last_sweep"), "last_success": prev.get("last_success"),
-              "last_candidate_run_id": prev.get("last_candidate_run_id"), "args": vars(args).copy()}
+              "last_candidate_run_id": prev.get("last_candidate_run_id"), "args": vars(args).copy(),
+              "kind": "test" if args.matrix or args.static_codes else "weekly"}
+    status["code_commit"], status["code_dirty"] = git_commit(CODE)
     peak_disk = {"free_before_gb": round(free_gb(base), 2)}
     started_iso = status["started"]
 
@@ -562,8 +611,17 @@ def run(args) -> int:
                f"Gates passed. Approve: {status['promote']}"
                + (" (the static build is a subset: promote.sh refuses to upload it)"
                   if status["static_scope"] != "full" else ""))
+        status["message"] = msg
         rc = finish(outcome)
-        notify(msg)
+        # The summary never blocks the run: the outcome stays, the notification says it is unavailable.
+        try:
+            summary, slog = run_summary(runner, status, run_dir, data, py)
+        except Exception as e:  # noqa: BLE001
+            log(f"summary step failed (ignored): {type(e).__name__}: {e}")
+            summary, slog = None, None
+        atomic_json(status_path, status)                       # now with the summary step
+        atomic_json(run_dir / "status.json", status)
+        notify(candidate_message(status, summary, slog, run_id))
         return rc
     except (StepFailed, RuntimeError, OSError) as e:
         status["pending_since"] = status["pending_since"] or today.isoformat()

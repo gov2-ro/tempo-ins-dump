@@ -202,3 +202,62 @@ def test_static_only_after_a_promote_counts_against_the_promoted_data(tmp_path):
     _gen_manifest(base / "pipeline" / "data" / "corpus" / "generation-manifest.json", served=3, split=2)
     with _HeldLock(base):
         assert "holds" in _promote(base, "--apply", "--static-only").stderr
+
+
+# ------------------------------------------------------------------ HZ-5c: the candidate summary
+def test_candidate_without_a_summary_keeps_its_outcome_and_says_so(rr, tmp_path, monkeypatch):
+    st, msgs, seen = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")    # the faked summary step writes nothing
+    assert st["outcome"] == "candidate" and st["kind"] == "weekly"
+    assert "summary" in seen and "--served" in seen["summary"]
+    assert msgs[0].startswith("WEEKLY RUN\nSummary unavailable (see ") and "-summary.log" in msgs[0]
+    assert "Gates passed." in msgs[0] and "promote.sh --apply r1" in msgs[0]
+    assert st["steps"][-1]["name"] == "summary"                                       # recorded in the final status
+
+
+def test_summary_that_raises_does_not_fail_the_run(rr, tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(rr, "run_summary", boom)
+    st, msgs, _ = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")
+    assert st["outcome"] == "candidate" and msgs[0].startswith("WEEKLY RUN\nSummary unavailable.")
+
+
+def test_candidate_with_a_summary_notifies_kind_verdict_and_both_commands(rr, tmp_path, monkeypatch):
+    summary = {"kind_line": "TEST RUN", "verdict": "Do not publish: the static site holds only 2 datasets. This is a test run.",
+               "dataset_lines": ["New period: A Title: 2024 -> 2025"]}
+    monkeypatch.setattr(rr, "run_summary", lambda *a, **k: (summary, Path("x.log")))
+    st, msgs, _ = _candidate_run(rr, tmp_path, monkeypatch, "--static-codes", "A,B")
+    lines = msgs[0].split("\n")
+    assert lines[:3] == ["TEST RUN", summary["verdict"], "New period: A Title: 2024 -> 2025"]
+    assert lines[-2:] == ["Full summary: bash scripts/deploy/hetzner/promote.sh r1 (dry run)",
+                          "Approve: bash scripts/deploy/hetzner/promote.sh --apply --no-static r1"]
+    assert st["kind"] == "test" and len(msgs[0].encode()) < 3500
+
+
+def test_status_records_the_code_commit(rr, tmp_path, monkeypatch):
+    monkeypatch.setattr(rr, "git_commit", lambda d: ("abc123", True))
+    st, _, _ = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")
+    assert st["code_commit"] == "abc123" and st["code_dirty"] is True
+
+
+def test_candidate_code_folder_names_its_commit(rr, tmp_path):
+    out = rr.build_candidate(tmp_path, ROOT)
+    sha = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    assert (out / "CODE_COMMIT").read_text().strip() == sha
+
+
+def test_dry_run_prints_the_summary_first_and_apply_does_not(tmp_path):
+    base = _run_folder(tmp_path, scope="full")
+    (base / "pipeline" / "runs" / "r1" / "summary.md").write_text("# Refresh candidate r1\n**Ready to publish.**\n")
+    with _HeldLock(base):
+        r = _promote(base)
+        assert r.stdout.startswith("# Refresh candidate r1\n**Ready to publish.**")
+        assert "holds" in r.stderr                                    # the guards still run after the summary
+        assert "Ready to publish." not in _promote(base, "--apply").stdout
+
+
+def test_dry_run_without_a_summary_file_is_unchanged(tmp_path):
+    base = _run_folder(tmp_path, scope="full")
+    with _HeldLock(base):
+        r = _promote(base)
+    assert "Refresh candidate" not in r.stdout and "holds" in r.stderr

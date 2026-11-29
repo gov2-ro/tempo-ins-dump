@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Promote a weekly-refresh candidate (HZ-5): the owner's approval step, run ON THE VPS as the deploy user.
-# Dry run by default.
+# Dry run by default (it prints the run's summary.md first, when the file exists).
 #
 # Usage: bash scripts/deploy/hetzner/promote.sh [--apply] [--base /opt/tempo] [--no-static] <run-id>
 #        bash scripts/deploy/hetzner/promote.sh [--apply] --static-only <run-id>   (retry a failed upload)
@@ -55,6 +55,11 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 
 # --- 1. Check the run
 [ -d "$RUN" ] || die "no such run: $RUN"
+# A dry run shows the candidate summary first (HZ-5c): what would change on the site, and the verdict.
+if [ "$APPLY" = 0 ] && [ -f "$RUN/summary.md" ]; then
+    cat "$RUN/summary.md"
+    echo
+fi
 OUTCOME="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('outcome',''))" "$RUN/status.json" 2>/dev/null || true)"
 case "$OUTCOME" in candidate|candidate_with_failures) ;; *) die "run $RUN_ID has outcome '${OUTCOME:-unknown}', not a candidate" ;; esac
 if [ "$STATIC_ONLY" = 0 ]; then
