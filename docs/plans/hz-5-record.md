@@ -144,9 +144,9 @@ Every step logs to `runs/<id>/logs/NN-<step>.log`; `status.json` records rc, sec
 | 9 | `audit` | no | `audit-corpus.py` report | `audit.json` |
 | 10 | `stage` | yes | `prepare-deploy-data.sh` with `TEMPO_CORPUS_SRC`/`TEMPO_DEPLOY_OUT`, plus the code folder | `runs/<id>/release/` |
 | 11 | `release-check-local` | yes | strict: `--require-clean-audit --accept-restriction conflicting_grain`, own port 8095/8096, default and MCP smoke | none |
-| 12 | `static-build`, `api-cases`, `release-check-static` | yes | full static build, API parity cases, the static gate (node parity) | `runs/<id>/static/` |
+| 12 | `static-build`, `api-cases`, `release-check-static` | yes | full static build, API parity cases, the static gate (node parity). `status.json` records `static_scope` (`full`, or `subset` with `--static-codes`) and `static_codes` | `runs/<id>/static/` |
 | 13 | live-tree guard | yes | the working data must be unchanged | none |
-| 14 | status, notification | | outcome `candidate` or `candidate_with_failures`; prune to the last 2 runs | `status.json` |
+| 14 | status, notification | | outcome `candidate` or `candidate_with_failures`; prune to the last 2 runs. The notification's approval command is `promote.sh --apply <id>` for a full static build, and `promote.sh --apply --no-static <id>` for a subset (VPS rehearsal 3) | `status.json` |
 
 Failure handling: a failed required step (or an unreadable gate) stops the run, sets `pending_since` (daily retry),
 keeps the run folder (the 2 newest are kept), writes `status.json` (`failed_step`, `failed_tail`) and notifies. The
@@ -158,7 +158,12 @@ edited. `TEMPO_NOTIFY_URL` receives a plain-text POST (header `Title: TEMPO refr
 
 ### `scripts/deploy/hetzner/promote.sh [--apply] [--base DIR] [--no-static | --static-only] <run-id>`
 
-Dry run by default. Steps with `--apply`: check the run (outcome `candidate*`, staged candidate present, built on the
+Dry run by default. With static (no `--no-static`, also `--static-only`), `--apply` refuses a run whose `static_scope` is not
+`full`, or a run that has no `static_scope` (it predates the rule): a subset build would replace the whole public site
+(VPS rehearsal 3). A second check counts the files: `--apply` with static also refuses when the static build has
+fewer datasets (`policy/<code>.json.gz` in `static-manifest.json`) than the run's generation serves (generation manifest:
+`served_canonical` + `registered_split`; for `--static-only` after a promote, `pipeline/data`), or when a count cannot be
+read; the message gives both numbers. The dry run prints a warning instead. Steps with `--apply`: check the run (outcome `candidate*`, staged candidate present, built on the
 generation that `pipeline/data` has now, no run holding `run.lock`); build `releases/<run-id>-<gen8>` with
 `rsync --link-dest` against `current` (code and data); `lib.sh`: venv, requirements, fts, refuse pandas/numpy/pyarrow,
 smoke on 8095/8096 (`current` unchanged until it passes); swap `current`, restart, health check, swap back on

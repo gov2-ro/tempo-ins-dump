@@ -67,6 +67,44 @@ if [ "$STATIC_ONLY" = 0 ] && [ -n "$BASE_GEN" ] && [ "$BASE_GEN" != "$NOW_GEN" ]
     die "run $RUN_ID was built on generation ${BASE_GEN:0:8}, but $PIPE/data is ${NOW_GEN:0:8}: another run was promoted since. Start a new run."
 fi
 [ "$STATIC" = 0 ] || [ -f "$RUN/static/static-manifest.json" ] || die "$RUN has no gated static build (use --no-static to skip it)"
+# A --static-codes build holds a few datasets; uploading it would replace the whole public site
+# (VPS rehearsal 3). Only a run that recorded static_scope "full" may upload. A run without the
+# field predates the rule and is refused too.
+STATIC_SCOPE="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('static_scope') or '')" "$RUN/status.json" 2>/dev/null || true)"
+if [ "$STATIC" = 1 ] && [ "$STATIC_SCOPE" != full ]; then
+    if [ "$APPLY" = 1 ]; then
+        die "run $RUN_ID has static scope '${STATIC_SCOPE:-unknown}', not 'full': its static build must not replace the site. Use --no-static."
+    fi
+    say "WARNING: static scope '${STATIC_SCOPE:-unknown}', not 'full': --apply will refuse the static upload (use --no-static)."
+fi
+# Second check, from the files themselves: one policy/<code>.json.gz per dataset in the static build,
+# against the datasets the run's generation serves (generation manifest: served_canonical +
+# registered_split, the codes build-static.py renders by default). After a promote, the run's data is
+# pipeline/data, so --static-only reads it there.
+GEN_MANIFEST="$RUN/data/corpus/generation-manifest.json"
+[ -f "$GEN_MANIFEST" ] || [ "$STATIC_ONLY" = 0 ] || GEN_MANIFEST="$PIPE/data/corpus/generation-manifest.json"
+if [ "$STATIC" = 1 ]; then
+    COUNTS="$(python3 - "$RUN/static/static-manifest.json" "$GEN_MANIFEST" <<'PY' 2>/dev/null || true
+import json, re, sys
+files = json.load(open(sys.argv[1]))["files"]
+static = sum(1 for k in files if re.fullmatch(r"policy/[^/]+\.json\.gz", k))
+cats = json.load(open(sys.argv[2]))["parquet"]["by_category"]
+print(static, cats["served_canonical"] + cats["registered_split"])
+PY
+)"
+    read -r STATIC_N SERVED_N <<<"${COUNTS:-x x}"
+    if ! [[ "$STATIC_N" =~ ^[0-9]+$ && "$SERVED_N" =~ ^[0-9]+$ ]]; then
+        COUNT_ERR="cannot count the datasets of the static build or of the generation ($GEN_MANIFEST)"
+    elif [ "$STATIC_N" -lt "$SERVED_N" ]; then
+        COUNT_ERR="the static build has $STATIC_N datasets, the generation serves $SERVED_N: it must not replace the site"
+    else
+        COUNT_ERR=""
+    fi
+    if [ -n "$COUNT_ERR" ]; then
+        [ "$APPLY" = 1 ] && die "run $RUN_ID: $COUNT_ERR. Use --no-static."
+        say "WARNING: $COUNT_ERR (--apply will refuse the static upload; use --no-static)."
+    fi
+fi
 # One writer at a time: hold the refresh run's lock while promoting (the lock is on this shell's fd 9).
 exec 9>"$PIPE/run.lock"
 python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null || die "a refresh run holds $PIPE/run.lock"
