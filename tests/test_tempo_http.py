@@ -152,7 +152,7 @@ def test_failed_probe_stops_before_any_state_change(pipe):
     before = pipe.state_path.read_text()
     pipe.feed([("05.05.2026", "AAA1")])
     pipe.probe_fail = "TEMPO answered with its error message"
-    assert pipe.go() == 1
+    assert pipe.go() == 4        # aborted before any matrix
     assert pipe.calls == [] and pipe.meta_calls == []
     assert pipe.state_path.read_text() == before
 
