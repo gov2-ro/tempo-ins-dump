@@ -78,8 +78,8 @@ INSTRUCTIONS = (
     "The server never calls a model. "
     "When you quote a number, cite its source with this licence sentence, once per INS matrix code (the "
     "dataset code before any `_` suffix), with the year of source_updated (omit the year when unknown): "
-    f"RO \"{attribution.SENTENCE['ro'].format(code='<code>', year=', <year>')}\" or "
-    f"EN \"{attribution.SENTENCE['en'].format(code='<code>', year=', <year>')}\" "
+    f"RO \"{attribution.SENTENCE['ro'].format(code='<code>', year=attribution.UPDATED['ro'].format('<year>'))}\" or "
+    f"EN \"{attribution.SENTENCE['en'].format(code='<code>', year=attribution.UPDATED['en'].format('<year>'))}\" "
     f"({attribution.LICENCE_URL}). INS+ is an independent project, not an official INS site.")
 # Appended when TEMPO_MCP_LOG_CALLS is on, so a client (and its user) is told before any call.
 LOGGING_NOTICE = (" This is a development server: every accepted tool call (arguments and result) is recorded "
