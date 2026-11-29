@@ -5,6 +5,20 @@
 
 
 
+## 2026-11-29 — Source sentence on the static dataset page (fix/static-attribution)
+
+- Why: the live smoke after the first VPS promotion found that `dataset-v2.html?code=X`, the URL the site's own links use,
+  showed neither the OGL-ROU-1.0 source sentence (23b6077) nor the computed-by-INS+ line (07bfd61). Both were rendered on
+  the server only, and the static site pre-renders only `/dataset/X/`.
+- `dashboard-v2.js` now renders both lines in the dataset header when `#dbv2-ssr` has no `.dbv2-ssr-source`
+  (`insAttributionHtml`, and the full Python derived sentence). The server-rendered block still wins, so nothing shows
+  twice. Cache bump `dashboard-v2.js?v=52`.
+- The derived line on the dataset page is Python's full sentence ("…; valorile din tabel sunt cele publicate de INS").
+  `site-chrome.js` `DERIVED_LINE` keeps the first clause only, for the place and compare pages. A test keeps the dataset
+  page's copy equal to `attribution.py`.
+- Built by a Sonnet agent (browser smoke with and without the server block: one copy of each line); wording fix by
+  the coordinator. It goes live with the next static build: the cron run of 2026-12-06, after a push and a VPS pull.
+
 ## 2026-11-29 — First VPS promotion: generation 34e21403 live (API and ins.gov2.ro)
 
 - **Run** `fulltest-20261129` on gov2-1, code 7769644, `--force --sweep no --matrix EXP101A,FOM114A,AGR210A`, full static
