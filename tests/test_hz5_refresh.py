@@ -551,3 +551,134 @@ def test_not_due_run_exits_quietly(rr, tmp_path, capsys):
     assert rr.main(["--base", str(base)]) == 0
     assert "not due" in capsys.readouterr().out
     assert not (base / "runs").exists()
+
+
+# ------------------------------------------------------------------ aborted feed (VPS rehearsal 1, 2026-11-29)
+def test_news_refresh_failure_aborts_with_its_own_exit_code(pipe, monkeypatch):
+    monkeypatch.setattr(pipe.mod, "fetch_news", lambda: False)
+    assert pipe.go("--refetch-news") == pipe.mod.EXIT_ABORTED == 4
+    assert pipe.calls == [] and not pipe.state_path.exists()
+
+
+def test_unreadable_news_csv_aborts_with_its_own_exit_code(pipe, monkeypatch):
+    pipe.feed([("05.05.2026", "AAA1")])
+    monkeypatch.setattr(pipe.mod.pd, "read_csv", lambda *a, **k: (_ for _ in ()).throw(ValueError("bad html")))
+    assert pipe.go() == 4
+    assert pipe.calls == [] and not pipe.state_path.exists()
+
+
+def test_probe_failure_in_a_feed_run_aborts_with_its_own_exit_code(pipe):
+    pipe.feed([("05.05.2026", "AAA1")])
+    pipe.probe_fail = "HTTP 500"
+    assert pipe.go() == 4
+    assert pipe.calls == [] and not pipe.state_path.exists()
+    assert pipe.go("--matrix", "AAA1") == 4          # the probe also guards a --matrix run
+
+
+def test_matrix_failures_still_exit_1_and_write_a_run_record(pipe):
+    pipe.feed([("05.05.2026", "AAA1")])
+    pipe.rcs[("9-csv-to-parquet.py", "AAA1")] = 1
+    assert pipe.go() == 1
+    assert pipe.state()["last_run"]["failed"] == ["AAA1"]
+
+
+def test_feed_aborted_rule(rr):
+    t0 = "2026-11-29T03:00:00"
+    this_run = {"started": "2026-11-29T03:05:00", "processed": 3}
+    older = {"started": "2026-11-22T03:05:00", "processed": 3}
+    assert "aborted before any matrix" in rr.feed_aborted(4, this_run, t0)
+    assert "no run record" in rr.feed_aborted(1, older, t0)       # an older update-pipeline.py's abort
+    assert "no run record" in rr.feed_aborted(1, {}, t0)
+    assert rr.feed_aborted(1, this_run, t0) is None               # some matrices failed: carry on
+    assert rr.feed_aborted(0, this_run, t0) is None
+    assert rr.feed_aborted(0, older, t0) is None                  # empty feed window: nothing to do
+
+
+def _fake_steps(rr, monkeypatch, feed):
+    """Replace every subprocess step. `feed(rdata)` writes the run's state file and returns the rc."""
+    seen = []
+
+    def step(self, name, cmd, *, cwd=None, env_extra=None, required=True, ok_codes=(0,)):
+        self.n += 1
+        seen.append((name, [str(c) for c in cmd]))
+        (self.logs / f"{self.n:02d}-{name}.log").write_text(f"{name} log\n")
+        rc = feed(Path(env_extra["TEMPO_PIPELINE_DATA_DIR"])) if name == "feed" else 0
+        self.status["steps"].append({"name": name, "rc": rc})
+        if rc not in ok_codes and required:
+            raise rr.StepFailed(name, rc, self.logs / f"{self.n:02d}-{name}.log")
+        return rc
+
+    monkeypatch.setattr(rr.Runner, "step", step)
+    return seen
+
+
+def _state(rdata, **last_run):
+    (rdata / "logs" / "update-pipeline-state.json").write_text(json.dumps(
+        {"version": 1, "retry": {}, "matrices": {}, "last_run": last_run}))
+
+
+@pytest.mark.parametrize("rc,last_run", [(4, None), (1, {"started": "2000-01-01T00:00:00"})])
+def test_aborted_feed_fails_the_run_and_notifies(rr, tmp_path, monkeypatch, rc, last_run):
+    base = tmp_path / "base"
+    _working_data(tmp_path)
+    msgs = []
+    monkeypatch.setattr(rr, "notify", msgs.append)
+
+    def feed(rdata):
+        if last_run is not None:
+            _state(rdata, **last_run)
+        return rc
+
+    seen = _fake_steps(rr, monkeypatch, feed)
+    assert rr.main(["--base", str(base), "--force", "--sweep", "no", "--run-id", "r1"]) == 1
+    st = json.loads((base / "status.json").read_text())
+    assert st["outcome"] == "failed" and st["failed_step"] == "feed"
+    assert st["pending_since"] == date.today().isoformat()        # retried tomorrow
+    assert "before any matrix" in st["error"] and len(msgs) == 1 and "FAILED" in msgs[0]
+    assert [n for n, _ in seen] == ["probe", "feed"]              # nothing after the feed ran
+
+
+def test_feed_that_refreshed_nothing_builds_no_candidate(rr, tmp_path, monkeypatch):
+    base = tmp_path / "base"
+    _working_data(tmp_path)
+    msgs = []
+    monkeypatch.setattr(rr, "notify", msgs.append)
+
+    def feed(rdata):
+        _state(rdata, started="2999-01-01T00:00:00", processed=0, failed=[], empty=[], optional_failed=[])
+        return 0
+
+    seen = _fake_steps(rr, monkeypatch, feed)
+    assert rr.main(["--base", str(base), "--force", "--sweep", "no", "--run-id", "r1"]) == 0
+    st = json.loads((base / "status.json").read_text())
+    assert st["outcome"] == "no_changes" and st["pending_since"] is None
+    assert [n for n, _ in seen] == ["probe", "feed"]
+    assert len(msgs) == 1 and "no changes" in msgs[0]
+    assert not (base / "runs" / "r1" / "data").exists()
+
+
+def test_feed_whose_matrices_all_failed_fails_the_run(rr, tmp_path, monkeypatch):
+    base = tmp_path / "base"
+    _working_data(tmp_path)
+    monkeypatch.setattr(rr, "notify", lambda m: None)
+
+    def feed(rdata):
+        _state(rdata, started="2999-01-01T00:00:00", processed=1, failed=["AAA1"], empty=[], optional_failed=[])
+        return 1
+
+    _fake_steps(rr, monkeypatch, feed)
+    assert rr.main(["--base", str(base), "--force", "--sweep", "no", "--run-id", "r1"]) == 1
+    st = json.loads((base / "status.json").read_text())
+    assert st["outcome"] == "failed" and "no dataset was refreshed" in st["error"]
+
+
+def test_matrix_run_does_not_fetch_the_news_page(rr, tmp_path, monkeypatch):
+    base = tmp_path / "base"
+    _working_data(tmp_path)
+    monkeypatch.setattr(rr, "notify", lambda m: None)
+    seen = _fake_steps(rr, monkeypatch, lambda rdata: 0)
+    rr.main(["--base", str(base), "--force", "--sweep", "no", "--matrix", "AAA1", "--run-id", "r1"])
+    feed_cmd = dict(seen)["feed"]
+    assert "--refetch-news" not in feed_cmd and feed_cmd[feed_cmd.index("--matrix") + 1] == "AAA1"
+    rr.main(["--base", str(base), "--force", "--sweep", "no", "--run-id", "r2"])
+    assert "--refetch-news" in [c for n, c in seen if n == "feed"][-1]
