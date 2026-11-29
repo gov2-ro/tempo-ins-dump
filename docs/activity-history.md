@@ -5,6 +5,25 @@
 
 
 
+## 2026-11-29 — First VPS promotion: generation 34e21403 live (API and ins.gov2.ro)
+
+- **Run** `fulltest-20261129` on gov2-1, code 7769644, `--force --sweep no --matrix EXP101A,FOM114A,AGR210A`, full static
+  build: outcome `candidate`, 14 steps rc 0, 8,482 s (static build 6,678 s). The 6 touched files have new hashes but the
+  same rows (EXCEPT ALL both ways = 0), so no number changed in them. What visitors see change is 24871b06 → 34e21403:
+  the 10 locality KPI checks of 82da1042, and the code since 26 Nov (DP-02…DP-12, night fixes, OGL attribution, notes).
+- **Promote** (owner approved in the coordinator's session and in ins-vps-2911's): `promote.sh --apply`, 16:18:52 →
+  16:21:42, exit 0. API `current` → `releases/fulltest-20261129-34e21403`; `/api/health` gives 34e21403b0b1, MCP on.
+  DreamHost `current` → `releases/34e21403b0b1-776964488d7f`; `build.json` lists 3,333 datasets. The health check failed
+  to connect 3 times during the restart, then passed.
+- **Rollback targets:** VPS release `20261126-172442-24871b06`, `pipeline/data.prev`; DreamHost `24871b064e0b-a9e5d1fa6aff`.
+- **After:** the VPS code is pulled to e9bcd6c (HZ-5c). Cron (daily 03:00, works on Sunday) does the first weekly run on 2026-12-06.
+- **Browser smoke of the live site** (coordinator, headless): no console errors on home, POP107D, SOM101E, places,
+  compare, ask, dimensions explorer. LOC108A and ACC101B (split parents) show "not found": a known P3 backlog item.
+  **Gap:** `dataset-v2.html?code=X`, the URL the site's own links use, has no source sentence on the static site, because
+  only `/dataset/X/` is pre-rendered. A fix is in progress (`fix/static-attribution`).
+- Release-check notes (not dry-run warnings): 734 staged parquet leftovers; MCP `run_recipe registered_unemployment_county`
+  is unavailable (`query_budget`) under the public profile (known, backlog).
+
 ## 2026-11-29 — HZ-5c: plain-language summary per refresh candidate (fix/candidate-summary)
 
 - Why: the owner could not judge "Candidate 0f1fe1d7". An approval must say what changes on the site. Brief:
