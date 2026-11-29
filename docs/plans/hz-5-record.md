@@ -160,7 +160,10 @@ edited. `TEMPO_NOTIFY_URL` receives a plain-text POST (header `Title: TEMPO refr
 
 Dry run by default. With static (no `--no-static`, also `--static-only`), `--apply` refuses a run whose `static_scope` is not
 `full`, or a run that has no `static_scope` (it predates the rule): a subset build would replace the whole public site
-(VPS rehearsal 3). The dry run prints a warning instead. Steps with `--apply`: check the run (outcome `candidate*`, staged candidate present, built on the
+(VPS rehearsal 3). A second check counts the files: `--apply` with static also refuses when the static build has
+fewer datasets (`policy/<code>.json.gz` in `static-manifest.json`) than the run's generation serves (generation manifest:
+`served_canonical` + `registered_split`; for `--static-only` after a promote, `pipeline/data`), or when a count cannot be
+read; the message gives both numbers. The dry run prints a warning instead. Steps with `--apply`: check the run (outcome `candidate*`, staged candidate present, built on the
 generation that `pipeline/data` has now, no run holding `run.lock`); build `releases/<run-id>-<gen8>` with
 `rsync --link-dest` against `current` (code and data); `lib.sh`: venv, requirements, fts, refuse pandas/numpy/pyarrow,
 smoke on 8095/8096 (`current` unchanged until it passes); swap `current`, restart, health check, swap back on

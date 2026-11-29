@@ -26,8 +26,16 @@ def rr():
 
 
 # ------------------------------------------------------------------ promote.sh
-def _run_folder(tmp_path, scope="full", **extra):
-    """A finished candidate run under BASE/pipeline, built on the generation pipeline/data has now."""
+def _gen_manifest(path, served=3, split=2):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"generation_id": "gen2", "parquet": {"by_category": {
+        "served_canonical": served, "registered_split": split, "noncanonical_parent": 7, "leftover": 1}}}))
+
+
+def _run_folder(tmp_path, scope="full", n_static=5, **extra):
+    """A finished candidate run under BASE/pipeline, built on the generation pipeline/data has now.
+    The run's generation serves 5 datasets (3 canonical + 2 split children); its static build has
+    n_static of them."""
     base = tmp_path / "opt"
     pipe = base / "pipeline"
     (pipe / "data" / "corpus").mkdir(parents=True)
@@ -37,7 +45,10 @@ def _run_folder(tmp_path, scope="full", **extra):
     (run / "release" / "code" / "app").mkdir(parents=True)
     (run / "release" / "data" / "MANIFEST.json").write_text(json.dumps({"generation": {"id": "gen1abcdef"}}))
     (run / "static").mkdir()
-    (run / "static" / "static-manifest.json").write_text("{}")
+    files = {f"policy/C{i}.json.gz": ["x", 1] for i in range(n_static)}
+    files.update({"data/C0.bin.gz": ["x", 1], "policy/sub/x.json.gz": ["x", 1], "index.html": ["x", 1]})
+    (run / "static" / "static-manifest.json").write_text(json.dumps({"schema": 1, "files": files}))
+    _gen_manifest(run / "data" / "corpus" / "generation-manifest.json")
     status = {"outcome": "candidate", "base_generation": "gen1", **extra}
     if scope is not None:
         status["static_scope"] = scope
@@ -153,3 +164,41 @@ def test_full_run_records_full_scope(rr, tmp_path, monkeypatch):
     assert st["promote"] == "bash scripts/deploy/hetzner/promote.sh --apply r1"
     assert "promote.sh --apply r1" in msgs[0] and "subset" not in msgs[0]
     assert "--codes" not in seen["static-build"]
+
+
+# ------------------------------------------------------------------ the dataset count (second check)
+def test_apply_refuses_a_full_scope_build_with_fewer_datasets_than_served(tmp_path):
+    base = _run_folder(tmp_path, scope="full", n_static=4)
+    r = _promote(base, "--apply")
+    assert r.returncode == 1
+    assert "the static build has 4 datasets, the generation serves 5" in r.stderr and "--no-static" in r.stderr
+    assert not (base / "pipeline" / "run.lock").exists() and not (base / "releases").exists()
+    with _HeldLock(base):
+        assert "holds" in _promote(base, "--apply", "--no-static").stderr       # --no-static is unaffected
+
+
+def test_apply_refuses_when_the_counts_cannot_be_read(tmp_path):
+    base = _run_folder(tmp_path)
+    (base / "pipeline" / "runs" / "r1" / "data" / "corpus" / "generation-manifest.json").unlink()
+    r = _promote(base, "--apply")
+    assert r.returncode == 1 and "cannot count the datasets" in r.stderr
+
+
+def test_dry_run_warns_about_a_short_static_build(tmp_path):
+    base = _run_folder(tmp_path, scope="full", n_static=1)
+    with _HeldLock(base):
+        r = _promote(base)
+    assert "WARNING: the static build has 1 datasets, the generation serves 5" in r.stdout
+    assert "holds" in r.stderr
+
+
+def test_static_only_after_a_promote_counts_against_the_promoted_data(tmp_path):
+    base = _run_folder(tmp_path, scope="full", n_static=5)
+    run = base / "pipeline" / "runs" / "r1"
+    shutil.rmtree(run / "data")                                    # promoted: the run's data is pipeline/data
+    _gen_manifest(base / "pipeline" / "data" / "corpus" / "generation-manifest.json", served=4, split=2)
+    r = _promote(base, "--apply", "--static-only")
+    assert r.returncode == 1 and "has 5 datasets, the generation serves 6" in r.stderr
+    _gen_manifest(base / "pipeline" / "data" / "corpus" / "generation-manifest.json", served=3, split=2)
+    with _HeldLock(base):
+        assert "holds" in _promote(base, "--apply", "--static-only").stderr
