@@ -98,7 +98,8 @@ def load_side(data_dir: Path) -> dict:
     files = (manifest.get("parquet") or {}).get("files") or {}
     return {"mat": mat, "years": years, "kids": kids,
             "hashes": {k: v.get("sha256") for k, v in files.items()},
-            "gen": manifest.get("generation_id") or "", "db_bytes": db_path.stat().st_size}
+            "gen": manifest.get("generation_id") or "", "db_bytes": db_path.stat().st_size,
+            "parquet_dir": corpus / "parquet"}
 
 
 def latest_year(side: dict, code: str):
@@ -111,6 +112,36 @@ def latest_year(side: dict, code: str):
 
 def family_hashes(side: dict, code: str) -> dict:
     return {k: side["hashes"].get(k) for k in [code, *sorted(side["kids"].get(code, []))]}
+
+
+def row_fingerprint(path: Path):
+    """(row count, order-free sum of row hashes) of one parquet, or None when it cannot be read.
+    A refetch rewrites the file, so its sha256 changes even when every row is the same (VPS rehearsal 4)."""
+    import duckdb
+    if not path.exists():
+        return None
+    try:
+        with duckdb.connect() as con:
+            con.execute("SET memory_limit='512MB'")
+            con.execute("SET threads=2")
+            return tuple(con.execute("SELECT count(*), sum(hash(t)::HUGEINT) FROM read_parquet(?) t",
+                                     [str(path)]).fetchone())
+    except Exception:  # noqa: BLE001 - unreadable: do not call it unchanged
+        return None
+
+
+def same_rows(served: dict, cand: dict, code: str) -> bool:
+    """True when every family member whose file hash differs still has the same rows on both sides."""
+    old, new = family_hashes(served, code), family_hashes(cand, code)
+    if old.keys() != new.keys():
+        return False
+    for k in old:
+        if old[k] == new[k]:
+            continue
+        a = row_fingerprint(served["parquet_dir"] / f"{k}.parquet")
+        if a is None or a != row_fingerprint(cand["parquet_dir"] / f"{k}.parquet"):
+            return False
+    return True
 
 
 def changes(cand: dict, served: dict, touched: list) -> dict:
@@ -126,7 +157,7 @@ def changes(cand: dict, served: dict, touched: list) -> dict:
                "updated": str(m["updated"]) if m.get("updated") else None}
         if before != after:
             groups["new_period"].append(row)
-        elif family_hashes(served, code) != family_hashes(cand, code):
+        elif family_hashes(served, code) != family_hashes(cand, code) and not same_rows(served, cand, code):
             groups["revised"].append(row)
         else:
             groups["no_change"].append(row)

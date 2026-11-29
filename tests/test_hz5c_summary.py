@@ -247,3 +247,27 @@ def test_notification_without_a_summary_names_the_log_and_keeps_the_old_message(
     body = rr.candidate_message(st, None, Path("/runs/r1/logs/20-summary.log"), "r1")
     assert body.startswith("TEST RUN\nSummary unavailable (see /runs/r1/logs/20-summary.log).")
     assert "Gates passed." in body and "promote.sh r1" in body
+
+
+def test_a_rewritten_file_with_the_same_rows_is_no_visible_change(cs, tmp_path):
+    """VPS rehearsal 4: a refetch changes the parquet sha256 although every row is the same."""
+    run, served = _run(tmp_path)
+
+    def write(side_root, rows):
+        pq = side_root / "corpus" / "parquet"
+        pq.mkdir(exist_ok=True)
+        con = duckdb.connect()
+        con.execute("CREATE TABLE t (geo VARCHAR, year INTEGER, v DOUBLE)")
+        con.executemany("INSERT INTO t VALUES (?, ?, ?)", rows)
+        con.execute(f"COPY (SELECT * FROM t) TO '{pq / 'Q1.parquet'}' (FORMAT parquet)")
+        con.close()
+
+    rows = [("RO", 2024, 1.0), ("B", 2024, 2.0)]
+    write(served, rows)
+    write(run / "data", list(reversed(rows)))                    # other row order, other bytes, same rows
+    g = cs.build_summary(run, served, None, ROOT)["changes"]
+    assert "Q1" in [r["code"] for r in g["no_change"]] and "Q1" not in [r["code"] for r in g["revised"]]
+
+    write(run / "data", [("RO", 2024, 1.0), ("B", 2024, 2.5)])   # one value differs
+    g = cs.build_summary(run, served, None, ROOT)["changes"]
+    assert "Q1" in [r["code"] for r in g["revised"]]
