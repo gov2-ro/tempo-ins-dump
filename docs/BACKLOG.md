@@ -175,6 +175,13 @@ see also [charting-ideas.md](charting-ideas.md)
   *Readiness report 2026-11-27 (read-only, from the VPS): `docs/plans/hz-5b-readiness-2026-11-27.md` — 4 blockers
   (DreamHost key/paths, seed rsync, log path, push first) and 8 owner decisions (disk: grow the volume; cron time; …).*
   `deploy.sh` now sources `lib.sh` and has not run against the host yet: read its dry run carefully.
+- [ ] **P2 — The static build takes 107 min on the VPS (18 min on the Mac).** VPS rehearsal 4 (2026-11-29): the export
+  took about 32 min (one dataset about 13.6 min), and the recording took about 75 min (about 19 min fixed: globals,
+  places and recipes). First, flush `static_api.log()` and time the places and recipes recordings separately. Then
+  consider incremental recording of the touched datasets only, or recording the fixed part in parallel. Record:
+  `docs/plans/hz-5-record.md` §8.
+- [ ] **P2 — Free memory on the VPS before a scheduled refresh.** In rehearsal 4, idle Claude sessions and their MCP
+  servers held about 1.46 GB of the 2 GB swap. Close them before the cron run, or grow swap to 4 GB.
 - [ ] **P3 — A matrix that really becomes empty at source stays in the retry set.** Since fix/exp101a-empty
   (2026-11-29), `6-fetch-csv` exit 3 for a matrix with rows in the corpus is a failure, so it is retried every run
   and freezes the watermark. Decide how an operator marks such a matrix empty (a flag, or a count of runs).

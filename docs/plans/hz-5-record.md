@@ -1,7 +1,8 @@
 # HZ-5a record — weekly refresh on the VPS, minimal footprint
 
 Date: 2026-11-25. Brief: [hz-5-weekly-refresh.md](hz-5-weekly-refresh.md). Branch `hz-5-weekly-refresh`.
-Status: code, tests and a Mac rehearsal are done. **Nothing ran on the VPS.** HZ-5b installs it.
+Status: code, tests and a Mac rehearsal are done. HZ-5b (2026-11-29): the VPS is seeded and four rehearsals ran there
+(see "VPS rehearsals" in §8). Cron is not enabled and nothing was promoted.
 
 ## What was built
 
@@ -319,6 +320,41 @@ full re-check** (one-off, about 900 INS cells, throttled 0.7 s each; the cache i
 `check-kpi-totals.py collect` and `check ... --write-db` on a copy of the DB (commands in the script's docstring), then
 compact, manifest and stage as in the run.
 
+### VPS rehearsals (gov2-1, 2026-11-29, seed generation `82da1042`, code bad578a)
+
+Runs 1–3: see the activity entry "VPS rehearsals; refresh run stops on a pre-run abort". Run 3 had a subset static
+build: **never promote `rehearsal-vps-3`**. Run 3 also exposed the subset-upload risk and the EXP101A header-only
+answer (both fixed on the Mac after bad578a).
+
+Run 4 (`rehearsal-vps-4`): `--matrix EXP101A,FOM114A,AGR210A`, full static build, full API parity, no deploy.
+Outcome **candidate**, generation `0f1fe1d7`. It touched 6 datasets (EXP101A and its 3 children, FOM114A, AGR210A)
+with 0 failed and 1 KPI match. DB 140 → 119 MB; `live_tree_changed` empty; every gate passed. Total 8,236 s (2 h 17 min).
+It is a test candidate on old code: promote it only on the owner's word.
+
+| Step | Seconds | Peak RSS | Mac (run 3 above) |
+|---|---|---|---|
+| feed | 578 | 648 MB | |
+| compact | 17 | 364 MB | |
+| manifest | 487 | 804 MB | 99 s |
+| audit | 484 | 809 MB | |
+| stage | 27 | | |
+| release-check-local | 19 | | |
+| static-build | 6,407 | 823 MB | 1,069 s |
+| api-cases | 126 | 747 MB | |
+| release-check-static (node) | 49 | 1,764 MB | |
+
+- The VPS is about 5–6 times slower than the Mac on the CPU-bound steps.
+- Static build, split from the log timestamps:
+  - The data and policy export of 3,333 datasets took about 32 min; one large dataset took about 13.6 min of that.
+  - Recording took about 75 min: API answers, search, pages and the manifest. About 19 min of it is fixed cost: the
+    globals, places and recipes are recorded whatever `--codes` says. The rest is per-dataset recording (about 22,600 files).
+  - The "recorded …" lines of `static_api.log()` are buffered and appear only at the end, so the log cannot split
+    the recording further.
+- Memory: the lowest available RAM was 884 MB, at the node gate. Swap peaked at 1,925/2,047 MB. About 1.46 GB of that
+  swap belonged to idle Claude sessions and their MCP servers, not to the pipeline.
+- Disk: the run folder is 1.51 GB; 16.6 GB is free on the 25 GB volume (the volume was grown).
+- Estimate for a real weekly run: 2.5–4 h. The first scheduled run also does the monthly sweep (about +90 min).
+
 ## 9. Memory on the VPS (4 GB shared with the API at `MemoryMax=1G` and the scrapers)
 
 | Step | Peak on the Mac | Fits next to the API (1 GB) and a scraper? |
@@ -329,7 +365,8 @@ compact, manifest and stage as in the run.
 | api-cases | 0.9 GB (4.4 GB with POP107D) | yes without POP107D |
 | node parity gate | 2.2 GB | **no with API + scraper: verify**; options below |
 
-These are macOS resident sizes; nothing was measured on Linux. If the node gate does not fit: (a) run only that step
+These are macOS resident sizes. VPS rehearsal 4 measured Linux sizes (§8, "VPS rehearsals"): every step stayed
+below 0.83 GB except the node gate (1.76 GB). If the node gate does not fit: (a) run only that step
 on the Mac (`release-check.py --static <copied static dir> --api-cases ...`) before `promote.sh`; (b) lower
 `--max-old-space-size` in `release-check.py` (6000 now) after measuring; (c) add 2 GB swap during the run.
 The cron time can also move after the scrapers. `refresh-run.py` runs the steps one after another, never in parallel.
