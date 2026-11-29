@@ -188,6 +188,9 @@ on the Mac before `promote.sh`.
 **Install:**
 1. Folders, owner `pax`: `/opt/tempo/pipeline/{venv,code,data,runs}`.
 2. Venv: `python3 -m venv /opt/tempo/pipeline/venv && /opt/tempo/pipeline/venv/bin/pip install -r requirements-pipeline.txt`
+   Then install the DuckDB full-text extension for the pipeline user (stage builds `search.duckdb` with FTS):
+   `/opt/tempo/pipeline/venv/bin/python -c "import duckdb; duckdb.connect().execute('INSTALL fts')"`.
+   Without it, stage fails with "FTS unavailable in staged search.duckdb" (VPS rehearsal 1, 2026-11-29).
    (it includes `requirements.txt`; fastapi, duckdb and the app are needed by the release smoke and by `check-kpi-totals.py`).
    The API release venvs stay separate and free of pandas, numpy and pyarrow (`deploy.sh` and `promote.sh` check).
 3. Code: a checkout of `main` in `/opt/tempo/pipeline/code`, at the commit to release (the candidate release's `app/`

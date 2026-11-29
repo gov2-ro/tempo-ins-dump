@@ -6,5 +6,6 @@ pyarrow==22.0.0
 requests==2.33.1
 tqdm==4.66.5
 beautifulsoup4==4.12.2
+html5lib==1.1         # pd.read_html(flavor='bs4') in update-pipeline.py (news feed)
 PyYAML==6.0.2
 Flask==3.0.3          # duckdb-browser.py
