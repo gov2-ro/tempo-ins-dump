@@ -5,6 +5,23 @@
 
 
 
+## 2026-11-29 — Static attribution fix live (patched static release, no rebuild)
+
+- The owner wanted the fix live before the 2026-12-06 cron, and approved the push and the static upload in the
+  coordinator session; ins-vps-2911-2 asked again in its own session. Pushed main 984955a.
+- **No rebuild (107 min on the VPS).** The fix changes only `dataset-v2.html` and `js/dashboard-v2.js`. ins-vps-2911-2
+  hard-linked the live build (`cp -al runs/fulltest-20261129/static static-984955a`), replaced the 2 files and
+  `build.json` / `js/config.js` (commit only) with rm + new file, so the source build stays unchanged. It then
+  regenerated `static-manifest.json` with `build-static.py`'s `write_manifest` (46,675 files, 525 MB).
+  `release-check --static … --api-cases`: passed, API parity 488/488.
+- `deploy-static.sh --go`: DreamHost `current` → `releases/34e21403b0b1-984955a4d7a3`. Rollback target
+  `releases/34e21403b0b1-776964488d7f`; the 24871b06 release was deleted (the script keeps two). The API is unchanged
+  (`api-ins.gov2.ro/api/health`: 34e21403).
+- Live smoke (Playwright): `dataset-v2.html?code=POP107D` and `AGR210A` show the source sentence and the derived line,
+  with no console errors. The date reads "actualizat 2026", the same as the server-rendered `/dataset/POP107D`.
+- Note: `ins.gov2.ro/api/health` is a 404 on DreamHost: the static site has no `api/` dir, and the in-browser
+  engine answers `/api`. Check the static generation in `build.json`.
+
 ## 2026-11-29 — Source sentence on the static dataset page (fix/static-attribution)
 
 - Why: the live smoke after the first VPS promotion found that `dataset-v2.html?code=X`, the URL the site's own links use,
