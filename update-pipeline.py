@@ -28,7 +28,10 @@ Success semantics (FIX-03 phase 1)
     structure, generate_view_profiles, --global-profiles) are recorded and printed but
     do not block (--strict makes them exit 1). An empty dataset at source (6-fetch-csv
     exit 3) is recorded as "empty": not a failure, not retried. Exit 2 = usage/unsafe
-    mode. Nothing is deleted on failure; earlier artifacts stay in place.
+    mode. Exit 4 = aborted before any matrix (unreadable state file, news refresh or
+    news parse failure, TEMPO data probe failure, context fetch failure): nothing was
+    processed and the state file is unchanged, so a caller must not build on the run.
+    Nothing is deleted on failure; earlier artifacts stay in place.
 
 State: data/logs/update-pipeline-state.json (--state-file): watermark, retry set,
 per-matrix/per-stage outcome + reason + source update date. The watermark is the
@@ -223,6 +226,9 @@ DATE_FMT = "%d.%m.%Y"
 STATE_VERSION = 1
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
 EXIT_CSV_EMPTY = 3  # 6-fetch-csv.py: INS returned a header-only CSV (not retryable)
+# Aborted before any matrix ran (VPS rehearsal 1, 2026-11-29): exit 1 means "some
+# matrices failed" to refresh-run.py, so an abort needs its own code.
+EXIT_ABORTED = 4
 
 # Per-matrix stage keys, in run order (FIX-03 phase 2a). Required failures -> matrix
 # recorded as failed, retried next run, exit != 0, watermark frozen; later stages are
@@ -881,7 +887,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run_pipeline(argv: list[str] | None = None) -> int:
-    """Run the orchestrator. Returns the process exit code (0 ok, 1 required failure, 2 usage)."""
+    """Run the orchestrator. Returns the process exit code (0 ok, 1 required failure, 2 usage,
+    4 aborted before any matrix)."""
     args = build_parser().parse_args(argv)
     lang = args.lang
     enforce_language(lang)
@@ -925,7 +932,7 @@ def _run_pipeline(args, lang: str, started: str, dry: bool) -> int:
         state = PipelineState(state_path)
     except RuntimeError as e:
         log.error(str(e))
-        return EXIT_FAILED
+        return EXIT_ABORTED
 
     # ---- 0a. Probe only (the weekly run's first gate) ----
     if args.probe_only:
@@ -947,7 +954,7 @@ def _run_pipeline(args, lang: str, started: str, dry: bool) -> int:
             log.info("[DRY-RUN] fetch_news()")
         elif not fetch_news():
             log.error("News refresh failed; aborting (watermark and retry set untouched)")
-            return EXIT_FAILED
+            return EXIT_ABORTED
 
     # ---- 2. Resolve work list: {code: feed date} ----
     feed_dates: dict[str, str | None] = {}
@@ -962,7 +969,12 @@ def _run_pipeline(args, lang: str, started: str, dry: bool) -> int:
                 log.info(f"Auto-applying --since {since} (stored watermark)")
             else:
                 log.info("No watermark recorded — processing all news entries")
-        feed_dates = parse_news(since)
+        try:
+            feed_dates = parse_news(since)
+        except Exception as e:  # noqa: BLE001  (an unreadable news CSV: no matrix ran)
+            log.error(f"News CSV could not be read ({type(e).__name__}: {e}); aborting "
+                      "(watermark and retry set untouched)")
+            return EXIT_ABORTED
         work = dict(feed_dates)
         merged = [c for c in state.retry if c not in work]
         for c in merged:
@@ -982,7 +994,7 @@ def _run_pipeline(args, lang: str, started: str, dry: bool) -> int:
         if reason:
             log.error(f"TEMPO data probe failed ({reason}); aborting "
                       "(watermark and retry set untouched)")
-            return EXIT_FAILED
+            return EXIT_ABORTED
         log.info("TEMPO data probe ok")
 
     # ---- 3. Optional context + index refresh (prerequisite: abort on failure) ----
@@ -992,7 +1004,7 @@ def _run_pipeline(args, lang: str, started: str, dry: bool) -> int:
             if python_rc(script, ["--lang", lang], dry_run=dry) != 0:
                 log.error(f"{script} failed; aborting before touching any matrix "
                           "(watermark and retry set untouched)")
-                return EXIT_FAILED
+                return EXIT_ABORTED
 
     # ---- 4. Per-matrix pipeline ----
     results: dict[str, str] = {}

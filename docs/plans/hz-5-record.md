@@ -135,7 +135,7 @@ Every step logs to `runs/<id>/logs/NN-<step>.log`; `status.json` records rc, sec
 | 0 | schedule, lock | | due on Sunday, or on a later day while a due run is pending; gives up after 7 days. `run.lock` allows one run | `status.json` |
 | 1 | `probe` | stops the run (not a failure) | `update-pipeline.py --probe-only` (POP107A, one cell). Failure: `pending_since`, notify on day 1 and day 7 only | `status.json` |
 | 2 | `space`, `copy` | yes | at least 5 GB free; copy of `pipeline/data` (parquet hard-linked); snapshot of the working data | `runs/<id>/data` |
-| 3 | `feed` | exit 0 or 1 | `update-pipeline.py --refetch-news --global-profiles --drop-csv [--since D \| --matrix A,B]` | run data only |
+| 3 | `feed` | exit 0, or 1 with this run's `last_run` record | `update-pipeline.py --global-profiles --drop-csv [--refetch-news [--since D] \| --matrix A,B]` (`--matrix` does not fetch the news page). Exit 4 (aborted before any matrix: news page or news CSV, INS probe, context fetch, state file) and exit 1 with no record fail the run. No touched code: outcome `no_changes` (or failed, when matrices failed), no candidate | run data only |
 | 4 | `sweep`, `sweep-refresh` | yes, when due | every 28 days: `meta-sweep.py`, then `update-pipeline.py --matrix <updated or new codes>` | run data |
 | 5 | `cleanup-retired` | yes | retired-children cleanup | run DB, view profiles |
 | 6 | `kpi-collect`, `kpi-check`, `kpi-dims` | collect: yes; check, dims: no | INS check of the touched parents and their children; `kpi_dimension_checks` rows of touched codes are dropped first, `dims` rebuilds those that still disagree | run DB |

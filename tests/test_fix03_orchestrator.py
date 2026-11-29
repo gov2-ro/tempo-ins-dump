@@ -205,7 +205,7 @@ def test_empty_dataset_is_recorded_not_retried(pipe):
 def test_fetch_context_failure_aborts_before_matrices(pipe):
     pipe.feed([("05.05.2026", "AAA1")])
     pipe.rcs[("1-fetch-context.py", None)] = 1
-    assert pipe.go("--fetch-context") == 1
+    assert pipe.go("--fetch-context") == 4      # aborted before any matrix (rule change 2026-11-29)
     assert "6-fetch-csv.py" not in pipe.scripts()
     assert not pipe.state_path.exists()
 
@@ -225,7 +225,9 @@ def test_corrupt_state_is_an_error_not_a_silent_reset(pipe):
     pipe.state_path.parent.mkdir(parents=True, exist_ok=True)
     pipe.state_path.write_text("{not json")
     pipe.feed([("05.05.2026", "AAA1")])
-    assert pipe.go() == 1
+    # Exit 4, not 1 (rule change 2026-11-29): no matrix ran, so the caller must not treat it
+    # as "some matrices failed" (refresh-run.py accepts exit 1 and builds a candidate).
+    assert pipe.go() == 4
     assert pipe.calls == []
     assert pipe.state_path.read_text() == "{not json"
 

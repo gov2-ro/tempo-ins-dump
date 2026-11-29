@@ -17,6 +17,9 @@ Steps, in order (the first failure of a required step stops the run, keeps the r
   (monthly) -> retired-children cleanup -> INS KPI checks of the touched codes -> compact DB ->
   generation manifest -> audit report -> stage -> release-check --local (strict) -> static build
   -> API cases -> release-check --static -> candidate -> status + notification.
+The feed step fails when update-pipeline.py aborts before any matrix (exit 4, or exit 1 with no
+run record). When no dataset was refreshed, the run stops with outcome `no_changes` (or fails, when
+matrices failed) and builds no candidate. A --matrix run does not fetch the news page.
 
 Schedule: cron runs it every day at 03:00. A run is due on Sunday, or on a later day while the
 previous due run is still pending (INS did not answer, or a step failed). It gives up after
@@ -51,6 +54,7 @@ CODE_DIRS = ["app"]
 NOT_COPIED = {"4-datasets", "4-datasets-slim-samples", "parquet-v2", "_archive", "quarantine", "eval"}
 API_CASES_CODES = "POP105A_judete_grupe,FOM106E_judete,SOM103A_judete,TUR105D_judete,ART124A,SOM101E"
 SWEEP_EVERY_DAYS = 28
+FEED_ABORTED = 4     # update-pipeline.py EXIT_ABORTED: stopped before any matrix (news, probe, state)
 MIN_FREE_GB = 5
 
 
@@ -218,9 +222,21 @@ class Runner:
 
 
 class StepFailed(Exception):
-    def __init__(self, name, rc, logf):
-        super().__init__(f"step {name} failed (rc {rc}), log {logf}")
+    def __init__(self, name, rc, logf, reason: str | None = None):
+        super().__init__(f"step {name} failed (rc {rc}){': ' + reason if reason else ''}, log {logf}")
         self.step, self.rc, self.logf = name, rc, logf
+
+
+def feed_aborted(rc: int, last_run: dict, started_iso: str) -> str | None:
+    """Why the feed processed nothing usable, or None. Exit 1 alone is ambiguous: an older
+    update-pipeline.py also exits 1 when it aborts before any matrix, and then it writes no
+    last_run. So exit 1 counts only with a last_run record written during this run. Exit 0
+    with no record is an empty feed window (nothing to do), not an abort."""
+    if rc == FEED_ABORTED:
+        return "update-pipeline.py aborted before any matrix (news feed, INS probe, context fetch or state file)"
+    if rc == 1 and (last_run.get("started") or "") < started_iso:
+        return "update-pipeline.py wrote no run record (it stopped before any matrix)"
+    return None
 
 
 # --------------------------------------------------------------------------- pieces
@@ -335,7 +351,7 @@ def run(args) -> int:
         atomic_json(status_path, status)
         if run_dir.exists():
             atomic_json(run_dir / "status.json", status)
-        return 0 if outcome.startswith("candidate") or outcome in ("probe_failed",) else 1
+        return 0 if outcome.startswith("candidate") or outcome in ("probe_failed", "no_changes") else 1
 
     # ---- probe (before any copy)
     probe_cmd = [args.python, str(CODE / "update-pipeline.py"), "--probe-only"]
@@ -377,14 +393,18 @@ def run(args) -> int:
         py = args.python
 
         # ---- feed
-        feed = [py, CODE / "update-pipeline.py", "--refetch-news", "--global-profiles", "--drop-csv"]
+        # --matrix needs no news page: a broken feed must not stop a rehearsal of named codes.
+        feed = [py, CODE / "update-pipeline.py", "--global-profiles", "--drop-csv"]
         if args.matrix:
             feed += ["--matrix", args.matrix]
-        elif args.since:
-            feed += ["--since", args.since]
-        rc = runner.step("feed", feed, env_extra=penv, ok_codes=(0, 1))
+        else:
+            feed += ["--refetch-news"] + (["--since", args.since] if args.since else [])
+        rc = runner.step("feed", feed, env_extra=penv, ok_codes=(0, 1, FEED_ABORTED))   # 4: checked below
         state = read_json(rdata / "logs" / "update-pipeline-state.json", {})
         lr = state.get("last_run", {})
+        why_aborted = feed_aborted(rc, lr, started_iso)
+        if why_aborted:
+            raise StepFailed("feed", rc, runner.logs / f"{runner.n:02d}-feed.log", why_aborted)
         status["feed"] = {"exit_code": rc, "processed": lr.get("processed"), "failed": lr.get("failed", []),
                           "empty": lr.get("empty", []), "optional_failed": lr.get("optional_failed", []),
                           "retry_set": sorted(state.get("retry", {})), "watermark": state.get("watermark"),
@@ -412,6 +432,19 @@ def run(args) -> int:
 
         touched = touched_codes(rdata, started_iso)
         status["touched"] = {"count": len(touched), "codes": touched[:200]}
+        if not touched:
+            # Nothing was refreshed: a candidate would only repackage the working generation.
+            failed = status["feed"]["failed"]
+            if failed:
+                raise RuntimeError(f"no dataset was refreshed; {len(failed)} failed ({', '.join(failed[:5])})")
+            status["pending_since"] = None
+            _prune(base, keep=args.keep_runs, protect=run_id)
+            shutil.rmtree(run_dir / "data", ignore_errors=True)
+            msg = (f"TEMPO refresh {run_id}: no changes. The feed listed {status['feed']['processed'] or 0} "
+                   f"datasets and none was refreshed; no candidate was built.")
+            rc = finish("no_changes", msg)
+            notify(msg)
+            return rc
 
         # ---- retired children
         runner.step("cleanup-retired", [py, CODE / "scripts/cleanup-retired-children.py", "--data-dir", rdata,
