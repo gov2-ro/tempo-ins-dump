@@ -452,7 +452,7 @@
     "en": "The building classification changes in 2009. Up to 2008 INS publishes one category, \"Other buildings (hotels and similar buildings, wholesale and retail trade buildings, etc)\". From January 2009 it splits it into \"Hotels and similar buildings\", \"Wholesale and retail trade buildings\" and \"Other buildings\". The two classifications never appear in the same year, so the total over all categories is comparable across years. \"Other buildings\" after 2009 is narrower and is not comparable with the category up to 2008."
    },
    "decided": {
-    "by": "claude (owner asked for the note 2026-11-29), text pending owner check",
+    "by": "owner",
     "date": "2026-11-29",
     "context": "uat-1-spec question on the LOC108B_numar_localitate total"
    },
