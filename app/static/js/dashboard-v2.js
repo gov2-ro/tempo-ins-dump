@@ -739,6 +739,12 @@ class DashboardV2 {
         }
 
         const insCode = m.parent_matrix_code || m.matrix_code;
+        // The static site serves dataset-v2.html without the server-rendered block: say the
+        // OGL-ROU-1.0 source and computed-by-INS+ lines here (never twice).
+        const srcLang = this.lang === 'en' ? 'en' : 'ro';
+        const sourceHtml = document.querySelector('#dbv2-ssr .dbv2-ssr-source') ? '' :
+            `<p class="dbv2-ssr-source">${insAttributionHtml(insCode, m.ultima_actualizare, srcLang)}.</p>`
+            + `<p class="dbv2-ssr-source dbv2-ssr-derived">${DERIVED_LINE[srcLang]}</p>`;
         document.getElementById('dbv2-header').innerHTML = `
             ${pathHtml}
             <div class="dash-title-row">
@@ -762,6 +768,7 @@ class DashboardV2 {
                 ${m.ultima_actualizare ? `<span class="meta-pill updated">${this.ui.updated} ${m.ultima_actualizare}</span>` : ''}
                 <span class="meta-pill v2">dashboard v2</span>
             </div>
+            ${sourceHtml}
         `;
         document.title = `${m.matrix_name} — INS+ v2`;
         document.querySelector('#dbv2-ssr .dbv2-ssr-title')?.classList.add('visually-hidden');
