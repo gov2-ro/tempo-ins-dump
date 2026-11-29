@@ -102,3 +102,10 @@ def test_dataset_page_states_which_numbers_are_ours():
     from app.routers.pages import _source_line
     assert att.DERIVED_LINE["ro"] in _source_line("POP105A", {}, "ro")
     assert "the table values are those that INS publishes" in _source_line("POP105A", {}, "en")
+
+
+def test_dataset_page_js_derived_line_matches_python():
+    """dataset-v2.js renders the line itself on the static site (no server block): same words as Python."""
+    js = (STATIC / "js/dashboard-v2.js").read_text()
+    for lang in ("ro", "en"):
+        assert att.DERIVED_LINE[lang] in js.replace("'\n                + '", ""), lang
