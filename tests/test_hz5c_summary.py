@@ -101,7 +101,7 @@ def test_groups_added_removed_failed_and_split_parent(cs, tmp_path):
     assert [r["code"] for r in s["added"]] == ["N1"] and [r["code"] for r in s["removed"]] == ["D1"]
     assert s["failed"] == [{"code": "F1", "title": "Failing one", "stage": "9-csv-to-parquet", "reason": "bad csv"}]
     assert s["kpi"] == {"match": 3, "mismatch": 1, "not_checked": 2, "mismatch_codes": ["Q1"]}
-    assert s["verdict"] == "Ready to publish; 1 datasets failed and keep their old data."
+    assert s["verdict"] == "Ready to publish; 1 dataset failed and keeps its old data."
     assert s["footer"]["served_generation"] == "aaaaaaaa" and s["footer"]["candidate_generation"] == "bbbbbbbb"
     assert s["footer"]["slowest_step"] == {"name": "static-build", "seconds": 90.5}
 

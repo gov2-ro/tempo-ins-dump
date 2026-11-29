@@ -66,7 +66,8 @@ def verdict_of(status: dict) -> tuple[bool, str]:
         n = len(feed.get("failed") or [])
         o = len(feed.get("optional_failed") or [])
         if n:
-            text = f"Ready to publish; {n} datasets failed and keep their old data."
+            text = (f"Ready to publish; {n} dataset failed and keeps its old data." if n == 1 else
+                    f"Ready to publish; {n} datasets failed and keep their old data.")
         elif o:
             text = f"Ready to publish; {o} datasets have a failed optional step."
         else:
