@@ -5,6 +5,19 @@
 
 
 
+## 2026-11-29 — promote.sh refuses a subset static build (fix/promote-subset-guard)
+
+- Why: VPS rehearsal 3. The candidate notification printed `promote.sh --apply <run>` for a `--static-codes` run.
+  That command would have uploaded a 3-dataset static site over the whole of ins.gov2.ro.
+- `refresh-run.py` records `static_scope` (`full` | `subset`) and `static_codes` in `status.json`. A subset run's
+  notification prints `promote.sh --apply --no-static <id>` and says that the build is a subset.
+- With the static upload active (also `--static-only`), `promote.sh --apply` refuses three cases: a scope other than
+  `full`, a missing scope (a run from before the rule), and a static build with fewer datasets than the generation
+  serves. The dataset count is the policy files in `static-manifest.json`. The served count is
+  `served_canonical` + `registered_split` from the generation manifest. The dry run warns instead.
+- Checked on generation 82da1042: 1209 + 2124 = 3333 = canonical matrices = policy files in the existing full build.
+- Tests: `tests/test_hz5_promote_guard.py` on a synthetic BASE; no swap or upload is reached.
+
 ## 2026-11-29 — Handover: ins-local-2711 → ins-local-2911
 
 **Done (local main e796cea; origin/main bad578a, 9 commits behind):** DP-11, DP-12 (unchecked sums shown with a
