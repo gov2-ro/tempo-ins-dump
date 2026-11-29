@@ -5,6 +5,28 @@
 
 
 
+## 2026-11-29 — Handover: ins-local-2711 → ins-local-2911
+
+**Done (local main e796cea; origin/main bad578a, 9 commits behind):** DP-11, DP-12 (unchecked sums shown with a
+caveat; mismatch withheld; same-period rule; child-match fallback), generation 82da1042 promoted locally (10 new KPI
+checks; backup in `data/_archive/data-24871b06-2026-11-28/`), OGL-ROU-1.0 attribution + "not official" footer,
+"actualizat <an>" source line, derived-number note, leu and LOC108 notes (owner-approved), refresh-abort (exit 4),
+html5lib + fts install fixes. VPS seeded with 82da1042; rehearsals 1–3 run (3 = candidate bb0f7cf4, never promote it).
+
+**Open (in flight when handed over):**
+- Full suite on main e796cea was started by ins-local-2711; rerun it before the next merge batch.
+- `fix/promote-subset-guard` (ins-local-2711-2, head 0766cc8 + a second check being added: static dataset count vs
+  generation count). Review and merge after the suite.
+- `fix/exp101a-empty` (ins-local-2711-3): a header-only TEMPO answer was recorded as "empty" (VPS run 3, log in
+  activity above). Approved fixes: empty only for a real header with no rows; exit 3 on a matrix with corpus data =
+  failed; longer wait before the Total retry. Also check whether the Mac CSV's UM header matches the VPS one.
+- VPS rehearsal 4 (ins-vps-2711): same 3 codes, full static build + parity gate, no deploy. Wants: time/memory and
+  which static-build part dominates (subset build took 1159 s).
+
+**Waits for pax:** push (9+ commits; the VPS needs them); any deploy (static to DreamHost, API on the VPS) — recommended
+only after a full VPS rehearsal passes; HZ-5b decisions left: cron time, log location, notify topic (public ntfy.sh).
+Parked by owner: default period for monthly datasets.
+
 ## 2026-11-29 — "Computed by INS+" note on the numbers that are ours
 
 - Why: the licence (OGL-ROU-1.0) does not allow a reuse that misrepresents the data. Owner decision 2026-11-29: say
