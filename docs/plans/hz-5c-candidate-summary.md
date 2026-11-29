@@ -38,7 +38,9 @@ what would change on ins.gov2.ro, and whether to publish it.
    (`dataset_coverage.time_max_year`), and the INS update date (`matrices.ultima_actualizare`). Group the
    lines under three headings:
    - "New period": the latest year moved.
-   - "Revised values, same period": the parquet sha256 in the two generation manifests differs.
+   - "Revised values, same period": the rows differ. A differing parquet sha256 is not enough: a refetch rewrites
+     the file with the same rows (VPS rehearsal 4). The script then compares the row count and an order-free sum
+     of row hashes; an unreadable file counts as revised.
    - "No visible change": the hashes are equal.
 4. **Datasets added or removed**: the set difference of canonical codes (`matrices.is_canonical`).
 5. **Checks of our totals against INS**, for the touched codes (`status.json` `kpi_checks`, and
