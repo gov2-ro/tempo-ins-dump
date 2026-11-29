@@ -67,6 +67,8 @@ def test_fetch_metas_stores_cp1250_bytes_as_text(tmp_path, monkeypatch):
 def stage6(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)            # stage 6 resolves data/ from cwd
     mod = load("fetch_csv_envelope_t", "6-fetch-csv.py")
+    monkeypatch.setattr(mod, "BODY_RETRY_WAITS", ())
+    monkeypatch.setattr(mod, "TOTALS_RETRY_WAIT", 0)
     metas = tmp_path / "data" / "2-metas" / "ro"
     metas.mkdir(parents=True)
     (metas / "ENV1.json").write_text(json.dumps({
@@ -108,6 +110,40 @@ def test_header_only_answers_are_still_an_empty_dataset(stage6, monkeypatch):
     monkeypatch.setattr(stage6.requests, "post", lambda *a, **k: response(HEADER))
     monkeypatch.setattr(stage6, "fetch_insse_excel_data", lambda *a, **k: None)
     assert stage6.main(["--matrix", "ENV1", "--force"]) == stage6.EXIT_EMPTY_DATASET
+
+
+@pytest.mark.parametrize("bad", [b"", b"  \n", b"Service Unavailable", b"Grupe, Ani", ENVELOPE_EN])
+@pytest.mark.parametrize("on_totals_retry", [False, True])
+def test_a_body_that_is_not_a_csv_is_a_failure_not_empty(stage6, monkeypatch, bad, on_totals_retry):
+    answers = [response(HEADER), response(bad)] if on_totals_retry else [response(bad)]
+    monkeypatch.setattr(stage6.requests, "post", lambda *a, **k: answers.pop(0))
+    assert stage6.main(["--matrix", "ENV1", "--force"]) == stage6.EXIT_FETCH_FAILED
+    assert answers == [] and not Path("data/4-datasets/ro/ENV1.csv").exists()
+
+
+def test_the_totals_retry_waits_and_can_recover(stage6, monkeypatch):
+    log = []
+    monkeypatch.setattr(stage6, "TOTALS_RETRY_WAIT", 60)
+    monkeypatch.setattr(stage6.time, "sleep", lambda s: log.append(s))
+    answers = [response(HEADER), response(HEADER + b"G1, Anul 2020, 3\n")]
+    monkeypatch.setattr(stage6.requests, "post", lambda *a, **k: log.append("post") or answers.pop(0))
+    assert stage6.main(["--matrix", "ENV1", "--force"]) == 0
+    assert log == ["post", 60, "post"]
+
+
+def test_a_bad_answer_is_retried_and_logged(stage6, monkeypatch, caplog):
+    monkeypatch.setattr(stage6, "BODY_RETRY_WAITS", (0, 0))
+    answers = [response(b""), response(b"Service Unavailable"), response(HEADER + b"G1, Anul 2020, 3\n")]
+    monkeypatch.setattr(stage6.requests, "post", lambda *a, **k: answers.pop(0))
+    assert stage6.main(["--matrix", "ENV1", "--force"]) == 0
+    assert "Service Unavailable" in caplog.text
+    assert Path("data/4-datasets/ro/ENV1.csv").read_bytes().endswith(b"3\n")
+
+
+def test_header_split_over_two_lines_is_still_header_only(stage6):
+    assert stage6.is_header_only("Total\n, Ani, UM: Milioane lei, Valoare\n")
+    assert not stage6.is_header_only("Grupe, Ani, Valoare\nG1, Anul 2020, 3\n")
+    assert not stage6.is_header_only("Valoare")
 
 
 # ------------------------------------------------------------------ orchestrator

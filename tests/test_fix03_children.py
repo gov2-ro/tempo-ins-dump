@@ -74,6 +74,8 @@ def test_fetch_metas_exit_codes(tmp_path, mode, rc):
 def fetch_csv(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)           # the script writes data/logs and reads data/2-metas relative to cwd
     mod = load("fetch_csv_t", "6-fetch-csv.py")
+    monkeypatch.setattr(mod, "BODY_RETRY_WAITS", ())
+    monkeypatch.setattr(mod, "TOTALS_RETRY_WAIT", 0)
     metas = tmp_path / "data" / "2-metas" / "ro"
     metas.mkdir(parents=True)
     (metas / "AAA1.json").write_text("{}")
@@ -144,7 +146,7 @@ def test_fetch_csv_success_exit_zero(fetch_csv, monkeypatch):
 
 
 def test_fetch_csv_empty_dataset_exit_3(fetch_csv, monkeypatch):
-    monkeypatch.setattr(fetch_csv.requests, "post", fake_post(b"a,b\n"))
+    monkeypatch.setattr(fetch_csv.requests, "post", fake_post(b"a, Valoare\n"))
     assert fetch_csv.main(["--matrix", "AAA1", "--force"]) == fetch_csv.EXIT_EMPTY_DATASET == 3
 
 

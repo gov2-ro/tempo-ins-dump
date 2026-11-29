@@ -27,7 +27,8 @@ Success semantics (FIX-03 phase 1)
     retry set, the watermark is NOT advanced. Optional stages (13-dimension-
     structure, generate_view_profiles, --global-profiles) are recorded and printed but
     do not block (--strict makes them exit 1). An empty dataset at source (6-fetch-csv
-    exit 3) is recorded as "empty": not a failure, not retried. Exit 2 = usage/unsafe
+    exit 3) is recorded as "empty": not a failure, not retried. For a matrix that already
+    has data in the corpus, exit 3 is a failure and goes to the retry set. Exit 2 = usage/unsafe
     mode. Exit 4 = aborted before any matrix (unreadable state file, news refresh or
     news parse failure, TEMPO data probe failure, context fetch failure): nothing was
     processed and the state file is unchanged, so a caller must not build on the run.
@@ -663,6 +664,24 @@ def validate_matrix(code: str, children: list[str], check_split: bool = True) ->
     return None
 
 
+def corpus_has_data(code: str) -> bool:
+    """True when the corpus already serves rows for this matrix (the parent or a split child).
+    A file that cannot be read counts as data: do not call such a matrix empty."""
+    pq_dir = data_dir() / "corpus" / "parquet"
+    for name in [code, *fetch_children(code)]:
+        path = pq_dir / f"{name}.parquet"
+        if not path.exists():
+            continue
+        try:
+            with duckdb.connect() as conn:
+                if conn.execute("SELECT COUNT(*) FROM read_parquet(?)", [str(path)]).fetchone()[0]:
+                    return True
+        except Exception as e:
+            log.warning(f"{code}: cannot read {path.name} ({e})")
+            return True
+    return False
+
+
 def drop_csv(code: str, lang: str) -> bool:
     """Delete one matrix's fetched CSV. Returns True when a file was removed."""
     path = data_dir() / "4-datasets" / lang / f"{code}.csv"
@@ -713,8 +732,14 @@ def process_matrix(code: str, args, lang: str) -> tuple[str, dict, tuple[str, st
         _stage(stages, STAGE_META, "failed", "metadata fetch failed")
         return fail((STAGE_META, "metadata fetch failed"))
 
-    # 2. CSV (required; exit 3 = INS answered with no data rows)
+    # 2. CSV (required; exit 3 = INS answered with no data rows). For a matrix the corpus
+    # already serves, no rows is a failure: INS can send a bare header when degraded.
     rc = python_rc("6-fetch-csv.py", ["--matrix", code, "--lang", lang] + force_flag, dry_run=dry)
+    if rc == EXIT_CSV_EMPTY and corpus_has_data(code):
+        reason = "INS returned no data rows for a matrix that has data in the corpus"
+        _stage(stages, STAGE_CSV, "failed", reason)
+        log.warning(f"{code}: {reason}; kept for retry")
+        return fail((STAGE_CSV, reason))
     if rc == EXIT_CSV_EMPTY:
         _stage(stages, STAGE_CSV, "empty", "INS returned no data rows")
         log.warning(f"{code}: empty dataset at source; import/convert/split/profile skipped")
