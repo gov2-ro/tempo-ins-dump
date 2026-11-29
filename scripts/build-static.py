@@ -337,10 +337,10 @@ sum INS contradicts) are refused here too: do not compute them from raw rows.
 
 INS+ is an independent project; not an official INS site.
 Cite INS data with one of these sentences. <code> is the INS matrix code (without a split suffix).
-<year> is the year of the last INS update; omit ", <year>" when it is unknown.
+<year> is the year of the last INS update; omit ", actualizat <year>" (EN ", updated <year>") when it is unknown.
 
-- RO: "Sursa: INS, TEMPO-Online, <code>, <year>. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0"
-- EN: "Source: INS, TEMPO-Online, <code>, <year>. Contains public information under the Open Government Licence v1.0 (Romania)"
+- RO: "Sursa: INS, TEMPO-Online, <code>, actualizat <year>. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0"
+- EN: "Source: INS, TEMPO-Online, <code>, updated <year>. Contains public information under the Open Government Licence v1.0 (Romania)"
 - Licence: https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf
 - TEMPO-Online dataset page: http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=ro&ind=<code>
 - Say which sums and ranks are yours, not INS's.

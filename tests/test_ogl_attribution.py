@@ -11,9 +11,9 @@ from app.services.evidence import _attribution
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "app/static"
-RO = ("Sursa: INS, TEMPO-Online, POP105A, 2026. Conține informații publice în baza "
+RO = ("Sursa: INS, TEMPO-Online, POP105A, actualizat 2026. Conține informații publice în baza "
       "Licenței pentru Guvernare Deschisă v1.0")
-EN = ("Source: INS, TEMPO-Online, POP105A, 2026. Contains public information under the "
+EN = ("Source: INS, TEMPO-Online, POP105A, updated 2026. Contains public information under the "
       "Open Government Licence v1.0 (Romania)")
 
 
@@ -42,7 +42,7 @@ def test_dataset_page_source_line_links_tempo_and_the_licence():
     from app.routers.pages import _source_line
     line = _source_line("POP105A_a", {"source_updated": "2026-09-29"}, "ro")
     assert "ind=POP105A" in line and f'href="{att.LICENCE_URL}"' in line
-    assert "Sursa: INS, <a" in line and ", POP105A, 2026." in line
+    assert "Sursa: INS, <a" in line and ", POP105A, actualizat 2026." in line
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node not installed")

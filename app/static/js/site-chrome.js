@@ -112,7 +112,7 @@ function insTempoUrl(code, lang) {
 }
 function insAttribution(code, sourceUpdated, lang) {
     const year = String(sourceUpdated || '').match(/(?:19|20)\d\d/);
-    const cite = String(code).split('_')[0] + (year ? `, ${year[0]}` : '');
+    const cite = String(code).split('_')[0] + (year ? `, ${lang === 'en' ? 'updated' : 'actualizat'} ${year[0]}` : '');
     return lang === 'en'
         ? `Source: INS, TEMPO-Online, ${cite}. Contains public information under the Open Government Licence v1.0 (Romania)`
         : `Sursa: INS, TEMPO-Online, ${cite}. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0`;

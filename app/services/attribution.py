@@ -15,6 +15,8 @@ SENTENCE = {
     "en": "Source: INS, TEMPO-Online, {code}{year}. Contains public information under the "
           "Open Government Licence v1.0 (Romania)",
 }
+# The year part of the sentence; the whole part is omitted when the year is unknown.
+UPDATED = {"ro": ", actualizat {}", "en": ", updated {}"}
 
 # The dataset page's line on which numbers are ours (`site-chrome.js` holds the browser texts).
 DERIVED_LINE = {
@@ -43,5 +45,5 @@ def year_of(source_updated) -> str | None:
 
 def sentence(dataset: str, source_updated=None, lang: str = "ro") -> str:
     year = year_of(source_updated)
-    return SENTENCE["en" if lang == "en" else "ro"].format(
-        code=ins_code(dataset), year=f", {year}" if year else "")
+    lang = "en" if lang == "en" else "ro"
+    return SENTENCE[lang].format(code=ins_code(dataset), year=UPDATED[lang].format(year) if year else "")

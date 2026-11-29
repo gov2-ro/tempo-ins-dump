@@ -14,7 +14,7 @@ const tempoUrl = (dataset, lang) => 'http://statistici.insse.ro/tempoins/index.j
     + `&lang=${lang === 'en' ? 'en' : 'ro'}&ind=${insCode(dataset)}`;
 function sentence(dataset, sourceUpdated, lang) {
     const m = String(sourceUpdated || '').match(/(?:19|20)\d\d/);
-    const cite = insCode(dataset) + (m ? `, ${m[0]}` : '');
+    const cite = insCode(dataset) + (m ? `, ${lang === 'en' ? 'updated' : 'actualizat'} ${m[0]}` : '');
     return lang === 'en'
         ? `Source: INS, TEMPO-Online, ${cite}. Contains public information under the Open Government Licence v1.0 (Romania)`
         : `Sursa: INS, TEMPO-Online, ${cite}. Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0`;
