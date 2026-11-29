@@ -5,6 +5,21 @@
 
 
 
+## 2026-11-29 — Owner approvals: push, VPS cron, first VPS promotion (pending its test)
+
+- The owner pushed main (origin/main 7769644).
+- The owner approved the VPS cron in the coordinator's session and installed it in ins-vps-2911's session: daily
+  03:00 Europe/Bucharest, log `/opt/tempo/pipeline/logs/refresh-run.log`, ntfy topic `g2-tempo-refresh-2911`,
+  default `--sweep auto`. `refresh-run.py` works only on Sunday or a retry day. The first scheduled run is
+  2026-12-06, with the monthly sweep.
+- The owner approved this plan in the coordinator's session (a relay from ciulei-2911-1 was not taken as approval):
+  ins-vps-2911 runs a full-size test on 7769644 (`--force --sweep no --matrix EXP101A,FOM114A,AGR210A`, full static
+  build). If it passes (outcome `candidate`, scope `full`, every gate, touched > 0), it runs `promote.sh --apply`:
+  the API, data and static site move from generation 24871b06 to the candidate. On any failure, it stops and
+  deploys nothing. The result follows in a separate entry.
+- Rehearsal candidates `rehearsal-vps-3` and `rehearsal-vps-4` are not promoted.
+- The owner cannot judge a candidate from its id. Brief for a plain-language summary: `docs/plans/hz-5c-candidate-summary.md`.
+
 ## 2026-11-29 — A degraded TEMPO answer is not an empty dataset (fix/exp101a-empty)
 
 - Why: VPS rehearsal 3. TEMPO answered EXP101A with a bare CSV header on both requests, 0.1 s apart. The matrix
