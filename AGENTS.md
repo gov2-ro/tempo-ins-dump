@@ -75,7 +75,8 @@ set live in `data/logs/update-pipeline-state.json`; a required failure exits 1 a
 freezes the watermark. The search index is global-only: touched matrices are listed
 under `stale` in the state file and `--global-profiles` rebuilds it. The
 orchestrator honours `TEMPO_PIPELINE_DATA_DIR` (a copied generation's `.../data`). Child scripts 3/6/12/13 exit nonzero on handled
-errors (`6-fetch-csv` exit 3 = empty dataset); 1/2/4 still always exit 0.
+errors (`6-fetch-csv` exit 3 = a CSV header with no rows: `empty`, but a failure for a matrix the corpus
+already serves); 1/2/4 still always exit 0.
 Read-only corpus audit: `python scripts/audit-corpus.py --data-dir data`.
 
 **Shared pipeline modules:** `duckdb_config.py` (paths, `TEMPO_LANG`),

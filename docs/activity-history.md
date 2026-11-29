@@ -5,6 +5,18 @@
 
 
 
+## 2026-11-29 — A degraded TEMPO answer is not an empty dataset (fix/exp101a-empty)
+
+- Why: VPS rehearsal 3. TEMPO answered EXP101A with a bare CSV header on both requests, 0.1 s apart. The matrix
+  was recorded as `empty`: not failed, not retried. The same request from the Mac returned 48 rows, byte-identical
+  to the 2026-11-20 file; the UM header is the same on both hosts.
+- `6-fetch-csv.py`: a body that is not a CSV (empty, the error sentence, any other single line) is retried after
+  5/20/60 s, logged, and then fails (exit 1). A chunk with an empty body fails the matrix; it was skipped before.
+  The retry with Totals waits 60 s. A header that spans two lines (EXP102A) with no rows counts as no rows.
+- `update-pipeline.py`: exit 3 for a matrix whose parquet (parent or a split child) has rows is a failure and goes
+  to the retry set. A parquet that cannot be read counts as data.
+- Also fixed a stale test: the failed-probe abort exits 4 since 45c17fa.
+
 ## 2026-11-29 — promote.sh refuses a subset static build (fix/promote-subset-guard)
 
 - Why: VPS rehearsal 3. The candidate notification printed `promote.sh --apply <run>` for a `--static-codes` run.

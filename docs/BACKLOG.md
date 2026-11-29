@@ -175,6 +175,11 @@ see also [charting-ideas.md](charting-ideas.md)
   *Readiness report 2026-11-27 (read-only, from the VPS): `docs/plans/hz-5b-readiness-2026-11-27.md` — 4 blockers
   (DreamHost key/paths, seed rsync, log path, push first) and 8 owner decisions (disk: grow the volume; cron time; …).*
   `deploy.sh` now sources `lib.sh` and has not run against the host yet: read its dry run carefully.
+- [ ] **P3 — A matrix that really becomes empty at source stays in the retry set.** Since fix/exp101a-empty
+  (2026-11-29), `6-fetch-csv` exit 3 for a matrix with rows in the corpus is a failure, so it is retried every run
+  and freezes the watermark. Decide how an operator marks such a matrix empty (a flag, or a count of runs).
+- [ ] **P3 — `6-fetch-csv` saves a multi-line non-CSV body (an HTML page) as a CSV.** `post_pivot` accepts any
+  body with more than one line. Check for the `, Valoare` header instead, and retry otherwise.
 - [ ] **P3 — Extend the stale INS-check rule beyond the dataset page.** `insights` passes the KPI's period to
   `dataset_meta.source_total_gate`; the `/data` headline, composer tiles and `tools/query` do not. Covering them
   needs `policy.js` and `build-static.py` to carry the latest period.

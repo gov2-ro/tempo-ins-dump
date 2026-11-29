@@ -133,7 +133,9 @@ and the search index have no per-matrix mode: the touched matrices are recorded 
 - **Optional** (recorded and printed, exit 0 unless `--strict`): `13-dimension-structure`,
   `generate_view_profiles`, `--global-profiles` scripts. The matrix is marked `ok_degraded`;
   derived features are not verified.
-- **Empty at source** (`6-fetch-csv` exit 3) is recorded as `empty`: not retried, not a failure.
+- **Empty at source** (`6-fetch-csv` exit 3) is recorded as `empty`: not retried, not a failure. For a matrix
+  that already has data in the corpus, exit 3 is a failure and goes to the retry set (INS can send a bare header
+  when degraded).
 - Nothing is deleted on failure; the previous parquet/profile artifacts stay.
 - **State**: `data/logs/update-pipeline-state.json` (`--state-file`) holds the watermark,
   retry set and per-matrix/per-stage outcomes with reasons and source update dates.
