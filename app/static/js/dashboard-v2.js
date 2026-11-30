@@ -40,6 +40,7 @@ const UI_STRINGS = {
         seriesBreak: 'Ruptură de serie',
         shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
+        tableDeferred: 'Tabelul cu date se încarcă când ajungeți la el.',
         value: 'Valoare',
         indexTooltip: 'Index: prima perioadă = 100',
         indexNote: b => `Indice: ${b} = 100. Peste 100 = mai mult decât în ${b}.`,
@@ -145,6 +146,7 @@ const UI_STRINGS = {
         seriesBreak: 'Series break',
         shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
+        tableDeferred: 'The data table loads when you scroll to it.',
         value: 'Value',
         indexTooltip: 'Index: first period = 100',
         indexNote: b => `Index: ${b} = 100. Above 100 = more than in ${b}.`,
@@ -2528,7 +2530,7 @@ class DashboardV2 {
         el.classList.remove('hidden');
         if (this._tableSeen) return this.renderTable();
         if (this._tableObs) return;  // still waiting; it reads the current filters when it loads
-        document.getElementById('dbv2-table-wrap').innerHTML = `<div class="dbv2-empty">${this.ui.loading}</div>`;
+        document.getElementById('dbv2-table-wrap').innerHTML = `<div class="dbv2-empty">${this.ui.tableDeferred}</div>`;
         this._tableObs = new IntersectionObserver(entries => {
             if (!entries.some(e => e.isIntersecting)) return;
             this._tableObs.disconnect();
