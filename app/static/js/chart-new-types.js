@@ -337,7 +337,7 @@ function createHorizontalBarChart(container, config, data, metadata) {
         chart.setOption({
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
                 formatter: params => `${params[0].name}<br/>${params[0].marker} <b>${formatNumber(params[0].value)}</b>` },
-            grid: { left: labelSpace, right: 20, top: 10, bottom: 30 },
+            grid: { left: labelSpace, right: items.length <= 20 ? 56 : 20, top: 10, bottom: 30 },
             xAxis: { type: (config._logScale && items.every(d => d.value > 0)) ? 'log' : 'value',
                      axisLabel: { fontSize: 11, formatter: v => axisNumber(v) } },
             yAxis: { type: 'category', data: items.map(d => d.name), axisLabel: { fontSize: 11, width: labelSpace - 10, overflow: 'truncate', interval: 0 } },
