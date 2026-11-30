@@ -4,6 +4,19 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Site audit follow-ups (2026-11-30)
+
+Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). Its item 1.1 (XSS) is fixed and live.
+- [ ] **P1 Summed KPIs that double count (audit 1.2).** At least 9 live headline KPIs add a total to its own parts
+  (LOC108C/D/E, AMG1010, SAN107A, SAN108A; PMI114C probably). All have `verification: profile_flat`. Next: an Opus
+  brief for Sonnet: do not serve a sum whose only evidence is `profile_flat`, and add curated totals for LOC108/AMG1010.
+- [ ] **P2 Home-page change badges contradict dataset pages (audit 1.3).** `detect_trends.py` sums the whole file per
+  period. Show a badge only where the dataset page itself computes a total.
+- [ ] **P2 Largest CSV exports fail or stall (audit 1.4).**
+- [ ] **P2 Content-Security-Policy on both hosts.** No CSP exists. It would have contained the XSS, which could read a
+  visitor's own Ask key from browser storage. Static: `.htaccess`; API: a middleware header.
+- [ ] **P3 `app/static/js/datasets-page.js` is loaded by no page.** Remove it, or record why it stays.
+
 ## Refresh candidate summary (2026-11-29)
 
 - [ ] **HZ-5c follow-ups.** (1) `deploy.sh` (manual deploy) does not write `CODE_COMMIT`, so after a manual deploy the

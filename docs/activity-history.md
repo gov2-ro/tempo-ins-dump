@@ -5,6 +5,25 @@
 
 
 
+## 2026-11-30 — XSS fix live on ins.gov2.ro and api-ins.gov2.ro
+
+- Coordinator review of `claude/inspiring-turing-0i3yrt` (audit + XSS fix, 23a893c). `_escHtml` is a global in
+  `utils.js`, which every page that loads `site-chrome.js` also loads. `datasets-page.js` is loaded by no page.
+  Merged as f1eb7fc; the activity-log conflict was resolved by keeping both entries. Full suite in a worktree: 2873
+  passed. 153 tests were skipped because the worktree has no `deploy-data/`; the change is page files only. The owner
+  approved the publish, and ins-vps-3011 got the owner's yes again in its own session.
+- **Static** (same method as the attribution fix): the 14 files in the live build were first checked to equal
+  984955a. Then `cp -al`, swap the 14 files, commit in `build.json` / `js/config.js`, regenerate the manifest (16 files
+  changed, none added or removed). `release-check --static`: passed, 488/488. DreamHost `current` →
+  `releases/34e21403b0b1-f1eb7fcaf380`; rollback `34e21403b0b1-984955a4d7a3`.
+- **API host** (it serves `app/static` from the release folder, with the same hole): 15 files replaced in
+  `/opt/tempo/releases/fulltest-20261129-34e21403/app/static`. These are the 14 files plus `js/dashboard-v2.js`,
+  because the new `dataset-v2.html` loads `?v=52`. The old files (7769644) are backed up in
+  `runs/fulltest-20261129/api-static-backup-20261130/`. No restart. That release's `CODE_COMMIT` still says
+  7769644, but its `app/static` now equals f1eb7fc. The next promotion replaces the release.
+- Browser check (Playwright): the audit's `/?code=` payload renders as text on both hosts; the title is unchanged, and
+  no element is injected. POP107D on v1 and v2 loads with no page errors.
+
 ## 2026-11-30 — Reflected XSS on the v1 explorer fixed
 
 - Why: the 2026-11-29 audit showed that `/?code=<markup>` ran script on the site's origin. The dataset error message
