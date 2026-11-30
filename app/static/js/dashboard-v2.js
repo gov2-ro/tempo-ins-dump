@@ -41,6 +41,9 @@ const UI_STRINGS = {
         shareTip: 'Deschide fișa acestui număr: sursa, definiția și un link de partajat',
         tableError: 'Tabelul nu a putut fi încărcat.',
         tableDeferred: 'Tabelul cu date se încarcă când ajungeți la el.',
+        rankAll: n => `Arată toate (${n})`,
+        rankTop: 'Arată primele 10',
+        rankCapped: ' — afișate primele 150',
         value: 'Valoare',
         indexTooltip: 'Index: prima perioadă = 100',
         indexNote: b => `Indice: ${b} = 100. Peste 100 = mai mult decât în ${b}.`,
@@ -146,6 +149,9 @@ const UI_STRINGS = {
         shareTip: "Open this number's card: source, definition and a link to share",
         tableError: 'The table could not be loaded.',
         tableDeferred: 'The data table loads when you scroll to it.',
+        rankAll: n => `Show all (${n})`,
+        rankTop: 'Show top 10',
+        rankCapped: ' — first 150 shown',
         value: 'Value',
         indexTooltip: 'Index: first period = 100',
         indexNote: b => `Index: ${b} = 100. Above 100 = more than in ${b}.`,
@@ -254,6 +260,9 @@ function slotCharts(charts) {
     return { layout: GRID_LAYOUTS[n], slots: GRID_SLOTS[n], ordered: charts };
 }
 
+const RANK_TOP_N = 10;            // a long ranking opens on this many bars
+const RANK_MIN_CATEGORIES = 12;   // at or below this many categories it shows everything
+
 class DashboardV2 {
     constructor() {
         const params = new URLSearchParams(window.location.search);
@@ -279,6 +288,7 @@ class DashboardV2 {
         this.tileViews = {};       // chart.id → 'bars' | 'grouped' | 'stacked' | 'heatmap'
         this.tilePicks = {};       // chart.id → series value the bars view shows
         this.tileSorts = {};       // chart.id → 'ins' (INS option order) | unset (by value)
+        this.tileAll = {};         // chart.id → true: a ranking shows every category, not the top 10
         this.tileYears = {};       // map chart.id → page year (period id) when not the latest
         this._players = {};        // chart.id → token of the running year player
         this._yearFollow = null;   // page year control: {labels, current, ctrls: Map id→ctrl, maps: Set id, own: Set id}
@@ -304,6 +314,7 @@ class DashboardV2 {
                 if (st.v) this.tileViews[id] = st.v;
                 if (st.p) this.tilePicks[id] = st.p;
                 if (st.o) this.tileSorts[id] = 'ins';
+                if (st.a) this.tileAll[id] = true;
                 if (st.y) this.tileYears[id] = String(st.y);
             }
         } catch { /* malformed ?t= — ignore */ }
@@ -1590,6 +1601,19 @@ class DashboardV2 {
         grid.classList.remove('hidden');
     }
 
+    /** Number of non-total categories of a plain ranking tile (one category
+     *  axis, no series, not a mixed breakdown); 0 for any other tile. */
+    rankingCount(chart, data) {
+        const x = chart.roles?.x_axis;
+        if (chart.axis !== 'ranking' || chart.views?.length || chart.roles?.series || !x || !data?.rows?.length) return 0;
+        const xi = data.columns.indexOf(x);
+        if (xi === -1) return 0;
+        const labelOf = id => String(data.column_labels?.[x]?.[String(id)] || id);
+        const ids = orderedDimValues(data.rows, xi, x, this.metadata);
+        if (isMixedBreakdown(ids, labelOf)) return 0;
+        return ids.filter(id => !isTotalLabel(labelOf(id))).length;
+    }
+
     /** Natural height (px) of a tile's chart area, from the size of its
      *  content, before it renders. `width` is the tile's width. */
     estimateChartHeight(chart, data, width, slot) {
@@ -1602,8 +1626,9 @@ class DashboardV2 {
         };
         const type = this.tileShownType(chart);
         if (type === 'horizontal_bar') {
-            const n = distinct(chart.roles?.x_axis);
+            let n = distinct(chart.roles?.x_axis);
             if (!n) return fallback;
+            if (!this.tileAll[chart.id] && this.rankingCount(chart, data) > RANK_MIN_CATEGORIES) n = Math.min(n, RANK_TOP_N);
             return Math.max(200, Math.min(2600, n * (chart.views?.length ? 22 : 16) + 90));
         }
         if (type === 'small_multiples') {
@@ -2288,6 +2313,25 @@ class DashboardV2 {
                 _scaleY: renderType === 'line',
                 _lang: this.lang,
             };
+            container.parentNode.querySelector('.dbv2-rank-more')?.remove();
+            const rankN = !view && renderType === 'horizontal_bar' ? this.rankingCount(chart, tileData) : 0;
+            if (rankN > RANK_MIN_CATEGORIES) {
+                const all = !!this.tileAll[chart.id];
+                if (all) tileConfig._rankAll = true; else tileConfig._topN = RANK_TOP_N;
+                container.style.minHeight = `${Math.max(200, Math.min(2600, (all ? Math.min(rankN, 150) : RANK_TOP_N) * 16 + 90))}px`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'dbv2-chip-btn dbv2-rank-more';
+                btn.textContent = all ? this.ui.rankTop
+                    : this.ui.rankAll(rankN);
+                if (all && rankN > 150) btn.textContent += this.ui.rankCapped;
+                btn.addEventListener('click', () => {
+                    if (this.tileAll[chart.id]) delete this.tileAll[chart.id];
+                    else this.tileAll[chart.id] = true;
+                    this.refresh();
+                });
+                container.after(btn);
+            }
             if (this._yearFollow?.maps.has(chart.id)) {
                 tileConfig._pageYear = true;
                 tileConfig._pageYearId = this.periodFor(this._yearFollow.current, this._yearFollow.maps.get(chart.id));
@@ -3054,6 +3098,7 @@ class DashboardV2 {
             if (this.tileViews[ch.id]) st.v = this.tileViews[ch.id];
             if (this.tilePicks[ch.id]) st.p = this.tilePicks[ch.id];
             if (this.tileSorts[ch.id]) st.o = 1;
+            if (this.tileAll[ch.id]) st.a = 1;
             if (this.tileYears[ch.id]) st.y = this.tileYears[ch.id];
             if (Object.keys(st).length) t[ch.id] = st;
         }

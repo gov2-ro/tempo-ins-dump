@@ -915,3 +915,6 @@ button.dbv2-byopt-item:hover, button.dbv2-byopt-item:focus-visible { background:
 }
 .dbv2-byopt-more { font-size: 0.72rem; color: var(--text-2); padding: 2px 6px; }
 .dbv2-byopt-note { color: var(--text-2); margin-top: 6px; }
+
+/* "Show all" / "Show top 10" under a ranking tile */
+.dbv2-rank-more { align-self: center; margin: 6px 0 2px; }

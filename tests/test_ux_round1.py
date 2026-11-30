@@ -128,3 +128,51 @@ def test_line_axis_fits_data():
       area:y({primary_chart:'area_stacked',_scaleY:true})}));
     """
     assert run_node(script) == {"line": True, "plain": False, "bar": False, "area": False}
+
+
+# ---------------------------------------------------------------- UX-4
+
+@needs_node
+def test_ranking_top_n_cap():
+    script = """
+    const fs=require('fs'),vm=require('vm');
+    for (const f of ['utils','chart-factory','chart-new-types']) vm.runInThisContext(fs.readFileSync('app/static/js/'+f+'.js','utf8'));
+    let option, width=1000;
+    global.echarts={init:()=>({setOption:o=>{option=o;},getDom:()=>({clientWidth:width})})};
+    const mk=n=>({columns:['C','OBS_VALUE'],column_labels:{},
+      rows:[...Array.from({length:n},(_,i)=>['Cat '+i,100+i]),['Total',99999]]});
+    const run=(n,cfg,w=1000)=>{width=w;createHorizontalBarChart({},{x_axis_dim:'C',...cfg},mk(n),{});return option};
+    const top=run(30,{_topN:10});
+    console.log(JSON.stringify({
+      topData:top.yAxis.data, topLabels:top.series[0].label.show,
+      all:run(30,{_rankAll:true}).yAxis.data.length, plain:run(30,{}).yAxis.data.length,
+      sixty:run(60,{}).yAxis.data.length, sixtyAll:run(160,{_rankAll:true}).yAxis.data.length,
+      wide:run(30,{_topN:10},1000).grid.left, narrow:run(30,{_topN:10},200).grid.left,
+      mid:run(30,{_topN:10},390).grid.left}));
+    """
+    got = run_node(script)
+    assert len(got["topData"]) == 10 and "Total" not in got["topData"]
+    assert got["topData"][-1] == "Cat 29" and got["topData"][0] == "Cat 20"
+    assert got["topLabels"] is True
+    assert (got["all"], got["plain"], got["sixty"], got["sixtyAll"]) == (30, 30, 40, 150)
+    assert (got["wide"], got["narrow"], got["mid"]) == (280, 120, 156)
+
+
+@needs_node
+def test_ranking_state_round_trips():
+    script = """
+    const fs=require('fs');
+    global.document={addEventListener(){}};
+    global.window={location:new URL('http://x/dataset/A/?t='+encodeURIComponent('{"horizontal_bar":{"a":1}}'))};
+    global.localStorage={getItem:()=>null};
+    const D=new Function(fs.readFileSync('app/static/js/dashboard-v2.js','utf8')+';return DashboardV2')();
+    const page=new D();
+    const out={read:page.tileAll.horizontal_bar===true};
+    global.window.history={replaceState(a,b,u){out.url=String(u)}};
+    page.composition={charts:[{id:'horizontal_bar'},{id:'other'}]};
+    page.syncURL();
+    out.written=decodeURIComponent(out.url).includes('"a":1');
+    console.log(JSON.stringify(out));
+    """
+    got = run_node(script)
+    assert got["read"] is True and got["written"] is True

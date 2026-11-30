@@ -324,20 +324,23 @@ function createHorizontalBarChart(container, config, data, metadata) {
             const key = row[catIdx];
             totals[key] = (totals[key] || 0) + (row[valueIdx] || 0);
         }
+        const cap = config._topN || (config._rankAll ? 150 : 40);
         const items = Object.entries(totals)
             .map(([id, val]) => ({ name: catLabels[String(id)] || String(id), value: val, id }))
             .filter(d => { const l = d.name.trim().toLowerCase(); return l !== 'total' && l !== 'toate'; })
             .sort((a, b) => b.value - a.value)
-            .slice(0, 40)
+            .slice(0, cap)
             .reverse();
+        // label gutter follows the chart width (120-280 px)
+        const labelSpace = Math.max(120, Math.min(280, Math.round((chart.getDom?.()?.clientWidth || 400) * 0.4)));
 
         chart.setOption({
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
                 formatter: params => `${params[0].name}<br/>${params[0].marker} <b>${formatNumber(params[0].value)}</b>` },
-            grid: { left: 160, right: 20, top: 10, bottom: 30 },
+            grid: { left: labelSpace, right: 20, top: 10, bottom: 30 },
             xAxis: { type: (config._logScale && items.every(d => d.value > 0)) ? 'log' : 'value',
                      axisLabel: { fontSize: 11, formatter: v => axisNumber(v) } },
-            yAxis: { type: 'category', data: items.map(d => d.name), axisLabel: { fontSize: 11, width: 145, overflow: 'truncate' } },
+            yAxis: { type: 'category', data: items.map(d => d.name), axisLabel: { fontSize: 11, width: labelSpace - 10, overflow: 'truncate', interval: 0 } },
             series: [{ type: 'bar', data: items.map(d => d.value), itemStyle: { color: '#1a56db' },
                 label: { show: items.length <= 20, position: 'right', fontSize: 10, formatter: p => formatNumber(p.value) } }],
             animationDuration: 300,
