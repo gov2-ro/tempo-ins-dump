@@ -542,6 +542,9 @@ async function openFeedback({ title, dataset = null, selection = null, generatio
     window.open(url, '_blank', 'noopener');
 }
 
+/** A time axis with more periods than this opens as lines: grouped bars are unreadable at that density. */
+const LINE_DEFAULT_MIN_PERIODS = 40;
+
 /** Presentation only: preserve slices and the server's stacking permissions.
  * Dense temporal heatmaps become bars of one explicitly selected series.
  * Small sets may use grouped bars; stacking is never inferred here. */
@@ -556,8 +559,13 @@ function preferBarViews(composition, dimensions) {
         if (chart.views?.includes('lines')) views.push('grouped', 'lines');
         if (chart.views?.includes('stacked')) views.push('stacked');
         views.push('heatmap');
-        const defaultView = chart.default_view === 'stacked' && views.includes('stacked')
+        let defaultView = chart.default_view === 'stacked' && views.includes('stacked')
             ? 'stacked' : views.includes('grouped') ? 'grouped' : 'bars';
+        const timeCol = timeCols.has(roles.x_axis) ? roles.x_axis : roles.series;
+        const timeDim = (dimensions || []).find(d => d.dim_column_name === timeCol);
+        const periods = timeDim?.options?.length || timeDim?.option_count || 0;
+        if (periods > LINE_DEFAULT_MIN_PERIODS && views.includes('lines')
+            && !(chart.chart_type === 'area_stacked' && defaultView === 'stacked')) defaultView = 'lines';
         return { ...chart, roles: timeCols.has(roles.x_axis) ? roles : { ...roles, x_axis: roles.series, series: roles.x_axis },
             views, default_view: defaultView, _temporalViews: true };
     }) };

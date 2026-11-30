@@ -2285,6 +2285,7 @@ class DashboardV2 {
                 _yAxisName: yAxisName,
                 _seriesName: tileRoles?.series ? null : (pickName || this.selectedOptionName(chart)),
                 _logScale: !!this.tileLogs[chart.id],
+                _scaleY: renderType === 'line',
                 _lang: this.lang,
             };
             if (this._yearFollow?.maps.has(chart.id)) {

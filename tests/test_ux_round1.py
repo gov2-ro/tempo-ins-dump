@@ -84,3 +84,47 @@ def test_header_has_no_internal_pills():
     js = (ROOT / "app/static/js/dashboard-v2.js").read_text(encoding="utf-8")
     for gone in ("dashboard v2", "archetype", "renderTags"):
         assert gone not in js
+
+
+# ---------------------------------------------------------------- UX-2
+
+@needs_node
+def test_long_series_default_to_lines():
+    script = """
+    const fs=require('fs'),vm=require('vm');
+    vm.runInThisContext(fs.readFileSync('app/static/js/utils.js','utf8'));
+    const dims=n=>[{dim_column_name:'TIME_PERIOD',dim_type:'time',option_count:n}];
+    const mk=(type,views,def)=>({id:'t',chart_type:type,roles:{x_axis:'TIME_PERIOD',series:'S'},views,default_view:def});
+    const run=(c,n)=>{const r=preferBarViews({charts:[c]},dims(n)).charts[0];return [r.default_view,r.views.join(',')]};
+    console.log(JSON.stringify({
+      long:run(mk('heatmap',['lines','heatmap'],'lines'),201),
+      edge:run(mk('heatmap',['lines','heatmap'],'lines'),40),
+      stackedLong:run(mk('heatmap',['lines','stacked','heatmap'],'stacked'),201),
+      areaLong:run(mk('area_stacked',['lines','stacked','heatmap'],'stacked'),201),
+      noLines:run(mk('heatmap',['heatmap'],'heatmap'),201)}));
+    """
+    got = run_node(script)
+    assert got["long"] == ["lines", "bars,grouped,lines,heatmap"]
+    assert got["edge"][0] == "grouped"
+    assert got["stackedLong"][0] == "lines"
+    assert got["areaLong"][0] == "stacked"
+    assert got["noLines"][0] == "bars"
+
+
+@needs_node
+def test_line_axis_fits_data():
+    script = """
+    const fs=require('fs'),vm=require('vm');
+    vm.runInThisContext(fs.readFileSync('app/static/js/utils.js','utf8'));
+    vm.runInThisContext(fs.readFileSync('app/static/js/chart-factory.js','utf8'));
+    let option; global.echarts={init:()=>({setOption:o=>{option=o;}})};
+    const data={columns:['TIME_PERIOD','SEX','OBS_VALUE'],column_labels:{},rows:[
+      ['2020','F',11.1e6],['2021','F',11.0e6],['2020','M',10.6e6],['2021','M',10.5e6]]};
+    const y=(cfg,force)=>{createTimeSeriesChart({},{time_dim:'TIME_PERIOD',series_dim:'SEX',...cfg},data,{},force);
+      return option.yAxis.scale===true};
+    console.log(JSON.stringify({line:y({primary_chart:'line',_scaleY:true}),
+      plain:y({primary_chart:'line'}),
+      bar:y({primary_chart:'bar_vertical',_scaleY:true},'bar'),
+      area:y({primary_chart:'area_stacked',_scaleY:true})}));
+    """
+    assert run_node(script) == {"line": True, "plain": False, "bar": False, "area": False}

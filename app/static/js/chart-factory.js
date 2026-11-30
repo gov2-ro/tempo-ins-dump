@@ -279,6 +279,8 @@ function createTimeSeriesChart(container, config, data, metadata, forceType = nu
             type: (config._logScale && !vfmt
                    && series.every(s => s.data.every(v => v == null || v > 0)))
                 ? 'log' : 'value',
+            // plain line tiles on the dataset page fit the axis to the data; bars and areas keep zero
+            scale: config._scaleY === true && !isArea && !isStacked && !forceType,
             ...(config._yAxisName && {
                 name: config._yAxisName,
                 nameTextStyle: { fontSize: 11, align: 'left' },
