@@ -660,8 +660,14 @@ def test_source_total_disagreement_withholds_the_sum(genv, tmp_path, monkeypatch
 
 # DP-12 (owner decision 2026-11-28) reverses the audit-era rule "no unchecked sum": a sum that INS
 # never confirmed is served with its reason as a caveat, in the warnings and in the prose.
+# KS-1 (owner decision 2026-11-30) withholds the "no INS total" sum again; only the unchecked one keeps the caveat.
+def test_a_sum_with_no_ins_total_is_withheld(genv):
+    e = q(dataset="SRCNO", group_by=["TIME_PERIOD"])
+    assert e["status"] == "unavailable" and e["reason"] == "no_source_total" and rows(e) == []
+    assert "no Total row" in e["message"] and "withheld" in e["message"]
+
+
 @pytest.mark.parametrize("code,reason,text", [
-    ("SRCNO", "no_source_total", "INS publishes no total"),
     ("SRCUNC", "source_total_unchecked", "not yet been compared")])
 def test_unchecked_or_unanchored_sums_are_served_with_a_caveat(genv, code, reason, text):
     e = q(dataset=code, group_by=["TIME_PERIOD"])

@@ -14,6 +14,7 @@ ROWS = {  # the row the checker wrote for POPX, or None for "never checked"
     'no_total': ('POPX', '2025', 110.0, None, None, 'unresolved', 'no_total_option:AGE'),
     'mismatch': ('POPX', '2025', 110.0, 100.0, 0.1, 'mismatch', None),
 }
+WITHHELD = ('mismatch', 'no_total')    # KS-1: INS contradicts the sum, or publishes no total for it
 REASON = {'match': None, 'unchecked': 'source_total_unchecked', 'no_total': 'no_source_total',
           'mismatch': 'source_total_mismatch'}
 
@@ -48,14 +49,14 @@ def test_headline_series_and_kpi_follow_one_rule(tmp_path, monkeypatch, state):
     ins = client.get("/api/datasets/POPX/insights").json()
     latest = next((k for k in ins["kpis"] if k["key"] == "latest"), None)
     codes = [w["code"] for w in body["aggregation"].get("warnings") or []]
-    if state == 'mismatch':
+    if state in WITHHELD:
         assert body["unavailable"] and body["rows"] == []
         assert body["aggregation"]["reason"] == reason
         assert latest is None
         assert {"key": "latest", "reason": reason}.items() <= next(
             s for s in ins["suppressed"] if s["key"] == "latest").items()
         return
-    # every other state serves the same summed value, in /data and in the KPI
+    # every other state serves the same summed value, in /data and in the KPI (KS-1: not 'no_total')
     assert not body.get("unavailable")
     assert {r[0]: r[-1] for r in body["rows"]}["2025"] == pytest.approx(110.0)
     assert latest is not None and latest["value"] == pytest.approx(110.0)
@@ -67,8 +68,7 @@ def test_headline_series_and_kpi_follow_one_rule(tmp_path, monkeypatch, state):
         assert reason not in codes and check["value"] == 110.0
         assert not any("INS" in t for t in change)
     else:
-        short = {'source_total_unchecked': 'sumă neverificată cu INS',
-                 'no_source_total': 'INS nu publică un total'}[reason]
+        short = {'source_total_unchecked': 'sumă neverificată cu INS'}[reason]
         assert change[0].endswith(f"({short}).")
         assert codes.count(reason) == 1
         assert check == {'source': 'INS', 'checked': False, 'reason': reason}
@@ -85,15 +85,15 @@ def test_picking_periods_keeps_the_headline_gate(tmp_path, monkeypatch, state):
     client = _client(tmp_path, monkeypatch, state)
     body = _data(client, ["TIME_PERIOD"], {"TIME_PERIOD": ["2025"]})
     codes = [w["code"] for w in body["aggregation"].get("warnings") or []]
-    if state == 'mismatch':
-        assert body["unavailable"] and body["aggregation"]["reason"] == "source_total_mismatch"
+    if state in WITHHELD:
+        assert body["unavailable"] and body["aggregation"]["reason"] == REASON[state]
     else:
         assert not body.get("unavailable") and len(body["rows"]) == 1
         assert body["rows"][0][-1] == pytest.approx(110.0)
         assert (REASON[state] in codes) == (state != 'match')
 
 
-@pytest.mark.parametrize("state", ['unchecked', 'mismatch'])
+@pytest.mark.parametrize("state", ['unchecked', 'mismatch', 'no_total'])
 def test_a_filtered_or_raw_selection_is_not_this_gate(tmp_path, monkeypatch, state):
     """The gate guards the headline series only. The share card (/number.html) reads raw cells
     (no group_by), so it never carries the caveat or the refusal."""
@@ -109,7 +109,7 @@ def test_a_filtered_or_raw_selection_is_not_this_gate(tmp_path, monkeypatch, sta
 
 
 @pytest.mark.parametrize("state", list(ROWS))
-def test_composed_headline_tile_is_refused_only_on_a_mismatch(tmp_path, monkeypatch, state):
+def test_composed_headline_tile_is_refused_on_a_mismatch_or_no_total(tmp_path, monkeypatch, state):
     import app.db as appdb
     import app.services.dashboard_composer as dc
     from app.services.dataset_meta import decide_grouped, get_aggregation_context
@@ -121,8 +121,8 @@ def test_composed_headline_tile_is_refused_only_on_a_mismatch(tmp_path, monkeypa
     probe = dc._SliceProbe(conn, 'POPX', ctx['dimensions'])
     for filters in ({}, {'TIME_PERIOD': ['2025']}):          # a tile pinned to a period too
         refusal = probe.refusal({'group_by': ['TIME_PERIOD'], 'filters': filters}, decision)
-        if state == 'mismatch':
-            assert refusal == {'reason': 'source_total_mismatch', 'evidence': 'source_total'}
+        if state in WITHHELD:
+            assert refusal == {'reason': REASON[state], 'evidence': 'source_total'}
         else:
             assert refusal is None
 
@@ -198,3 +198,53 @@ def test_a_parent_mismatch_still_withholds_and_no_value_means_no_fallback():
     child = [('P_anual', '2025', 263714.0, 'match')]
     assert _parent_gate(child, parent=('2026-09', 'mismatch'))[0] == 'source_total_mismatch'
     assert _parent_gate(child, latest=('2025', None))[0] == 'source_total_unchecked'
+
+
+# ------------------------------------------------- KS-1: the hand-checked allow-list
+def _no_total_gate(code='M'):
+    from types import SimpleNamespace
+    from app.services.dataset_meta import source_total_gate
+    conn = duckdb.connect()
+    conn.execute(DDL)
+    conn.execute("INSERT INTO kpi_total_checks VALUES ('M', '2025', 10, NULL, NULL, 'unresolved', 'no_total_option:CATEGORY')")
+    weak = SimpleNamespace(dimensions=[{'column': 'CATEGORY', 'treatment': 'partition',
+                                        'verification': 'profile_flat'}])
+    return source_total_gate(conn, code, weak, latest_period='2025')
+
+
+def test_no_source_total_is_withheld_unless_the_sum_is_on_the_allow_list(monkeypatch):
+    from app.services import dimension_structure as dstruct
+    from app.services.dataset_meta import withholds_source_total
+    monkeypatch.setattr(dstruct, '_additive', {})
+    reason, check = _no_total_gate()
+    assert (reason, check) == ('no_source_total', None) and withholds_source_total(reason)
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'CATEGORY'): 'checked'})
+    assert _no_total_gate() == (None, None)                    # served, no caveat
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'SEX'): 'another dimension'})
+    assert _no_total_gate()[0] == 'no_source_total'
+    monkeypatch.setattr(dstruct, '_additive', {('OTHER', 'CATEGORY'): 'another dataset'})
+    assert _no_total_gate()[0] == 'no_source_total'
+
+
+def test_unchecked_stays_a_caveat_and_mismatch_stays_withheld():
+    from app.services.dataset_meta import withholds_source_total
+    assert not withholds_source_total('source_total_unchecked') and not withholds_source_total(None)
+    assert withholds_source_total('source_total_mismatch')
+
+
+def test_an_allow_listed_column_does_not_vouch_for_another_weak_summed_dimension(monkeypatch):
+    """KS-1 review: the entry covers COL only. A second weak summed dimension must be listed too."""
+    from types import SimpleNamespace
+    from app.services import dimension_structure as dstruct
+    from app.services.dataset_meta import source_total_gate
+    conn = duckdb.connect()
+    conn.execute(DDL)
+    conn.execute("INSERT INTO kpi_total_checks VALUES ('M', '2025', 10, NULL, NULL, 'unresolved', 'no_total_option:CATEGORY')")
+    two = SimpleNamespace(dimensions=[
+        {'column': 'CATEGORY', 'treatment': 'partition', 'verification': 'profile_flat'},
+        {'column': 'AGE', 'treatment': 'partition', 'verification': 'profile_flat'},
+        {'column': 'SEX', 'treatment': 'partition', 'verification': 'verified'}])   # verified: needs no entry
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'CATEGORY'): 'checked'})
+    assert source_total_gate(conn, 'M', two, latest_period='2025')[0] == 'no_source_total'
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'CATEGORY'): 'checked', ('M', 'AGE'): 'checked'})
+    assert source_total_gate(conn, 'M', two, latest_period='2025') == (None, None)

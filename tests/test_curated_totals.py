@@ -89,3 +89,52 @@ def test_listed_options_exist_in_the_parquet():
             f'SELECT count(*) FROM read_parquet(?) WHERE "{e["column"]}" = ?',
             [str(path), e["option"]]).fetchone()[0]
         assert got > 0, f"{e['code']}: option not found: {e['option']!r}"
+
+
+# ------------------------------------------------- KS-1: the `additive` allow-list
+def _additive_entries():
+    import json
+    from app.services.dimension_structure import CURATED_TOTALS_FILE
+    return json.loads(CURATED_TOTALS_FILE.read_text(encoding="utf-8"))["additive"]
+
+
+def test_additive_entries_are_complete_and_unique():
+    entries = _additive_entries()
+    assert entries
+    for e in entries:
+        assert e.get("code") and e.get("column") and len(e.get("reason", "")) > 20, e
+    keys = [(e["code"], e["column"]) for e in entries]
+    assert len(keys) == len(set(keys))
+
+
+def test_additive_loader_ignores_an_entry_without_a_reason(tmp_path, monkeypatch):
+    import json
+    from app.services import dimension_structure as dstruct
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"additive": [{"code": "A", "column": "X", "reason": "ok"},
+                                          {"code": "B", "column": "X"}]}))
+    monkeypatch.setattr(dstruct, "CURATED_TOTALS_FILE", f)
+    monkeypatch.setattr(dstruct, "_additive", None)
+    assert dstruct.additive_sums() == {("A", "X"): "ok"}
+    assert dstruct.additive_columns("A") == ["X"] and dstruct.additive_columns("B") == []
+
+
+@pytest.mark.corpus
+def test_additive_entries_name_a_code_and_a_dimension_that_exist():
+    """The entry's column is a column of the parquet, and the stored check still says INS publishes
+    no total (an entry for a dataset that gained a total would be stale)."""
+    from app.config import PARQUET_DIR
+    from app.db import get_conn
+    db = get_conn()
+    by_code = {(e["code"], e["column"]) for e in _additive_entries()}
+    for e in _additive_entries():
+        path = Path(PARQUET_DIR) / f"{e['code']}.parquet"
+        assert path.exists(), e
+        cols = [r[0] for r in duckdb.connect().execute(
+            "DESCRIBE SELECT * FROM read_parquet(?)", [str(path)]).fetchall()]
+        assert e["column"] in cols, e
+        row = db.execute("SELECT status, reason FROM kpi_total_checks WHERE matrix_code = ?",
+                         [e["code"]]).fetchone()
+        assert row and row[0] == "unresolved" and row[1].startswith("no_total_option:"), (e, row)
+        # the dimension INS has no total for is itself listed, or the entry set never serves the sum
+        assert row[1].partition(":")[2] in {c for (code, c) in by_code if code == e["code"]}, (e, row)

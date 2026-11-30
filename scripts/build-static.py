@@ -174,6 +174,7 @@ def _opt(o: dict) -> dict:
 def export_policy(conn, code: str) -> dict:
     """The inputs of data_query.run_query for one dataset, nothing derived."""
     from app.services import data_query as dq, grain_guard, generation
+    from app.services import dimension_structure as dstruct
     from app.services.dashboard_composer import _effective
     from app.services.concept_search import dataset_facts
     from app.services.dataset_meta import get_aggregation_context
@@ -227,6 +228,7 @@ def export_policy(conn, code: str) -> dict:
             "SELECT DISTINCT dim_column_name FROM dimensions WHERE matrix_code = ? ORDER BY 1",
             [code]).fetchall()],
         "context": pctx, "kpi_check": kpi, "kpi_table": kpi_table,
+        "kpi_additive": dstruct.additive_columns(code),
         "grain_file_status": grain_guard.file_status(code),
         "grain_check_max_rows": grain_guard.GRAIN_CHECK_MAX_ROWS,
         "generation": generation.summary(), "contract": dq.CONTRACT,

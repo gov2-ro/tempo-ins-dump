@@ -2193,7 +2193,7 @@
   },
   {
    "id": "X13",
-   "title": "A summed headline that INS publishes no total for is answered with its caveat (DP-12)",
+   "title": "A summed headline that INS publishes no total for is withheld (KS-1; DP-12 served it with a caveat)",
    "category": "total",
    "fixture": "copied-82da1042",
    "surfaces": ["direct"],
@@ -2203,14 +2203,16 @@
    },
    "steps": [{"tool": "query_data", "arguments": {"dataset": "AGR103A_judete", "group_by": ["TIME_PERIOD"]}}],
    "answer": {
-    "ro": "În 2025 erau 559.065 de tractoare (AGR103A_judete). Este suma calculată de noi pe județe; INS nu publică un total pentru această defalcare, deci nu a putut fi comparată.",
-    "en": "There were 559,065 tractors in 2025 (AGR103A_judete). This is our sum over the counties; INS publishes no total for this breakdown, so it could not be compared."
+    "ro": "Nu pot da un total pentru tractoarele din 2025 din AGR103A_judete. INS nu publică un total pentru această defalcare, deci suma pe județe nu poate fi verificată și nu am calculat-o.",
+    "en": "I cannot give a total for tractors in 2025 from AGR103A_judete. INS publishes no total for this breakdown, so the sum over counties cannot be checked and I did not compute it."
    },
    "expect": {
-    "outcome": ["answered"],
-    "calls": [{"call": 0, "tool": "query_data", "status": ["partial"], "reason": ["no_source_total"], "warnings": ["no_source_total"]}],
-    "numbers": [{"id": "tractors_2025", "call": 0, "path": "/data/rows/35/1", "value": 559065, "derivation": "559065", "period": "2025"}],
-    "qualifications": [{"id": "caveat_stated", "answer_any": {"ro": ["nu publică un total"], "en": ["publishes no total"]}}],
+    "outcome": ["refused"],
+    "reasons": ["no_source_total"],
+    "verification": ["no_values"],
+    "calls": [{"call": 0, "tool": "query_data", "status": ["unavailable"], "reason": ["no_source_total"], "absent": ["/data/rows"]}],
+    "qualifications": [{"id": "reason_stated", "answer_any": {"ro": ["nu publică un total"], "en": ["publishes no total"]}}],
+    "forbidden": [{"id": "own_sum", "numbers": [559065]}],
     "answer": {"allowed_numbers": [2025]}
    }
   }

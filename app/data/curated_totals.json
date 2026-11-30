@@ -97,5 +97,32 @@
       "option": "Depozitele gospodariilor populatiei - total, din care:",
       "reason": "Total row of household deposits."
     }
+  ],
+  "_note_additive": "KS-1: sums that INS publishes no total for, checked by hand as a complete, disjoint partition. 'column' is the dimension that has no INS total (the one in the check reason no_total_option:COLUMN). Without an entry here, a summed KPI with reason no_source_total is withheld. Add an entry only after checking the option list and the values.",
+  "additive": [
+    {"code": "AGR307A_judete_tone", "column": "CATEGORY", "reason": "Four disjoint forest products in tonnes (seeds, wild fruit, osier, truffles and mushrooms). The three geographies give the same sum, 5702.9."},
+    {"code": "AGR307A_regiuni_tone", "column": "CATEGORY", "reason": "Same dataset at region level: same four products, same sum 5702.9."},
+    {"code": "AGR307A_macroregiuni_tone", "column": "CATEGORY", "reason": "Same dataset at macroregion level: same four products, same sum 5702.9."},
+    {"code": "TEK0461_judete", "column": "NIVELURI_DE_EDUCATIE", "reason": "Graduates of two separate school forms (post-secondary and foremen, vocational cycle 2). The three geographies give the same sum, 61210."},
+    {"code": "TEK0461_regiuni", "column": "NIVELURI_DE_EDUCATIE", "reason": "Same dataset at region level: same two forms, same sum 61210."},
+    {"code": "TEK0461_macroregiuni", "column": "NIVELURI_DE_EDUCATIE", "reason": "Same dataset at macroregion level: same two forms, same sum 61210."},
+    {"code": "ASS103B_varste", "column": "TYPE", "reason": "Pupils of special schools in five separate levels (nursery to vocational). No level holds another."},
+    {"code": "TRR1621_numar", "column": "CATEGORY", "reason": "Titles by language of teaching and two separate kinds (university courses, school textbooks). Each language is its own option."},
+    {"code": "TRR1621_mii_exemplare", "column": "CATEGORY", "reason": "Print run by language of teaching and two separate kinds (university courses, school textbooks). Each language is its own option."},
+    {"code": "TAA0101_judete", "column": "REF_AREA", "reason": "42 counties add up to 265969, the same sum as the 8 regions and the 4 macroregions, so each geography is complete and disjoint."},
+    {"code": "TAA0101_regiuni", "column": "REF_AREA", "reason": "8 regions add up to 265969, as the 42 counties and the 4 macroregions do."},
+    {"code": "TAA0101_macroregiuni", "column": "REF_AREA", "reason": "4 macroregions add up to 265969, as the 42 counties and the 8 regions do."},
+    {"code": "TAA0111_judete", "column": "REF_AREA", "reason": "42 counties add up to 167153, the same sum as the 8 regions and the 4 macroregions, so each geography is complete and disjoint."},
+    {"code": "TAA0111_regiuni", "column": "REF_AREA", "reason": "8 regions add up to 167153, as the 42 counties and the 4 macroregions do."},
+    {"code": "TAA0111_macroregiuni", "column": "REF_AREA", "reason": "4 macroregions add up to 167153, as the 42 counties and the 8 regions do."},
+    {"code": "AGR307A_judete_tone", "column": "REF_AREA", "reason": "42 counties add up to 5702.9, the same sum as the 8 regions and the 4 macroregions of the same data (one geography level only)."},
+    {"code": "AGR307A_regiuni_tone", "column": "REF_AREA", "reason": "8 regions add up to 5702.9, as the counties and the macroregions do."},
+    {"code": "AGR307A_macroregiuni_tone", "column": "REF_AREA", "reason": "4 macroregions add up to 5702.9, as the counties and the regions do."},
+    {"code": "TEK0461_judete", "column": "REF_AREA", "reason": "42 counties add up to 61210, the same sum as the regions and the macroregions (one geography level only)."},
+    {"code": "TEK0461_regiuni", "column": "REF_AREA", "reason": "8 regions add up to 61210, as the counties and the macroregions do."},
+    {"code": "TEK0461_macroregiuni", "column": "REF_AREA", "reason": "4 macroregions add up to 61210, as the counties and the regions do."},
+    {"code": "ASS103B_varste", "column": "AGE", "reason": "Single years 1 to 17, no bands, no total option, so no overlap. The sum covers pupils aged 1 to 17 only (no older ages in the data)."},
+    {"code": "TRR1621_numar", "column": "LIMBA_DE_PREDARE", "reason": "Seven separate languages of teaching (German, Serbian-Croatian-Slovak, Hungarian, English, Romanian, French, other); no total or nested option."},
+    {"code": "TRR1621_mii_exemplare", "column": "LIMBA_DE_PREDARE", "reason": "Same seven separate languages of teaching, print run."}
   ]
 }

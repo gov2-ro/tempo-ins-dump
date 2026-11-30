@@ -197,6 +197,11 @@ tools in the session rather than assuming another checkout has the same setup.
   the indicator name instead of defaulting to an additive count, and insights
   withholds a summed KPI unless `kpi_total_checks` shows INS agreeing
   (`source_total_mismatch`, `no_source_total`, `source_total_unchecked`).
+  KS-1 (owner decision 2026-11-30): `dataset_meta.withholds_source_total` withholds `source_total_mismatch` and
+  `no_source_total` (INS publishes no total for the summed dimension). `source_total_unchecked` is still served
+  with a caveat (DP-12 A). A hand-checked sum is served: the `additive` list in `app/data/curated_totals.json`
+  (one entry per code and dimension, each with a reason) makes `source_total_gate` return no reason for it.
+  The static build carries the list as `kpi_additive` in each dataset's policy.
 
 ## Deployment today
 

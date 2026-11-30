@@ -649,18 +649,26 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None, latest_va
         return None, {'source': 'INS', 'period': row.get('period'), 'value': row.get('ins'),
                       'relative_diff': row.get('rel')}
     if any(d.get('verification') in _WEAK_VERIFICATIONS for d in summed):
-        if (row.get('reason') or '').startswith('no_total_option'):
+        reason = row.get('reason') or ''
+        if reason.startswith('no_total_option'):
+            # KS-1: a hand-checked partition (curated_totals.json `additive`) is served as a plain sum,
+            # but only when every weakly verified summed dimension is listed, not just the no-total one
+            listed = set(dstruct.additive_columns(matrix_code))
+            weak = {d.get('column') for d in summed if d.get('verification') in _WEAK_VERIFICATIONS}
+            if reason.partition(':')[2] in listed and weak <= listed:
+                return None, None
             return 'no_source_total', None
         return 'source_total_unchecked', None
     return None, None
 
 
 def withholds_source_total(reason) -> bool:
-    """Whether a source_total_gate reason withholds the sum. Only a sum that INS contradicts
-    is withheld. An unchecked sum (`source_total_unchecked`) and a sum with no INS Total to
-    compare (`no_source_total`) are served with that code as a caveat: owner decision
-    2026-11-28 (DP-12), which reverses the audit-era rule "no unchecked sum"."""
-    return reason == 'source_total_mismatch'
+    """Whether a source_total_gate reason withholds the sum. A sum that INS contradicts
+    (`source_total_mismatch`) and a sum over a dimension for which INS publishes no total
+    (`no_source_total`, owner decision 2026-11-30, KS-1) are withheld. A hand-checked partition
+    never gets that reason: the gate lets it through. An unchecked sum (`source_total_unchecked`)
+    is served with that code as a caveat (owner decision 2026-11-28, DP-12)."""
+    return reason in ('source_total_mismatch', 'no_source_total')
 
 
 def decide_grouped(ctx: dict, group_by, filters, *,
