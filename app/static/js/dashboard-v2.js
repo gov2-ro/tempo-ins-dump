@@ -99,7 +99,6 @@ const UI_STRINGS = {
         compareTitle: 'Compară cele două seturi de date',
         sibling: 'sub-set al aceluiași tabel',
         similarity: 'similaritate',
-        tagTitle: t => `Caută „${t}"`,
         placeProfile: 'profil',
         placeTitle: n => `Profilul locului: ${n}`,
         selected: n => `${n} selectate`,
@@ -205,7 +204,6 @@ const UI_STRINGS = {
         compareTitle: 'Compare the two datasets',
         sibling: 'sub-dataset of the same table',
         similarity: 'similarity',
-        tagTitle: t => `Search "${t}"`,
         placeProfile: 'profile',
         placeTitle: n => `Place profile: ${n}`,
         selected: n => `${n} selected`,
@@ -772,10 +770,8 @@ class DashboardV2 {
                 </div>
             </div>
             <div class="dash-meta">
-                ${cfg.archetype ? `<span class="meta-pill archetype">${cfg.archetype}</span>` : ''}
                 ${timeRange ? `<span class="meta-pill time">${timeRange}</span>` : ''}
                 ${m.ultima_actualizare ? `<span class="meta-pill updated">${this.ui.updated} ${m.ultima_actualizare}</span>` : ''}
-                <span class="meta-pill v2">dashboard v2</span>
             </div>
             ${sourceHtml}
         `;
@@ -2416,8 +2412,7 @@ class DashboardV2 {
 
     // ------------------------------------------------------- correspondences
 
-    /** Tags under the title + related-datasets rail at the bottom.
-     *  Both come from /related — one background fetch, failures silent. */
+    /** Related-datasets rail at the bottom, from /related — one background fetch, failures silent. */
     async loadRelated() {
         let rel;
         try {
@@ -2426,22 +2421,7 @@ class DashboardV2 {
             console.warn('Related datasets unavailable:', e);
             return;
         }
-        this.renderTags(rel.tags || []);
         this.renderRelated(rel.related || []);
-    }
-
-    /** Topic tag chips appended to the header meta row → catalog search. */
-    renderTags(tags) {
-        const meta = document.querySelector('#dbv2-header .dash-meta');
-        if (!meta || !tags.length) return;
-        for (const tag of tags.slice(0, 6)) {
-            const a = document.createElement('a');
-            a.className = 'dbv2-tag';
-            a.textContent = `#${tag}`;
-            a.title = this.ui.tagTitle(tag);
-            a.href = `/?q=${encodeURIComponent(tag)}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
-            meta.appendChild(a);
-        }
     }
 
     renderRelated(related) {

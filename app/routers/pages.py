@@ -123,15 +123,23 @@ def _summary(code: str, facts: dict, lang: str, static: bool = False) -> str:
         rows.append(("Actualizat la sursă" if not en else "Source updated", facts["source_updated"]))
     dl = "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in rows)
     definition = facts.get("definition")
+    notes_html, notes = _notes_html(code, en)
+    n = len(notes)
+    label = ((f"Notes ({n}) and dataset details" if n else "Dataset details") if en
+             else (f"Note ({n}) și detalii despre set" if n else "Detalii despre set"))
+    if any(x["kind"] == "series_break" for x in notes):
+        label += " · includes a series break" if en else " · include o ruptură de serie"
+    links = ('<p class="dbv2-ssr-links">'
+             + ("" if static else f'<a href="/api/datasets/{quote(code)}/download?format=csv">CSV</a> · '
+                                  f'<a href="/sdmx/2.1/data/INS,{quote(code)}/">SDMX</a> · ')
+             + f'<a href="{e(att.tempo_url(code, lang))}" rel="noopener">TEMPO Online</a></p>')
     return (f'<section class="dbv2-ssr" id="dbv2-ssr" aria-label="{"Despre set" if not en else "About this dataset"}">'
             f'<h1 class="dbv2-ssr-title">{e(facts["title"])}</h1>'
             + (_definition_html(definition, en) if definition else "")
-            + _notes_html(code, en)
+            + f'<details class="dbv2-ssr-details"><summary>{e(label)}</summary>'
+            + notes_html
             + f'<dl class="dbv2-ssr-facts">{dl}</dl>'
-            + ('<p class="dbv2-ssr-links">'
-               + ("" if static else f'<a href="/api/datasets/{quote(code)}/download?format=csv">CSV</a> · '
-                                    f'<a href="/sdmx/2.1/data/INS,{quote(code)}/">SDMX</a> · ')
-               + f'<a href="{e(att.tempo_url(code, lang))}" rel="noopener">TEMPO Online</a></p>')
+            + links + "</details>"
             + _source_line(code, facts, lang)
             + "</section>")
 
@@ -148,7 +156,7 @@ def _source_line(code: str, facts: dict, lang: str) -> str:
             f'<p class="dbv2-ssr-source dbv2-ssr-derived">{e(att.DERIVED_LINE["en" if lang == "en" else "ro"])}</p>')
 
 
-def _notes_html(code: str, en: bool) -> str:
+def _notes_html(code: str, en: bool) -> tuple[str, list]:
     """Curated notes (series breaks, coverage, caveats) under the definition."""
     from app.services.dataset_meta import get_aggregation_context
     from app.services.dataset_notes import for_code, source_totals_note
@@ -163,10 +171,10 @@ def _notes_html(code: str, en: bool) -> str:
     if gen:
         notes.append(gen)
     if not notes:
-        return ""
+        return "", notes
     items = "".join(f'<li data-kind="{html.escape(n["kind"])}">{html.escape(n["text"])}</li>' for n in notes)
     return (f'<div class="dbv2-ssr-notes"><strong>{"Note" if not en else "Notes"}:</strong>'
-            f'<ul>{items}</ul></div>')
+            f'<ul>{items}</ul></div>', notes)
 
 
 def _definition_html(definition: str, en: bool) -> str:

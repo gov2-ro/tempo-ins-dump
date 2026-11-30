@@ -387,11 +387,6 @@ div.dbv2-grid.layout-dyn {
     font-size: 0.85rem;
 }
 
-.meta-pill.v2 {
-    background: #e8e3fb;
-    color: #5b41c9;
-}
-
 .dbv2-chip-outliers {
     color: #fbbf24;
     background: rgba(251, 191, 36, 0.1);
@@ -599,18 +594,6 @@ div.dbv2-grid.layout-dyn {
     border-color: var(--accent);
     color: var(--accent);
 }
-
-/* ------------------------------------------------------------------ tags */
-
-.dbv2-tag {
-    font-size: 0.72rem;
-    padding: 2px 8px;
-    border-radius: 10px;
-    background: var(--bg-2);
-    color: var(--text-2);
-    text-decoration: none;
-}
-.dbv2-tag:hover { color: var(--accent); }
 
 /* ---------------------------------------------------------- related rail */
 
@@ -861,6 +844,8 @@ div.dbv2-grid.layout-dyn {
 .dbv2-ssr-source a { color: inherit; text-decoration: underline; }
 .dbv2-ssr-title { font-size: 1.3rem; margin: 0 0 8px; color: var(--text-0); }
 .dbv2-ssr-def summary { cursor: pointer; color: var(--text-1); line-height: 1.5; max-width: 90ch; }
+.dbv2-ssr-details { margin: 6px 0 8px; }
+.dbv2-ssr-details summary { cursor: pointer; color: var(--text-1); line-height: 1.5; max-width: 90ch; }
 .dbv2-ssr-more { color: var(--accent); }
 .dbv2-ssr-def[open] summary .dbv2-ssr-more { display: none; }
 .dbv2-ssr-def p { margin: 6px 0 8px; max-width: 80ch; line-height: 1.5; }
