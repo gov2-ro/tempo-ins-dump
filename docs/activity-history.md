@@ -5,6 +5,25 @@
 
 
 
+## 2026-11-30 — UX round 1 (dataset page)
+
+- What: five items from `docs/plans/ux-round-1-brief.md`, one commit each. UX-5: the raw-data table box says it loads
+  on scroll (`tableDeferred`) instead of "Se încarcă…". UX-3: archetype / "dashboard v2" pills and `#tag` links removed;
+  notes, facts and links sit in a closed `<details class="dbv2-ssr-details">` in `pages.py` (label counts notes, says
+  when one is a series break); licence lines stay outside it. UX-2: above 40 periods a time × category tile opens on
+  lines (`LINE_DEFAULT_MIN_PERIODS`), and plain line tiles get a fitted y axis (`_scaleY`). UX-4: plain ranking tiles
+  with more than 12 categories open on the top 10 with a "show all" toggle (`tileAll`, `?t=` key `a`), label gutter
+  scales with chart width. UX-1: tests only.
+- Why: the first screen of a dataset page held metadata before any number, 200-month series were unreadable bars, a
+  zero-based axis hid a 6.5 % decline, and a 67-bar ranking made the page 5,000 px tall.
+- Owner decisions assumed (brief §5 "Meanwhile"): UX-1 tests only; UX-2b fitted y axis, no Total-by-default;
+  non-zero axis accepted for lines; UX-4 plain top 10, CAEN grains not separated; hashtags removed; series-break notes
+  collapsed with the break named in the summary.
+- Non-obvious: the composer may use ACT as the series of a line tile, so the UX-1 tests check only tiles that hold the
+  dimension fixed. Asset versions: utils.js 36, chart-factory.js 38, chart-new-types.js 38, dashboard-v2.js 56,
+  dashboard-v2.css 25. Not deployed, not pushed; the `pages.py` disclosure is verified by test only, check
+  `/dataset/FOM106E_judete/` after the next static build.
+
 ## 2026-11-30 — Reflected XSS on the v1 explorer fixed
 
 - Why: the 2026-11-29 audit showed that `/?code=<markup>` ran script on the site's origin. The dataset error message

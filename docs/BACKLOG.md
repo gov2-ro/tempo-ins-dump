@@ -77,23 +77,28 @@ Round 1 (dataset page) has a brief: [plans/ux-round-1-brief.md](plans/ux-round-1
   Needs composer, page and static recording work; round 1 adds regression tests only. Brief §5.1.
   Related, inferred: the fetch may drop INS "Total" options (TUR104G metadata lists "Total" for two dimensions,
   the page says INS publishes none) — check against the source CSV.
+  Round 1 added tests only (`tests/test_ux_round1.py`); the real change is brief §5.1, still open.
 
-- [ ] **UX-2 (round 1) — Time chart defaults.** (a) Long series default to grouped bars: `/dataset/TUR104G/` draws
+- [x] **UX-2 (round 1) — Time chart defaults.** (a) Long series default to grouped bars: `/dataset/TUR104G/` draws
   ~200 months × 2 series as bars. Above ~40 periods default to a line. (b) `/dataset/POP107D/` plots Feminin and
   Masculin on a 0–12 mil. axis, so a 6.5% decline looks flat; show the total (or index to 100) by default.
+  Done in round 1: lines above 40 periods; fitted y axis on line tiles. Not done (owner decision, brief §5.2): the Total line by default for POP107D.
 
-- [ ] **UX-3 (round 1) — Slim the dataset header.** Title, six buttons, internal tags (`geo_time`, `time_series`,
+- [x] **UX-3 (round 1) — Slim the dataset header.** Title, six buttons, internal tags (`geo_time`, `time_series`,
   `dashboard v2`, hashtags), definition, notes, metadata and two attribution lines come before any number (about
   700 px on FOM106E_judete). Remove the internal tags; collapse notes and metadata. The source sentence and the
   "calculate de INS+" line must stay visible (owner-approved OGL text).
+  Done in round 1: pills and hashtags removed; notes, facts and links in a closed disclosure (reaches the live site with the next static build).
 
-- [ ] **UX-4 (round 1) — Ranking charts: top 10, readable labels.** FOM106E_judete's ranking has 45 bars with labels
+- [x] **UX-4 (round 1) — Ranking charts: top 10, readable labels.** FOM106E_judete's ranking has 45 bars with labels
   cut to "06 Extractia petrolu…" and no value labels; the page is ~5,000 px tall. Show the top 10 with "show all",
   give labels room. The same ranking mixes CAEN sections and divisions, and the "Structură" chart repeats it.
+  Done in round 1: top 10 with "show all", wider labels. Not done (owner decision, brief §5.4): CAEN sections and divisions still share one ranking; the "Structură" tile is unchanged.
 
-- [ ] **UX-5 (round 1) — "Se încarcă…" on the data table before it starts loading.** The panel above "Seturi de
+- [x] **UX-5 (round 1) — "Se încarcă…" on the data table before it starts loading.** The panel above "Seturi de
   date înrudite" is the raw-data table; `showTable()` (`dashboard-v2.js`) loads it only when it scrolls near the
   viewport, and says "Se încarcă…" until then. Nothing is stuck (it loads on scroll); the wording is wrong.
+  Done in round 1: the box says the table loads on scroll.
 
 - [ ] **UX-6 — One filter bar per dataset page.** Sex chips, area selects and "selecție parțială" badges repeat per
   chart, so two charts on one page can show different slices.
