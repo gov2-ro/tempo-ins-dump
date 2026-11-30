@@ -468,7 +468,10 @@ export function sourceTotalGate(policy, dec) {
         const why = row.reason || '';
         if (why.startsWith('no_total_option')) {
             // KS-1: a hand-checked partition (curated_totals.json `additive`) is a plain sum
-            if ((policy.kpi_additive || []).includes(why.split(':').slice(1).join(':'))) return null;
+            // (every weakly verified summed dimension must be listed, as in dataset_meta.source_total_gate)
+            const listed = new Set(policy.kpi_additive || []);
+            const weak = summed.filter(d => WEAK_VERIFICATIONS.has(d.verification)).map(d => d.column);
+            if (listed.has(why.split(':').slice(1).join(':')) && weak.every(c => listed.has(c))) return null;
             return 'no_source_total';
         }
         return 'source_total_unchecked';

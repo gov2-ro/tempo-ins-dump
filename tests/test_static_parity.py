@@ -404,7 +404,7 @@ def test_parity_for_source_total_states(tmp_path, status, reason, code):
 def test_static_gate_follows_the_additive_list():
     """KS-1: policy.js withholds no_source_total, lets an allow-listed column through, and still
     serves source_total_unchecked with its caveat."""
-    dec = {"dimensions": [{"treatment": "partition", "verification": "profile_flat"}]}
+    dec = {"dimensions": [{"column": "CATEGORY", "treatment": "partition", "verification": "profile_flat"}]}
 
     def gate(policy):
         script = ("const { sourceTotalGate, withholdsSourceTotal } = await import('./app/static/js/engine/policy.js');"
@@ -416,5 +416,11 @@ def test_static_gate_follows_the_additive_list():
     assert gate(base) == ["no_source_total", True]
     assert gate({**base, "kpi_additive": ["CATEGORY"]}) == [None, False]
     assert gate({**base, "kpi_additive": ["OTHER"]}) == ["no_source_total", True]
+    # KS-1 review: a second weak summed dimension must be listed too; a verified one needs no entry
+    dec["dimensions"] += [{"column": "AGE", "treatment": "partition", "verification": "profile_flat"},
+                          {"column": "SEX", "treatment": "partition", "verification": "verified"}]
+    assert gate({**base, "kpi_additive": ["CATEGORY"]}) == ["no_source_total", True]
+    assert gate({**base, "kpi_additive": ["CATEGORY", "AGE"]}) == [None, False]
+    del dec["dimensions"][1:]
     assert gate({"kpi_table": True, "kpi_check": {"status": "ins_blank"}}) == ["source_total_unchecked", False]
     assert gate({"kpi_table": True, "kpi_check": {"status": "mismatch"}}) == ["source_total_mismatch", True]

@@ -110,6 +110,10 @@ Owner decision 2026-11-30: `no_source_total` is withheld. The same run of `compu
 - `source_total_unchecked` (4 KPIs): unchanged, still served with the caveat.
 - The 42 rows with no headline before are unchanged (31 `arbitrary_pin`, 2 `conflicting_grain`, 1 `label_hierarchy`, 8 none).
 
+Review fix: a plain sum needs every weakly verified summed dimension on the list, not only the no-total one.
+The list has 24 entries for the same 15 codes (the second dimension is REF_AREA for AGR307A and TEK0461, AGE for
+ASS103B_varste, LIMBA_DE_PREDARE for TRR1621). The withheld count stays at 324.
+
 Allow-list evidence: each of the 15 was checked from the option list and the stored values.
 AGR307A and TEK0461 give the same sum at county, region and macroregion level. TAA0101 and TAA0111 give the same national
 sum at the three levels (42, 8 and 4 areas). ASS103B_varste and TRR1621 have separate options only.

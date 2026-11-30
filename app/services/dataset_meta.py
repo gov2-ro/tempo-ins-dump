@@ -651,8 +651,11 @@ def source_total_gate(conn, matrix_code, decision, latest_period=None, latest_va
     if any(d.get('verification') in _WEAK_VERIFICATIONS for d in summed):
         reason = row.get('reason') or ''
         if reason.startswith('no_total_option'):
-            # KS-1: a hand-checked partition (curated_totals.json `additive`) is served as a plain sum
-            if reason.partition(':')[2] in dstruct.additive_columns(matrix_code):
+            # KS-1: a hand-checked partition (curated_totals.json `additive`) is served as a plain sum,
+            # but only when every weakly verified summed dimension is listed, not just the no-total one
+            listed = set(dstruct.additive_columns(matrix_code))
+            weak = {d.get('column') for d in summed if d.get('verification') in _WEAK_VERIFICATIONS}
+            if reason.partition(':')[2] in listed and weak <= listed:
                 return None, None
             return 'no_source_total', None
         return 'source_total_unchecked', None

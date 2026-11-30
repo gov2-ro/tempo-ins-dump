@@ -121,11 +121,12 @@ def test_additive_loader_ignores_an_entry_without_a_reason(tmp_path, monkeypatch
 
 @pytest.mark.corpus
 def test_additive_entries_name_a_code_and_a_dimension_that_exist():
-    """The entry's column is a column of the parquet, and the stored check says INS publishes no
-    total for exactly that column (an entry for a dimension that gained a total would be stale)."""
+    """The entry's column is a column of the parquet, and the stored check still says INS publishes
+    no total (an entry for a dataset that gained a total would be stale)."""
     from app.config import PARQUET_DIR
     from app.db import get_conn
     db = get_conn()
+    by_code = {(e["code"], e["column"]) for e in _additive_entries()}
     for e in _additive_entries():
         path = Path(PARQUET_DIR) / f"{e['code']}.parquet"
         assert path.exists(), e
@@ -134,4 +135,6 @@ def test_additive_entries_name_a_code_and_a_dimension_that_exist():
         assert e["column"] in cols, e
         row = db.execute("SELECT status, reason FROM kpi_total_checks WHERE matrix_code = ?",
                          [e["code"]]).fetchone()
-        assert row and row[0] == "unresolved" and row[1] == f"no_total_option:{e['column']}", (e, row)
+        assert row and row[0] == "unresolved" and row[1].startswith("no_total_option:"), (e, row)
+        # the dimension INS has no total for is itself listed, or the entry set never serves the sum
+        assert row[1].partition(":")[2] in {c for (code, c) in by_code if code == e["code"]}, (e, row)

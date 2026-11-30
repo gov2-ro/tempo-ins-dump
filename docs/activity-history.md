@@ -7,7 +7,9 @@
 - `dataset_meta.withholds_source_total` now withholds both codes. Every consumer follows: insights, `/data`, the
   composer tile, the Ask/MCP tools and the static engine (`policy.js`).
 - Allow-list: the `additive` list in `app/data/curated_totals.json`. `source_total_gate` returns no reason for a
-  (code, dimension) on it. The static build writes the dimensions to the policy as `kpi_additive`. 15 entries, each with a reason.
+  (code, dimension) on it. The static build writes the dimensions to the policy as `kpi_additive`. 24 entries, each with a reason.
+  An entry covers one dimension. The gate serves a plain sum only when every weakly verified summed dimension is listed
+  (review fix): the no-total dimension plus, for example, REF_AREA, AGE or LIMBA_DE_PREDARE where checked.
 - Ask task X13 (AGR103A_judete) now expects a refusal with reason `no_source_total` and no number.
 - Tests changed: `test_dp12_unchecked_totals`, `test_static_parity` (the no-total case), and new allow-list tests.
 

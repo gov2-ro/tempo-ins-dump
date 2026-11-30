@@ -230,3 +230,21 @@ def test_unchecked_stays_a_caveat_and_mismatch_stays_withheld():
     from app.services.dataset_meta import withholds_source_total
     assert not withholds_source_total('source_total_unchecked') and not withholds_source_total(None)
     assert withholds_source_total('source_total_mismatch')
+
+
+def test_an_allow_listed_column_does_not_vouch_for_another_weak_summed_dimension(monkeypatch):
+    """KS-1 review: the entry covers COL only. A second weak summed dimension must be listed too."""
+    from types import SimpleNamespace
+    from app.services import dimension_structure as dstruct
+    from app.services.dataset_meta import source_total_gate
+    conn = duckdb.connect()
+    conn.execute(DDL)
+    conn.execute("INSERT INTO kpi_total_checks VALUES ('M', '2025', 10, NULL, NULL, 'unresolved', 'no_total_option:CATEGORY')")
+    two = SimpleNamespace(dimensions=[
+        {'column': 'CATEGORY', 'treatment': 'partition', 'verification': 'profile_flat'},
+        {'column': 'AGE', 'treatment': 'partition', 'verification': 'profile_flat'},
+        {'column': 'SEX', 'treatment': 'partition', 'verification': 'verified'}])   # verified: needs no entry
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'CATEGORY'): 'checked'})
+    assert source_total_gate(conn, 'M', two, latest_period='2025')[0] == 'no_source_total'
+    monkeypatch.setattr(dstruct, '_additive', {('M', 'CATEGORY'): 'checked', ('M', 'AGE'): 'checked'})
+    assert source_total_gate(conn, 'M', two, latest_period='2025') == (None, None)
