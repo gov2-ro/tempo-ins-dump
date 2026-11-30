@@ -5,6 +5,16 @@
 
 
 
+## 2026-11-30 — Reflected XSS on the v1 explorer fixed
+
+- Why: the 2026-11-29 audit showed that `/?code=<markup>` ran script on the site's origin. The dataset error message
+  contains the code from the URL and was written into `innerHTML` (`explore-app.js`, dataset load error).
+- What: `_escHtml()` on every error message that goes into an HTML template: five sites in `explore-app.js` (dataset
+  load, data error, two chart errors, category tree), `site-chrome.js` (category tree), `datasets-page.js`.
+  `explore-app.js?v=118`, `site-chrome.js?v=11` so the 4 h asset cache does not keep the old files.
+- Test: `tests/test_static_error_sinks.py` fails on a raw `${err.message}` in an HTML template string.
+- Not done: no CSP yet (it would have contained this); the fix is not deployed.
+
 ## 2026-11-29 — Independent audit of the live site
 
 - What: read-only audit of `ins.gov2.ro` and `api-ins.gov2.ro` at commit 984955a (security, data correctness, browser crawl,
