@@ -4,6 +4,67 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## From the site audit (2026-11-29) — [report](reports/site-audit-2026-11-29.md)
+
+- [x] **P1 — Reflected XSS via `/?code=`.** Fixed 2026-11-30 (`explore-app.js`, `site-chrome.js`,
+  `datasets-page.js`; test `tests/test_static_error_sinks.py`). Not deployed.
+
+- [ ] **P1 — CSP and HSTS on both hosts.** Neither host sends a Content-Security-Policy, HSTS or frame-ancestors;
+  a CSP would have contained the XSS above. Start with `script-src 'self' cdn.jsdelivr.net`, `frame-ancestors 'none'`
+  (check inline scripts in the pages first, e.g. the theme snippet in `index.html`); HSTS at Cloudflare. Also pin
+  `echarts@5` to an exact version with SRI, or self-host it. Report §2.
+
+- [ ] **P1 — Summed KPIs that add a total to its own parts.** At least 9 of 52 summed KPIs in a 129-dataset sample
+  are wrong, all `verification: profile_flat`: LOC108C/D/E (both units; 12,574 shown, INS total row 6,287), AMG1010
+  (active + employed + unemployed + inactive), SAN107A and SAN108A_litri (unlike elements added), probably PMI114C
+  (different gases). Do not serve a sum whose only evidence is `profile_flat`; add the LOC108 and AMG1010 totals to
+  `app/data/curated_totals.json` after checking option lists; `TOTAL_RE` misses "Locuintele totale…". The LOC108C
+  sentence "(INS nu publică un total)" is false. Related: FIX-02. Report §1.2.
+
+- [ ] **P1 — Home "recently updated" badges contradict the dataset pages.** `dataset_trends.yoy_growth_latest`
+  (`detect_trends.py`, sum of every row per year) feeds `explore-app.js` `recentLines`, the per-category "↑n ↓n"
+  counts and `avg_yoy`. Of 42 live badges, 23 show a percentage where the dataset page computes no total and 2 have
+  the opposite sign (FOM106G: ↓21.8% vs +5.0%). Take the badge from the insights year-on-year KPI, or show none
+  when the aggregation policy refuses. Report §1.3.
+
+- [ ] **P1 — Static site: related links to split parents are dead.** `/dataset/POP107A/` and
+  `/rec/datasets/POP105A.ro.json.gz` are 404 while the API serves those codes; 9 of 15 sampled "Compară →" links
+  fail, and `api.html` uses POP107A in its examples. Either build a page for a split parent (listing its children)
+  or point related links at codes the static build contains. Report §7.1.
+
+- [ ] **P1 — Largest exports fail.** API: `POP108D/download` returns 500 and `POP107D/download` stalls (full
+  `ORDER BY` over 22M rows under the 160 MB DuckDB budget); the SDMX 413 message recommends that path. The export
+  pool is 2 slots for everyone with no per-client limit. Static site: CSV/XLSX/evidence on POP107D fail with an
+  English message in Romanian mode (`engine/static-api.js:222`, `engine/evidence.js:122`). Drop the sort or stream
+  per partition; translate the message and offer a way to narrow the selection. Report §1.4, §7.2.
+
+- [ ] **P2 — Ask own-key mode has no per-client limit.** `ask_guard.concurrency_slot` is a global semaphore of 2;
+  one client can hold both slots. Add a per-IP window like the MCP's. Also: MCP windows key on `Fly-Client-IP`,
+  which behind Cloudflare is the edge IP (`public_mcp.py:715-727`). Report §2.
+
+- [ ] **P2 — English coverage.** 2,178 of 3,333 catalogue entries have no English name (all split children);
+  English mode keeps Romanian number formats ("4.959 RON/month") and Romanian strings on Ask, the place breadcrumb
+  and compare axis titles. `ask.html?lang=en` keeps `<html lang="ro">`. Report §3, §7.
+
+- [ ] **P2 — Accessibility basics.** Accent `#6366f1` on `#f8f9fb` is 4.24:1 (`explore.css:55`); icon-only nav
+  links have no accessible name at ≤600 px (`explore.css:2112`, `site-chrome.js:55-56`); the search overlay is not
+  a dialog and does not trap focus; charts have no text alternative; no skip link; no `<main>`/`<h1>` on place,
+  places, ask, compare. Report §4.
+
+- [ ] **P2 — SEO.** Place pages have no description, canonical or content before JS; all dataset sitemap URLs 301
+  (no trailing slash); English dataset pages canonicalise to the Romanian URL; unknown places and codes return 200;
+  the Apache ErrorDocument is misconfigured. Report §5.
+
+- [ ] **P2 — Performance.** CLS 0.35–0.48 on home and dataset pages (`#dbv2-ssr` replaced after load, `main#app`);
+  `echarts.min.js` (272 KB) render-blocking on every page, including pages with no chart. Assets are cached 4 h and
+  versioned by hand (`?v=N`); `/dataset-v2.html` had `?v=52` while pre-rendered pages had `?v=51`. Report §6.
+
+- [ ] **P3 — Small items from the audit.** `/api/datasets/FOM109C/insights` returns 500; a fall of 0.01% renders as
+  "▲ 0.0%" (`prev` KPI: value `-0.0`, direction `up`); SDMX key `all` returns an empty DataSet; HEAD returns 404 on
+  API GET routes; a home figure from 2013 (SAN103A_judete); "peste 1900 de seturi" vs 3,333; search does not find
+  places ("Brașov"); stray ";" in breadcrumbs; no privacy page (Google Fonts, Cloudflare analytics); SAN110A/B/C
+  hold only the "cazuri noi" rows although metadata lists a Total (check against INS). Report §2, §3, §7.
+
 ## Refresh candidate summary (2026-11-29)
 
 - [ ] **HZ-5c follow-ups.** (1) `deploy.sh` (manual deploy) does not write `CODE_COMMIT`, so after a manual deploy the
