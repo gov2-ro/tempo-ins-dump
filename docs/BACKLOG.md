@@ -10,6 +10,10 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 - [ ] **P1 Summed KPIs that double count (audit 1.2).** At least 9 live headline KPIs add a total to its own parts
   (LOC108C/D/E, AMG1010, SAN107A, SAN108A; PMI114C probably). All have `verification: profile_flat`. All 9 are `kpi_total_checks` `unresolved`
   (INS has no Total option). Brief: [plans/ks-1-unresolved-sums.md](plans/ks-1-unresolved-sums.md).
+- [ ] **P2 SAN110A/B/C headline is only "new cases".** The data holds only the "din total: cazuri noi inregistrate"
+  rows (the "Total" option is in the metadata but not in the CSV). The INS check matches (734 = 734, 2025), but both
+  sides are the new-case subset, so the headline reads like all persons admitted. Find out whether INS omits the Total
+  rows or stage 6 dropped them (needs one TEMPO fetch), then fix the label or the fetch. Source: KS-1 step 1 report.
 - [ ] **P2 Home-page change badges contradict dataset pages (audit 1.3).** `detect_trends.py` sums the whole file per
   period. Show a badge only where the dataset page itself computes a total.
 - [ ] **P2 Largest CSV exports fail or stall (audit 1.4).**

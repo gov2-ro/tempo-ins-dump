@@ -23,46 +23,50 @@ All of them have the same two facts (local corpus 82da1042, `kpi_total_checks`):
 - `kpi_total_checks.status = 'unresolved'`, reason `no_total_option:<DIM>`. INS publishes no "Total" option for
   that dimension, so `check-kpi-totals.py` had nothing to compare with.
 
-The policy refuses a sum only on `mismatch` (`_source_total_mismatch`, `aggregation_policy.py`). An `unresolved`
-check falls through, and the weak sum is served as the dataset's total. 385 KPIs are `unresolved`; 346 of them
-for `no_total_option` on a category dimension.
+Since DP-12 A (owner decision, 2026-11-28), `dataset_meta.source_total_gate` already gives these KPIs the reason
+`no_source_total`, and `withholds_source_total` serves them with that reason as a caveat. Only
+`source_total_mismatch` is withheld.
 
-## Decision (Opus; the owner may overrule at review)
+**Correction (2026-11-30).** The first version of this brief missed DP-12 A. Step 1 (report
+`docs/reports/ks-1-unresolved.md`) found: 331 KPIs served with `no_source_total` on a weak dimension; a random
+sample of 40 gave 26 wrong sums, 5 right, 9 unclear.
 
-**INS publishing no Total for a dimension is evidence that the dimension is not additive.** The policy refuses
-to sum a dimension when all of these hold:
+## Decision (owner, 2026-11-30; it reverses DP-12 A for `no_source_total` only)
 
-1. the dataset's check is `unresolved` with reason `no_total_option:<DIM>`, and the KPI sums `<DIM>`;
-2. that dimension's verification is weak (`profile_flat`, `metadata`, `label`, `unverified`), so neither
-   `dimension_structure` (verified) nor a curated entry vouches for it.
-
-The result is `unavailable` with a new reason code, `no_source_total` (RO/EN text in the same place as the
-other reason texts). The KPI then disappears and the page says why, as for `mismatch` today. Every consumer of the
-policy follows: dataset page, headlines, place profiles, Ask/MCP tools, and the static engine.
-
-An allow-list keeps the sums that are right: a dimension that a person checked as a disjoint partition goes into
-a curated file (extend `app/data/curated_totals.json`'s schema with an `additive` list, or add a sibling file;
-choose the smaller change). Do **not** fill it in bulk. Add only entries you checked from the option list
-and the values, with a one-line reason each.
+1. **`no_source_total` is withheld**, like `source_total_mismatch`, in every consumer that
+   `withholds_source_total` drives: insights, `/data`, the composer, the Ask/MCP tools, the static engine. The
+   reason code and its RO/EN texts stay; only the treatment changes from caveat to withheld.
+2. **`source_total_unchecked` keeps the caveat** (DP-12 A stands for it).
+3. **A hand-checked allow-list** keeps the right sums: one entry per (dataset or parent code, dimension), each with
+   a one-line reason. Sonnet proposes entries; the coordinator reviews each one before the merge. Start with the 5
+   right sums of the sample and the `REF_AREA` cases where the counties or regions add up to the national figure,
+   each checked from its option list and values. Do not fill the list in bulk.
+4. SAN110A/B/C: no change in KS-1 (backlog item).
 
 ## Steps
 
-1. **Measure first, change nothing.** For the 385 `unresolved` rows, list: code, reason, summed dimension, its
-   options (labels, max 8), the KPI value. Classify a random sample of 40 by hand: "wrong sum" / "right sum" /
-   "unclear". Write it to `docs/reports/ks-1-unresolved.md`. Put the counts in the report.
-2. Implement the rule in `aggregation_policy.py`, next to `_source_total_mismatch`. Mirror it in
-   `app/static/js/engine/policy.js`. Check that the static policy JSON carries the check's `reason`; add it if not.
-3. Add allow-list entries only for the "right sum" cases of step 1 that you verified.
-4. `SAN110A/B/C` (the data holds only the "din total: cazuri noi" rows; the check says `match`): investigate only.
-   Report what you find, and do not change it.
+1. **Done:** step 1 measurement, `docs/reports/ks-1-unresolved.md` (branch head 0f2cd20).
+2. Change `dataset_meta.withholds_source_total` so that it also withholds `no_source_total`, unless the
+   (code, dimension) is on the allow-list. Keep one function deciding for every consumer. Mirror it in
+   `app/static/js/engine/policy.js`; check that the static policy JSON carries what the JS needs (the reason and
+   the allow-list match), and add it if not.
+3. The allow-list: a small file in `app/data/` (or an `additive` section in `curated_totals.json`; choose the
+   smaller change), validated at load like `curated_totals.json`. Add a `corpus` test that each entry's code and
+   dimension exist. Give each entry its reason and the evidence you checked.
+4. Update what assumed the DP-12 A treatment: `test_dp12_unchecked_totals`, `test_fix02c_source_gate`,
+   `test_hz5_refresh`, `test_at01_query`, `test_static_parity`, Ask task X13 (AGR103A_judete) and its baseline
+   line, and `docs/CURRENT_STATE.md`. Change an assertion only where the owner decision above requires it.
+5. Check the user-facing texts: a withheld `no_source_total` must read as "INS publishes no total for this
+   breakdown", not as an error. Use the existing RO/EN texts where they fit.
 
 ## Tests (synthetic only)
 
-- `tests/`: an `unresolved` + `profile_flat` dimension → `unavailable`, `no_source_total`. The same dimension in
-  the allow-list → `valid_total`. A `verified` dimension with `unresolved` → unchanged. A `mismatch` → unchanged.
-  `status` `match` → unchanged.
+- `no_source_total` on a weak dimension → withheld everywhere (insights, `/data`, Ask/MCP tool status).
+- The same (code, dimension) on the allow-list → served, with no caveat.
+- `source_total_unchecked` → still served with the caveat. `source_total_mismatch` → still withheld. `match` →
+  unchanged.
 - Python ↔ JS parity: extend the policy parity fixtures (`tools/static-engine/parity.mjs`,
-  `tests/test_static_parity.py`) with the new case.
+  `tests/test_static_parity.py`) with the withheld case and the allow-listed case.
 - Run `python -m pytest tests -q -m "not slow"`. Run the chart-selector eval (`tempo_eval_chart_selector`)
   and the offline Ask replay (`scripts/eval-ask-tasks.py`; no model calls). Explain every changed result; do not
   rebuild a baseline without that explanation. The coordinator runs the full suite before the merge.
@@ -76,13 +80,12 @@ and the values, with a one-line reason each.
 
 ## Stop and ask the coordinator
 
-- When step 1 shows more than a third of the sample as "right sum": the rule may be too broad. Report the counts
-  before step 2.
-- Before you change the `kpi_total_checks` schema, the generation manifest, or a reason code that already exists.
+- Before you change the `kpi_total_checks` schema or the generation manifest.
+- When an eval or a test shows a change outside the `no_source_total` KPIs.
 
 Work in a worktree on the branch `fix/ks-1-unresolved-sums`.
 
 ## Report
 
 The files changed, the test counts, the step 1 counts (how many KPIs disappear, by dataset family), the eval
-diffs, and the allow-list entries with their reasons. Write the activity entry and any backlog items in the branch.
+diffs, the allow-list entries with their reasons and evidence, and the final count of withheld KPIs. Write the activity entry and any backlog items in the branch.
