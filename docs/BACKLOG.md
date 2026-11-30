@@ -69,10 +69,14 @@ see also [charting-ideas.md](charting-ideas.md)
 
 Round 1 (dataset page) has a brief: [plans/ux-round-1-brief.md](plans/ux-round-1-brief.md).
 
-- [ ] **UX-1 (round 1) — Default selection should be the published Total.** `/dataset/FOM106E_judete/` opens on
-  "A Agricultura · Masculin · Municipiul București" and its first KPI is "Total indisponibil: doar o selecție
-  parțială", although the page's own note says INS publishes a Total. Where a total exists (data row, curated total
-  or `published_totals.json`), start there instead of the first option of each dimension.
+- [ ] **UX-1 — Show INS's published Total on the dataset page.** `/dataset/FOM106E_judete/` opens on
+  "A Agricultura · Masculin" and its first KPI is "Total indisponibil". The brief found this is not a
+  default-selection bug: the composer already starts on a Total when the data has one
+  (`dashboard_composer._build_slice`); FOM106E_judete's parquet has none, and INS's published totals are served by
+  the API only (`value_source=ins_published`; the static engine refuses it, `engine/static-api.js:367-368`).
+  Needs composer, page and static recording work; round 1 adds regression tests only. Brief §5.1.
+  Related, inferred: the fetch may drop INS "Total" options (TUR104G metadata lists "Total" for two dimensions,
+  the page says INS publishes none) — check against the source CSV.
 
 - [ ] **UX-2 (round 1) — Time chart defaults.** (a) Long series default to grouped bars: `/dataset/TUR104G/` draws
   ~200 months × 2 series as bars. Above ~40 periods default to a line. (b) `/dataset/POP107D/` plots Feminin and
@@ -87,8 +91,9 @@ Round 1 (dataset page) has a brief: [plans/ux-round-1-brief.md](plans/ux-round-1
   cut to "06 Extractia petrolu…" and no value labels; the page is ~5,000 px tall. Show the top 10 with "show all",
   give labels room. The same ranking mixes CAEN sections and divisions, and the "Structură" chart repeats it.
 
-- [ ] **UX-5 (round 1) — Stuck "Se încarcă…" panel.** An empty panel above "Seturi de date înrudite" stays on
-  "Se încarcă…" after load on `/dataset/TUR104G/` and `/dataset/POP107D/` (static site). Find what it waits for.
+- [ ] **UX-5 (round 1) — "Se încarcă…" on the data table before it starts loading.** The panel above "Seturi de
+  date înrudite" is the raw-data table; `showTable()` (`dashboard-v2.js`) loads it only when it scrolls near the
+  viewport, and says "Se încarcă…" until then. Nothing is stuck (it loads on scroll); the wording is wrong.
 
 - [ ] **UX-6 — One filter bar per dataset page.** Sex chips, area selects and "selecție parțială" badges repeat per
   chart, so two charts on one page can show different slices.
