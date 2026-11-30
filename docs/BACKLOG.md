@@ -65,6 +65,58 @@ see also [charting-ideas.md](charting-ideas.md)
   places ("Brașov"); stray ";" in breadcrumbs; no privacy page (Google Fonts, Cloudflare analytics); SAN110A/B/C
   hold only the "cazuri noi" rows although metadata lists a Total (check against INS). Report §2, §3, §7.
 
+## UX round (2026-11-30) — from desktop and mobile screenshots of the live static site
+
+Round 1 (dataset page) has a brief: [plans/ux-round-1-brief.md](plans/ux-round-1-brief.md).
+
+- [ ] **UX-1 (round 1) — Default selection should be the published Total.** `/dataset/FOM106E_judete/` opens on
+  "A Agricultura · Masculin · Municipiul București" and its first KPI is "Total indisponibil: doar o selecție
+  parțială", although the page's own note says INS publishes a Total. Where a total exists (data row, curated total
+  or `published_totals.json`), start there instead of the first option of each dimension.
+
+- [ ] **UX-2 (round 1) — Time chart defaults.** (a) Long series default to grouped bars: `/dataset/TUR104G/` draws
+  ~200 months × 2 series as bars. Above ~40 periods default to a line. (b) `/dataset/POP107D/` plots Feminin and
+  Masculin on a 0–12 mil. axis, so a 6.5% decline looks flat; show the total (or index to 100) by default.
+
+- [ ] **UX-3 (round 1) — Slim the dataset header.** Title, six buttons, internal tags (`geo_time`, `time_series`,
+  `dashboard v2`, hashtags), definition, notes, metadata and two attribution lines come before any number (about
+  700 px on FOM106E_judete). Remove the internal tags; collapse notes and metadata. The source sentence and the
+  "calculate de INS+" line must stay visible (owner-approved OGL text).
+
+- [ ] **UX-4 (round 1) — Ranking charts: top 10, readable labels.** FOM106E_judete's ranking has 45 bars with labels
+  cut to "06 Extractia petrolu…" and no value labels; the page is ~5,000 px tall. Show the top 10 with "show all",
+  give labels room. The same ranking mixes CAEN sections and divisions, and the "Structură" chart repeats it.
+
+- [ ] **UX-5 (round 1) — Stuck "Se încarcă…" panel.** An empty panel above "Seturi de date înrudite" stays on
+  "Se încarcă…" after load on `/dataset/TUR104G/` and `/dataset/POP107D/` (static site). Find what it waits for.
+
+- [ ] **UX-6 — One filter bar per dataset page.** Sex chips, area selects and "selecție parțială" badges repeat per
+  chart, so two charts on one page can show different slices.
+
+- [ ] **UX-7 — Choropleth of absolute counts.** Population by county mostly maps county size. Default the map to a
+  rate where a denominator exists (the ‰ toggle is there); legend values are unformatted ("2194663").
+
+- [ ] **UX-8 — KPI tiles that do not inform.** "date complete: 16%" (1% on POP107D) reads as a quality alarm with no
+  explanation; "Tendință: volatilă" on a seasonal series; "Acoperire" is metadata, not a KPI.
+
+- [ ] **UX-9 — Home page.** ~3,800 px desktop, ~7,800 px mobile; the four "Cifre-cheie" tiles repeat inside the
+  theme sections; search is a small field although finding is the main job; subcategory lists are runs of
+  dot-separated links; "Actualizate recent" takes much space; tiles ending in 2003/2013 sit next to 2026 data.
+
+- [ ] **UX-10 — Compare page.** The default series is arbitrary (AMG130M vs FOM106B picks "Proprietate
+  cooperatista", old lei, ending ~2000); dual axes on unrelated units. Default to both indexed to 100, or two
+  stacked charts sharing a time axis (also fixes annual vs monthly on one category axis).
+
+- [ ] **UX-11 — Place page.** The 81-locality list pushes the KPIs below the fold (collapse it); the comparison
+  chart's axis runs 680K–714K so the 2022 census rebase looks like a crash (mark the series break).
+
+- [ ] **UX-12 — Mobile.** Five unlabelled nav icons; on POP107D "▼ 0.5%" overlaps its sparkline and the pyramid's
+  axis labels run together ("900 K600 K300 K"); title, buttons and tags fill the first screen.
+
+- [ ] **UX-13 — Display labels and colour.** Source labels are shown raw (no diacritics, capitals: "POPULATIA DUPA
+  DOMICILIU"); add a display layer from the i18n dictionary. Feminin is blue and Masculin pink in the pyramid; pick
+  one mapping for the site. Ranking bars are one blue with no highlight for the selected area.
+
 ## Refresh candidate summary (2026-11-29)
 
 - [ ] **HZ-5c follow-ups.** (1) `deploy.sh` (manual deploy) does not write `CODE_COMMIT`, so after a manual deploy the
