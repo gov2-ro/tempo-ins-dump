@@ -98,3 +98,20 @@ TJT0912_regiuni_mii_pasageri (2 modes only).
 - The risk: the dataset title says "persons admitted to treatment", and the headline shows 734, the new cases. A reader will
   take it as all persons admitted. The check cannot see this because both sides are the same subset.
 - No change made. A follow-up could pin the headline label to "new cases" or re-fetch to see whether "Total" rows exist.
+
+## Outcome after the change (2026-11-30, same corpus)
+
+Owner decision 2026-11-30: `no_source_total` is withheld. The same run of `compute_insights` over the 385 rows gives:
+
+- 324 headline KPIs withheld with `no_source_total` (before: served with the caveat).
+- 15 KPIs on the allow-list, served as plain sums (see `additive` in `app/data/curated_totals.json`).
+- 8 of the 324 have a `verified` dimension without INS total but another summed dimension that is weak
+  (AGR104A x3, AGR201C x3, BUF110I, BUF110J). The gate counts any weak summed dimension, so they are withheld too.
+- `source_total_unchecked` (4 KPIs): unchanged, still served with the caveat.
+- The 42 rows with no headline before are unchanged (31 `arbitrary_pin`, 2 `conflicting_grain`, 1 `label_hierarchy`, 8 none).
+
+Allow-list evidence: each of the 15 was checked from the option list and the stored values.
+AGR307A and TEK0461 give the same sum at county, region and macroregion level. TAA0101 and TAA0111 give the same national
+sum at the three levels (42, 8 and 4 areas). ASS103B_varste and TRR1621 have separate options only.
+Not added: COV101U_numar (its "REF_AREA" holds overlapping utility types), EXP101D and EXP102C (partner countries,
+not all of them), ASS103B_grupe (not checked).

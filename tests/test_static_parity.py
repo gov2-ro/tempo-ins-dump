@@ -371,8 +371,8 @@ def test_static_recipe_serves_ins_published_values(tmp_path, monkeypatch):
     ("unresolved", "no_total_option:AGE", "no_source_total"),
     ("mismatch", None, "source_total_mismatch")])
 def test_parity_for_source_total_states(tmp_path, status, reason, code):
-    """DP-12: the engine serves an unchecked headline sum with the same caveat code as Python,
-    and refuses only a sum that INS contradicts."""
+    """DP-12 and KS-1: the engine serves an unchecked headline sum with the same caveat code as
+    Python, and refuses a sum that INS contradicts or that has no INS total."""
     import duckdb
     from fix02b_corpus import build_corpus
     corpus = build_corpus(tmp_path / "data", True)
@@ -393,9 +393,28 @@ def test_parity_for_source_total_states(tmp_path, status, reason, code):
     assert len(head) >= 2, "no headline case generated"
     for agg in head:
         warned = [w["code"] for w in agg.get("warnings") or []]
-        if code == "source_total_mismatch":
+        if code in ("source_total_mismatch", "no_source_total"):
             assert agg["outcome"] == "unavailable" and agg["reason"] == code
         elif code:
             assert agg["outcome"] != "unavailable" and warned.count(code) == 1
         else:
             assert agg["outcome"] != "unavailable" and not warned
+
+
+def test_static_gate_follows_the_additive_list():
+    """KS-1: policy.js withholds no_source_total, lets an allow-listed column through, and still
+    serves source_total_unchecked with its caveat."""
+    dec = {"dimensions": [{"treatment": "partition", "verification": "profile_flat"}]}
+
+    def gate(policy):
+        script = ("const { sourceTotalGate, withholdsSourceTotal } = await import('./app/static/js/engine/policy.js');"
+                  f"const r = sourceTotalGate({json.dumps(policy)}, {json.dumps(dec)});"
+                  "console.log(JSON.stringify([r, withholdsSourceTotal(r)]));")
+        return json.loads(_run([NODE, "--input-type=module", "-e", script]))
+
+    base = {"kpi_table": True, "kpi_check": {"status": "unresolved", "reason": "no_total_option:CATEGORY"}}
+    assert gate(base) == ["no_source_total", True]
+    assert gate({**base, "kpi_additive": ["CATEGORY"]}) == [None, False]
+    assert gate({**base, "kpi_additive": ["OTHER"]}) == ["no_source_total", True]
+    assert gate({"kpi_table": True, "kpi_check": {"status": "ins_blank"}}) == ["source_total_unchecked", False]
+    assert gate({"kpi_table": True, "kpi_check": {"status": "mismatch"}}) == ["source_total_mismatch", True]

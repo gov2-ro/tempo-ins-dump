@@ -63,6 +63,29 @@ def curated_totals() -> dict:
     return _curated
 
 
+_additive: dict | None = None
+
+
+def additive_sums() -> dict:
+    """{(code, column): reason} from the `additive` list of app/data/curated_totals.json, read once.
+    KS-1: hand-checked sums over a dimension that INS publishes no total for. An entry
+    without a code, a column or a reason is ignored."""
+    global _additive
+    if _additive is None:
+        try:
+            doc = json.loads(CURATED_TOTALS_FILE.read_text(encoding='utf-8'))
+            _additive = {(e['code'], e['column']): e['reason'] for e in doc.get('additive', [])
+                         if e.get('code') and e.get('column') and e.get('reason')}
+        except (OSError, ValueError, KeyError) as e:
+            log.warning("additive sums read failed: %s", e)
+            _additive = {}
+    return _additive
+
+
+def additive_columns(matrix_code: str) -> list:
+    return sorted(c for (code, c) in additive_sums() if code == matrix_code)
+
+
 SOURCE_TOTAL_KEY = '__source_total__'   # same literal as aggregation_policy.SOURCE_TOTAL_KEY
 
 
