@@ -1501,7 +1501,7 @@ class LensApp {
             const next = err.status === 404 ? await API.judetSuccessor(code) : null;
             if (next) { window.location.replace(API.codeSwapUrl(window.location.href, code, next)); return; }
             document.getElementById('dash-header').innerHTML =
-                `<div class="dash-title" style="color:var(--red)">Error loading dataset: ${err.message}</div>`;
+                `<div class="dash-title" style="color:var(--red)">Error loading dataset: ${_escHtml(err.message)}</div>`;
         }
     }
 
@@ -2315,7 +2315,7 @@ class LensApp {
             this._hideLargeDatasetNotice();
             document.getElementById('time-chart').innerHTML = `
                 <div class="chart-loading" style="color:${isLarge ? 'var(--amber)' : 'var(--red)'}">
-                    ${isLarge ? '⚠ ' : ''}${msg}
+                    ${isLarge ? '⚠ ' : ''}${_escHtml(msg)}
                 </div>`;
         }
     }
@@ -2954,7 +2954,7 @@ class LensApp {
                 }
             }
         } catch (err) {
-            container.innerHTML = `<div class="chart-loading" style="color:var(--red)">Chart error: ${err.message}</div>`;
+            container.innerHTML = `<div class="chart-loading" style="color:var(--red)">Chart error: ${_escHtml(err.message)}</div>`;
         }
     }
 
@@ -3040,7 +3040,7 @@ class LensApp {
             // Distribution strip: auto-shown below choropleth
             this._renderDistribution(isChoropleth ? aggSnap : this.data, setup);
         } catch (err) {
-            container.innerHTML = `<div class="chart-loading" style="color:var(--red)">Chart error: ${err.message}</div>`;
+            container.innerHTML = `<div class="chart-loading" style="color:var(--red)">Chart error: ${_escHtml(err.message)}</div>`;
         }
     }
 
@@ -3150,7 +3150,7 @@ class LensApp {
             if (code) this.highlightSidebarDataset(code);
 
         } catch (err) {
-            tree.innerHTML = `<div class="sb-loading">Error: ${err.message}</div>`;
+            tree.innerHTML = `<div class="sb-loading">Error: ${_escHtml(err.message)}</div>`;
         }
     }
 

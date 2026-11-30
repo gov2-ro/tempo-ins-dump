@@ -421,7 +421,7 @@ class SiteChrome {
             const code = new URLSearchParams(window.location.search).get('code');
             if (code) this.highlightSidebarDataset(code);
         } catch (err) {
-            tree.innerHTML = `<div class="sb-loading">Error: ${err.message}</div>`;
+            tree.innerHTML = `<div class="sb-loading">Error: ${_escHtml(err.message)}</div>`;
         }
     }
 

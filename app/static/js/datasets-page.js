@@ -153,7 +153,7 @@ class DatasetsPage {
             this.updateActiveFilters();
 
         } catch (err) {
-            grid.innerHTML = `<div class="error-msg">Failed to load datasets: ${err.message}</div>`;
+            grid.innerHTML = `<div class="error-msg">Failed to load datasets: ${_escHtml(err.message)}</div>`;
             console.error(err);
         }
     }
