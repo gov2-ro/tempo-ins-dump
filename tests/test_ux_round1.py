@@ -176,3 +176,65 @@ def test_ranking_state_round_trips():
     """
     got = run_node(script)
     assert got["read"] is True and got["written"] is True
+
+
+# ---------------------------------------------------------------- UX-1
+# The default selection is a Total whenever the data holds one (no behaviour change here).
+
+from app.services import dashboard_composer as dc  # noqa: E402
+
+YEARS = ["2021", "2022", "2023"]
+AREAS = [f"Judet {i}" for i in range(6)]
+
+
+def _dim(col, dtype, labels):
+    return {"dim_column_name": col, "dim_label": col, "dim_type": dtype, "option_count": len(labels),
+            "options": [{"label": l, "sdmx_value": l} for l in labels]}
+
+
+def _compose(act_options, struct=None):
+    dims = [_dim("REF_AREA", "geo", AREAS), _dim("ACT", "indicator", act_options),
+            _dim("TIME_PERIOD", "time", YEARS)]
+    actual = {d["dim_column_name"]: {o["sdmx_value"]: 1 for o in d["options"]} for d in dims}
+    ranked = [{"chart_type": "horizontal_bar", "score": 0.9, "roles": {"x_axis": "REF_AREA"}},
+              {"chart_type": "line", "score": 0.8, "roles": {"x_axis": "TIME_PERIOD"}}]
+    comp = dc.compose_dashboard({"_measure": "non_additive", "geo_count": 6}, ranked, dims,
+                                actual_values=actual, struct=struct)
+    assert comp and comp["charts"]
+    return comp
+
+
+def _act_pins(comp):
+    """ACT filter of every tile that holds ACT fixed. The composer may pick ACT as the series of a
+    line tile (then it is a grouped column, not pinned); that tile is not a "default selection"."""
+    pins = [c["data"]["filters"].get("ACT") for c in comp["charts"]
+            if "ACT" not in c["data"]["group_by"]]
+    assert pins, "no tile pins ACT"
+    return pins
+
+
+def _act_defaults(comp):
+    out = []
+    for c in comp["charts"]:
+        out += [k.get("default") for k in c.get("controls", []) if k.get("column") == "ACT"]
+    out += [f.get("default") for f in comp.get("filter_dims", []) if f.get("column") == "ACT"]
+    return out
+
+
+def test_total_in_data_is_the_default():
+    comp = _compose(["Total", "A", "B"])
+    assert _act_pins(comp) == [["Total"]] * len(_act_pins(comp))
+    assert all(d == "Total" for d in _act_defaults(comp))
+
+
+def test_verified_aggregate_beats_label():
+    comp = _compose(["Consum total de alcool", "Bere", "Vin"],
+                    {"ACT": {"aggregate_value": "Consum total de alcool", "levels": [], "n_levels": 0}})
+    assert _act_pins(comp) == [["Consum total de alcool"]] * len(_act_pins(comp))
+    assert all(d == "Consum total de alcool" for d in _act_defaults(comp))
+
+
+def test_no_total_non_additive_pins_a_real_option():
+    comp = _compose(["A", "B"])
+    pins = _act_pins(comp)
+    assert all(p and p[0] in ("A", "B") for p in pins), pins
