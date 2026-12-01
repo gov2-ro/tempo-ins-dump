@@ -68,6 +68,19 @@ RewriteRule ^dataset-v2\.html$ /dataset/%{ENV:DP09_BASE}_localitate [R=301,L,QSD
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
 RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ dataset-v2.html [L]
 
+# dataset-v2.html?code=X serves X's pre-rendered page, as the app does for this alias. The page then
+# has its server-rendered block: definition, curated notes, facts and source. The URL and its other
+# parameters stay. Without a built page (a split parent), the plain page and its JS handle it.
+RewriteCond %{QUERY_STRING} (^|&)code=([A-Za-z0-9_]+)(&|$)
+RewriteRule ^dataset-v2\.html$ - [E=V2_CODE:%2]
+RewriteCond %{ENV:V2_CODE} .
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/en.html -f
+RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/en.html [L]
+RewriteCond %{ENV:V2_CODE} .
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/index.html -f
+RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/index.html [L]
+
 # Canonical dataset pages, pre-rendered in Romanian and English.
 RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/en.html [L]

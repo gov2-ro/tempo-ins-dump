@@ -1,0 +1,45 @@
+"""dataset-v2.html?code=X on the static site serves X's pre-rendered page, so the page has its
+server-rendered block (definition, curated notes, facts, source), as on the app. The dev server
+(tools/static-engine/serve.py) mirrors deploy/static/.htaccess; both are checked here."""
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _serve_module():
+    spec = importlib.util.spec_from_file_location("static_serve", ROOT / "tools" / "static-engine" / "serve.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def site(tmp_path):
+    (tmp_path / "dataset" / "A").mkdir(parents=True)
+    (tmp_path / "dataset" / "A" / "index.html").write_text("A ro")
+    (tmp_path / "dataset" / "A" / "en.html").write_text("A en")
+    (tmp_path / "dataset-v2.html").write_text("dataset-v2")
+    return tmp_path
+
+
+@pytest.mark.parametrize("path, query, page", [
+    ("/dataset-v2.html", "code=A", "/dataset/A/index.html"),
+    ("/dataset-v2.html", "lang=en&code=A&f=%7B%7D", "/dataset/A/en.html"),
+    ("/dataset-v2.html", "code=A&tchart=line", "/dataset/A/index.html"),
+    ("/dataset-v2.html", "code=PARENT", None),          # no built page: the plain page handles it
+    ("/dataset-v2.html", "", None),
+    ("/dataset-v2.html", "code=A%22x", None),           # not a code
+    ("/index.html", "code=A", None),                    # only the dataset page
+])
+def test_v2_alias_rule(site, path, query, page):
+    assert _serve_module().v2_page(path, query, site) == page
+
+
+def test_htaccess_has_the_rule_after_the_judet_redirects():
+    text = (ROOT / "deploy" / "static" / ".htaccess").read_text()
+    alias = text.index("RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/index.html [L]")
+    assert "RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/en.html [L]" in text
+    assert alias > text.rindex("DP09_BASE")             # an old X_judet code still redirects first

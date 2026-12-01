@@ -9,6 +9,7 @@ makes (dev and tests only; no Python app, no /api).
   /dataset.html?…        -> 301 /dataset-v2.html?…
   /dataset/X_judet, /dataset-v2.html?code=X_judet
                          -> 301 to a built X_localitate (else X) page (DP-09)
+  /dataset-v2.html?code=X -> dataset/X/index.html (en.html with lang=en), if built
   /api/…, /sdmx/…        -> 404 (and logged: a static page must never ask)
 """
 import argparse
@@ -43,6 +44,19 @@ def judet_redirect(path: str, query: str, root: Path) -> str | None:
     return None
 
 
+_CODE = re.compile(r"(?:^|&)code=([A-Za-z0-9_]+)(?:&|$)")
+
+
+def v2_page(path: str, query: str, root: Path) -> str | None:
+    """As the .htaccess rules: /dataset-v2.html?code=X serves X's pre-rendered page (en.html
+    with lang=en), so the page has its server-rendered block. None: no built page."""
+    m = _CODE.search(query) if path == "/dataset-v2.html" else None
+    if not m:
+        return None
+    page = f"/dataset/{m.group(1)}/{'en' if _LANG_EN.search(query) else 'index'}.html"
+    return page if (root / page.lstrip("/")).is_file() else None
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
@@ -67,6 +81,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Location", to)
             self.end_headers()
             return
+        page = v2_page(path, query, Path(self.directory))
+        if page:
+            self.path = page + (f"?{query}" if query else "")
+            return super().do_GET()
         m = re.fullmatch(r"/dataset/([A-Za-z0-9_]+)/?", path)
         if m:
             en = re.search(r"(^|&)lang=en(&|$)", query)
