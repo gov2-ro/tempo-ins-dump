@@ -384,6 +384,13 @@ DNS cutover done; [journal](plans/hosting-hetzner-journal.md)).
   and in the new build). `dataset-v2.html?code=SOM101B` asks for `rec/datasets/SOM101B.ro.json.gz` (404)
   and shows no tiles; only the children (`SOM101B_judete`, ...) are served. Redirect a parent code to its
   children, or show a list of them.
+- [ ] **P3 — 85 "splits" have one child that holds every row of the parent** (found 2026-12-01, owner question on
+  TUR105E_localitate). 74 are `hierarchy` splits, 7 `mixed_time_granularity`, 2 `multi_um`, 2 `geo_hierarchy`. The
+  child adds only a code suffix and a "[localitate]"-style title suffix. It has no siblings, so the page cannot link
+  any, and the parent code (TUR105E) is not served (see the item above). Typical cause: the data holds only the
+  locality level (stage 6 drops the county "Total" rows). Fix direction: keep the child code (URLs stay stable),
+  drop the title suffix for a single-child split, and redirect the parent code to the child. Longer term:
+  `12-split-datasets.py` does not split when only one child would result.
 - [x] **P1 — Correctness: a parent dataset double-counts a "Din care" subset** (fixed by AQ-10, merged
   2026-11-18, not deployed; [record](plans/ask-and-public-mcp/remaining/aq-10-record.md)) (AQ-09C sweep Q17,
   confirmed 2026-11-18). `rank_entities` on LOC104A (dwellings completed), 2023: București = 18,654 =
