@@ -82,6 +82,11 @@
   `?devnotes=1`, by design.
 - Also found: 85 splits have a single child that holds every row of the parent (TUR105E → TUR105E_localitate), so
   there are no sibling links to show. Backlog P3.
+- **Live** the same day (owner yes; ins-vps-3011): `.htaccess` swapped into a hard-linked copy of the live build, with
+  no rebuild and no pull. The VPS checkout stays at f1eb7fc, so KS-1 is not on the VPS. DreamHost `current` →
+  `releases/34e21403b0b1-2006fcd2690b` (`build.json` `patch` says what was swapped); rollback `34e21403b0b1-f1eb7fcaf380`.
+  Browser check: TUR105E_localitate shows the note in RO and EN, with the source line once; the `_judet` redirect and
+  the split-parent fallback still work; no page errors.
 
 ## 2026-11-30 — KS-1: a sum over a dimension with no INS total is withheld
 
