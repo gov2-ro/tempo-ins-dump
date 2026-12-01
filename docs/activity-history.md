@@ -1,5 +1,22 @@
 # Activity History
 
+## 2026-12-01 — Static site: dataset-v2.html?code=X serves the pre-rendered page
+
+- Why: the owner saw a curated note on localhost that ins.gov2.ro did not show (TUR105E_localitate, "Cuprinde doar
+  structurile de cazare cu cel puțin 5 locuri-pat"). The app answers `dataset-v2.html?code=X` with the
+  server-rendered page. On the static site that URL was the plain file, so the "About this dataset" block (the
+  definition, curated notes, facts and source) was missing. The 2026-11-29 attribution fix covered only the source
+  line. The pre-rendered `/dataset/X/` page had everything.
+- What: `deploy/static/.htaccess` serves `dataset/X/index.html` (`en.html` with `lang=en`) for
+  `dataset-v2.html?code=X` when that page is built. This is an internal rewrite, so the URL and its parameters stay.
+  It runs after the DP-09 `_judet` redirects; with no built page (split parents) the plain page handles it, as
+  before. `tools/static-engine/serve.py` mirrors it (`v2_page`). Test: `tests/test_static_v2_alias.py` (ea69eb2).
+  All asset paths in the pre-rendered pages are absolute (checked live), so they work at either URL.
+- The "✎ Notă" button the owner also saw is the DP-04 feedback tool. It is on in production only after
+  `?devnotes=1`, by design.
+- Also found: 85 splits have a single child that holds every row of the parent (TUR105E → TUR105E_localitate), so
+  there are no sibling links to show. Backlog P3.
+
 ## 2026-11-30 — KS-1: a sum over a dimension with no INS total is withheld
 
 - Owner decision (2026-11-30): `no_source_total` is withheld like `source_total_mismatch`. This reverses DP-12 A for that
