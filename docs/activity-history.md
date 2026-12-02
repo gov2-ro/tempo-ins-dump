@@ -1,5 +1,17 @@
 # Activity History
 
+## 2026-12-02 — Hungarian (`hu`) phase 3: remaining gaps
+
+- Concept aliases in Hungarian (`concepts.json` `aliases.hu`/`generic.hu`, folded, common inflections) plus Hungarian
+  level/latest words in `concept_search.py` and the static engine (`engine/search.js`), kept equal for parity.
+- Public `dataset_notes.json` notes have `text.hu` (the notes report is unchanged: it renders ro/en only);
+  `place_service` weighting notes have `note_hu`; Ask interpolated errors, theme-overview picks, explore/place/compare
+  inline strings and `hu` links (`?lang=hu` is kept on every link that carried `?lang=en`).
+- `api.html` has a Hungarian section (`data-l="hu"`); `mcp-connect.html` and `js/mcp-connect.js` carry Hungarian
+  (`HU` table by Romanian text, `L(ro, en, hu)`), the page was re-rendered with `scripts/build-mcp-connect.mjs`.
+- Translator: rule-translated time labels and development regions (cache `model='rule'`), input-output glossary,
+  per-request usage lines, `--retranslate-glossary`.
+
 ## 2026-12-02 — Hungarian (`hu`) phase 2: full interface
 
 - All 409 `messages.py` keys, the recipe/links/scope text tables, Ask fixed notices, recipe and concept names,

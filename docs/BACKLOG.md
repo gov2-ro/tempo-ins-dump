@@ -12,12 +12,11 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P1 Human review of Hungarian terminology.** `scripts/glossary-hu.json`, `services/tools/messages_hu.py`,
   `static/js/i18n-hu.js`, `insights.T['hu']`, headline config. Reviewed rows get `hu_source = 'reviewed'` and are
   then never overwritten without `--force`.
-- [ ] **P2 Hungarian UI left on Romanian.** The page dictionaries, `messages.py` (409 keys), Ask notices, recipe and concept
-  names and place KPI labels are Hungarian. Still Romanian for `hu`: the inline `lang === 'en' ? … : …` strings in
-  `explore-app.js`/`dashboard-v2.js` not listed in `i18n-hu.js` (about 30), the interpolated Ask error sentences,
-  `theme-overviews.js` card titles, concept aliases (so Hungarian search words match nothing; only Romanian aliases
-  work), `data/discovery_defaults.json`, `dataset_notes.json` texts, and the static docs pages `api.html`,
-  `mcp-connect.html`, `notes.html` (ro/en only, Romanian shown to Hungarian readers).
+- [ ] **P2 Hungarian UI left on Romanian.** Still Romanian for `hu`: the `compare.js` recipe-panel strings, the
+  `dashboard-v2.js` recipe relation names, `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
+  public, `notes.html` (the developer-notes tool, ro/en only), Hungarian concept aliases beyond the common inflections
+  (Hungarian is agglutinative: add forms as real queries show gaps) and the Hungarian place names of the glossary
+  (reference only).
 - [ ] **P2 SSR / static pages.** `routers/pages.py` and the static build's pre-rendered `dataset/X/{index,en}.html`
   have no hu variant (no `hreflang="hu"`, no `hu.html`): adding it means translating the SSR labels and doubling the
   pre-rendered pages. SDMX registry has no `xml:lang="hu"` names.
