@@ -45,7 +45,9 @@ function siteLang() {
 let turnLang = null;
 
 function isRo() { return (turnLang || siteLang()) !== 'en'; }
-const tr = (ro, en) => (isRo() ? ro : en);
+const turnL = () => turnLang || siteLang();
+/** ro/en pair; for hu the text from INSHu.ask.byRo (keyed by the Romanian text), else Romanian. */
+const tr = (ro, en, hu) => (turnL() === 'hu' ? (hu ?? window.INSHu?.ask?.byRo?.[ro] ?? ro) : isRo() ? ro : en);
 
 /** The licence sentence for each INS matrix the answer cites. The year is the one INS last
  *  updated the dataset (from the tool results of this turn; omitted when none says). */
@@ -106,6 +108,9 @@ const LINK_LABEL = {
     dataset: ['Pagina setului de date', 'Dataset page'],
     share: ['Link de partajare', 'Share link'],
 };
+for (const [group, hu] of [[OUTCOME_LABEL, 'outcome'], [REASON_TEXT, 'reason'], [LINK_LABEL, 'link']]) {
+    for (const [k, v] of Object.entries(window.INSHu?.ask?.[hu] || {})) if (group[k]) group[k][2] = v;
+}
 
 /** Origin of the Ask API: js/config.js `api_origin` when the pages are served apart from it (the
  *  static site), else this page's origin. Deployment configuration only, never the URL, a chat or a
@@ -586,7 +591,7 @@ function renderDataTable(data) {
             a.rel = 'noopener';
             a.dataset.kind = l.kind || '';
             const label = LINK_LABEL[l.kind];
-            a.textContent = label ? tr(label[0], label[1]) : (l.description || l.kind || l.href);
+            a.textContent = label ? tr(label[0], label[1], label[2]) : (l.description || l.kind || l.href);
             if (l.description) a.title = l.description;
             box.appendChild(a);
         });
@@ -816,8 +821,8 @@ function buildAssistantResponse(result) {
         banner.setAttribute('role', 'status');
         const lab = OUTCOME_LABEL[outcome];
         const why = REASON_TEXT[result.reason];
-        banner.textContent = tr(lab[0], lab[1])
-            + (result.reason && outcome !== 'clarification' ? ' — ' + (why ? tr(why[0], why[1]) : result.reason) : '');
+        banner.textContent = tr(lab[0], lab[1], lab[2])
+            + (result.reason && outcome !== 'clarification' ? ' — ' + (why ? tr(why[0], why[1], why[2]) : result.reason) : '');
         div.appendChild(banner);
     }
 
@@ -847,9 +852,9 @@ function buildAssistantResponse(result) {
                 : q.some(x => x.outcome === 'valid_slice' || x.status === 'partial') ? 'slice' : null;
             if (tag) {
                 const ro = isRo();
-                const label = { approx: ro ? 'aproximare' : 'approximation',
-                                unavail: ro ? 'indisponibil' : 'unavailable',
-                                slice: ro ? 'selecție parțială' : 'partial selection' }[tag];
+                const label = { approx: tr('aproximare', 'approximation'),
+                                unavail: tr('indisponibil', 'unavailable'),
+                                slice: tr('selecție parțială', 'partial selection') }[tag];
                 const b = document.createElement('span');
                 b.className = 'agg-badge agg-badge-' + tag;
                 b.textContent = label;
