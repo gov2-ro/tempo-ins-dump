@@ -480,7 +480,7 @@ class PlaceProfileApp {
         groups.push(...other.values());
         if (!groups.some(g => g.id === this.activeThemeId)) this.activeThemeId = 'general';
         const nav = document.getElementById('county-theme-tabs');
-        nav.setAttribute('aria-label',en ? 'Themes' : 'Teme');
+        nav.setAttribute('aria-label',en ? 'Themes' : this.lang === 'hu' ? 'Témák' : 'Teme');
         if (!this._themeTabsObserver) {
             this._themeTabsObserver = new ResizeObserver(() => document.documentElement.style.setProperty('--county-tabs-h',`${nav.offsetHeight}px`));
             this._themeTabsObserver.observe(nav);
@@ -511,7 +511,7 @@ class PlaceProfileApp {
                     <div class="mini-chart-canvas" id="mini-${g.id}-${i}" data-kpi-index="${i}"></div>
                     ${this._sparkRange(kpi.sparkline)}
                     <div class="mini-chart-stat">${this._fmtValue(kpi,kpi.value)} ${_esc(this._ku(kpi))} · ${_esc(kpi.period || '')}${kpi.method?.approximation ? ` · ${_esc(this.ui.approx)}` : ''}</div>
-                    <span class="kpi-actions">${en ? 'Compare' : 'Compară'} ↓</span></button>
+                    <span class="kpi-actions">${en ? 'Compare' : this.lang === 'hu' ? 'Összehasonlítás' : 'Compară'} ↓</span></button>
                     <div class="kpi-source">${_esc(this.ui.source)}: <a href="${this._sourceUrl(kpi)}">${_esc(kpi.source?.code || '')} ↗</a></div></div>`;
             }).join('');
             return `<section class="theme-section hidden" role="tabpanel" id="theme-${g.id}" aria-labelledby="county-tab-${g.id}">

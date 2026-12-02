@@ -743,7 +743,7 @@ class LensApp {
             const dir = g != null ? (g > 0 ? 'up' : g < 0 ? 'down' : 'flat')
                 : ds.trend_direction === 'increasing' ? 'up' : ds.trend_direction === 'decreasing' ? 'down' : 'flat';
             const change = { up: '↑', down: '↓', flat: '→' }[dir] + (g ? ` ${Math.abs(g).toFixed(1)}%` : '');
-            return `<a class="recent-line" href="/dataset/${encodeURIComponent(ds.matrix_code)}${en ? '?lang=en' : ''}" title="${_escHtml(ds.matrix_name)}">
+            return `<a class="recent-line" href="/dataset/${encodeURIComponent(ds.matrix_code)}${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}" title="${_escHtml(ds.matrix_name)}">
                 <span class="recent-trend ${dir}">${change}</span>
                 <span class="recent-name">${_escHtml(ds.matrix_name)}</span>
                 <span class="recent-meta"><span class="recent-code">${_escHtml(ds.matrix_code)} · </span>${_escHtml(ds.ultima_actualizare || '')}</span></a>`;
@@ -813,7 +813,7 @@ class LensApp {
             [`/places${q}`, ui.featPlaces[0], ui.featPlaces[1]],
             [`/compare.html${q}`, ui.featRecipes[0], ui.featRecipes[1]],
             [`/ask.html${q}`, ui.featAsk[0], ui.featAsk[1]],
-            [`/?page=about${en ? '&lang=en' : ''}`, ui.featAsk[4], ui.featAsk[1]],
+            [`/?page=about${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`, ui.featAsk[4], ui.featAsk[1]],
             [`/dimensions-explorer.html${q}`, ui.featDims[0], ui.featDims[1]],
         ].map(([href, text, title]) => `<a href="${href}" title="${_escHtml(title)}">${text} →</a>`).join('');
     }
@@ -872,11 +872,11 @@ class LensApp {
     async renderCountyPicker() {
         const en = this.lang === 'en';
         const host = document.querySelector('#landing-hero .landing-county');
-        host.innerHTML = `<a href="/places${en ? '?lang=en' : ''}">${this.ui.countyProfiles} →</a>
+        host.innerHTML = `<a href="/places${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}">${this.ui.countyProfiles} →</a>
             <select aria-label="${this.ui.countyPick}"><option value="">${this.ui.countyPlaceholder}</option></select>`;
         const sel = host.querySelector('select');
         sel.addEventListener('change', () => {
-            if (sel.value) location.href = `/place/county/${encodeURIComponent(sel.value)}${en ? '?lang=en' : ''}`;
+            if (sel.value) location.href = `/place/county/${encodeURIComponent(sel.value)}${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}`;
         });
         try {
             const counties = await this.places();
@@ -899,17 +899,17 @@ class LensApp {
         if (!nav) return;
         const en = this.lang === 'en';
         const active = this.activeCategory;
-        nav.innerHTML = `<a href="/${en ? '?lang=en' : ''}"${!active ? ' aria-current="page"' : ''}>General</a>`;
+        nav.innerHTML = `<a href="/${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}"${!active ? ' aria-current="page"' : ''}>General</a>`;
         for (const theme of this.headlines || []) {
             const a = document.createElement('a');
-            a.href = `/?cat=${theme.context_code}${en ? '&lang=en' : ''}`;
+            a.href = `/?cat=${theme.context_code}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
             a.innerHTML = `<span class="theme-nav-icon" aria-hidden="true">${THEME_ICONS[theme.icon] || '📊'}</span>${_escHtml(theme.theme_label)}`;
             if (active && (active.code === theme.context_code || this.drillStack.some(c => c.cat.code === theme.context_code))) a.setAttribute('aria-current','page');
             nav.appendChild(a);
         }
         const all = document.createElement('a');
-        all.href = `/${en ? '?lang=en' : ''}#category-grid`;
-        all.textContent = en ? 'All themes ↓' : 'Toate temele ↓';
+        all.href = `/${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}#category-grid`;
+        all.textContent = en ? 'All themes ↓' : this.lang === 'hu' ? 'Minden téma ↓' : 'Toate temele ↓';
         nav.appendChild(all);
     }
 
@@ -1020,15 +1020,15 @@ class LensApp {
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${data.observations ? formatNumber(data.observations, 0) : '—'}</div>
-                    <div class="theme-stat-label">${this.lang !== 'en' ? 'observații' : 'observations'}</div>
+                    <div class="theme-stat-label">${this.lang === 'hu' ? 'megfigyelés' : this.lang !== 'en' ? 'observații' : 'observations'}</div>
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${timeSpan}</div>
-                    <div class="theme-stat-label">${this.lang !== 'en' ? 'interval' : 'time span'}</div>
+                    <div class="theme-stat-label">${this.lang === 'hu' ? 'időtartam' : this.lang !== 'en' ? 'interval' : 'time span'}</div>
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${trendLabel}</div>
-                    <div class="theme-stat-label">${this.lang !== 'en' ? 'tendințe' : 'trends'}</div>
+                    <div class="theme-stat-label">${this.lang === 'hu' ? 'tendenciák' : this.lang !== 'en' ? 'tendințe' : 'trends'}</div>
                 </div>
             `;
             container.classList.remove('hidden');
@@ -1584,11 +1584,11 @@ class LensApp {
         };
         const en = this.lang === 'en';
         if (!m) {
-            document.title = en ? 'INS+ — Romanian Statistical Data' : 'INS+ — Date statistice România';
+            document.title = en ? 'INS+ — Romanian Statistical Data' : this.lang === 'hu' ? 'INS+ — Romániai statisztikai adatok' : 'INS+ — Date statistice România';
             const defDesc = en
                 ? 'Explore over 1,900 official Romanian statistical datasets. Labor, economy, demographics, tourism and more — from INS TEMPO Online.'
                 : 'Explorați peste 1900 de seturi de date statistice oficiale din România. Cifre pentru forța de muncă, economie, demografie, turism și multe altele — date de la INS Tempo Online, prezentate mai accesibil.';
-            const defTitle = en ? 'INS+ Statistical Data' : 'INS+ Date statistice';
+            const defTitle = en ? 'INS+ Statistical Data' : this.lang === 'hu' ? 'INS+ Statisztikai adatok' : 'INS+ Date statistice';
             const defShort = en
                 ? 'Explore over 1,900 official Romanian statistical datasets.'
                 : 'Explorați peste 1900 de seturi de date statistice oficiale din România — cifre pentru forța de muncă, economie, demografie, turism și multe altele.';
@@ -1603,7 +1603,7 @@ class LensApp {
         if (m.type === 'category') {
             const { cat, catPath } = m;
             const count = cat.total_datasets || 0;
-            const pageTitle = en ? `${cat.name} — INS+ Statistics` : `${cat.name} — INS+ Statistici`;
+            const pageTitle = en ? `${cat.name} — INS+ Statistics` : this.lang === 'hu' ? `${cat.name} — INS+ Statisztikák` : `${cat.name} — INS+ Statistici`;
             const description = en
                 ? `${count} statistical datasets in category ${cat.name}. Official Romanian data, INS TEMPO Online.`
                 : `${count} seturi de date statistice în categoria ${cat.name}. Date oficiale INS România, TEMPO Online.`;
@@ -1621,7 +1621,7 @@ class LensApp {
         const timeRange = profile.time_year_min && profile.time_year_max
             ? ` (${profile.time_year_min}–${profile.time_year_max})` : '';
         const updatedPart = m.ultima_actualizare
-            ? (en ? `. Updated ${m.ultima_actualizare}` : `. Actualizat ${m.ultima_actualizare}`)
+            ? (en ? `. Updated ${m.ultima_actualizare}` : this.lang === 'hu' ? `. Frissítve: ${m.ultima_actualizare}` : `. Actualizat ${m.ultima_actualizare}`)
             : '';
         const description = en
             ? `INS+ ${m.matrix_code}: ${m.matrix_name}${timeRange}. Official Romanian statistics, INS TEMPO Online${updatedPart}.`
@@ -2459,18 +2459,22 @@ class LensApp {
             }
         }
         const ro = this.lang !== 'en';
+        const hu = this.lang === 'hu';
         const parts = [];
         if (data?.time_windowed) {
-            parts.push(ro
+            parts.push(hu ? `A legutóbbi ${shownPeriods || '?'} időszak látható (a rendelkezésre álló ${periods.length}-ból) — nagy adatkészlet`
+                : ro
                 ? `Se afișează ultimele ${shownPeriods || '?'} perioade (din ${periods.length} disponibile) — set de date mare`
                 : `Showing last ${shownPeriods || '?'} periods (of ${periods.length} available) — large dataset`);
         }
         if (data?.truncated) {
-            parts.push(ro ? 'Rezultatul a atins limita de rânduri — unele combinații lipsesc.'
+            parts.push(hu ? 'Az eredmény elérte a sorkorlátot — egyes kombinációk hiányoznak.'
+                          : ro ? 'Rezultatul a atins limita de rânduri — unele combinații lipsesc.'
                           : 'The result hit the row cap — some combinations are missing.');
         }
         if (data?.partial_period_dropped) {
-            parts.push(ro ? `Perioada ${data.partial_period_dropped} a fost omisă (ar fi fost incompletă).`
+            parts.push(hu ? `A(z) ${data.partial_period_dropped} időszak kimaradt: hiányos lett volna.`
+                          : ro ? `Perioada ${data.partial_period_dropped} a fost omisă (ar fi fost incompletă).`
                           : `Period ${data.partial_period_dropped} was left out: it would have been incomplete.`);
         }
         const msg = parts.join(' ');

@@ -75,6 +75,14 @@ const ThemeOverviews = (() => {
         ],
     };
     // Additional indicators, resolved through the existing insights policy.
+    const PICK_HU = {
+        FOM104G: 'Átlagos alkalmazotti létszám', FOM107F: 'Bruttó átlagkereset', CON104P: 'Nominális GDP · szezonálisan kiigazított',
+        CON104Q: 'Reál GDP · 2020-as árak', CON104R: 'GDP · index (előző negyedév = 100)', SAN110A: 'Kábítószer-fogyasztás miatti kezelésre felvettek', POP206A: 'Halálozások', POP210A_judete: 'Házasságkötések', POP212A_judete: 'Válások',
+        TUR107A_mii_persoane: 'Külföldi látogatók', TUR108A_mii_persoane: 'Külföldi utak', SAN103A_judete: 'Bölcsődébe beírt gyermekek',
+        SAN109B_numar: 'Újonnan bejelentett megbetegedések', SCL101E_judete: 'Karok', SCL109G_judete: 'Érettségizettek',
+        AGR112B_localitate: 'Szőlőtermelés', AGR115B_localitate: 'Gyümölcstermelés', AGR210A: 'A mezőgazdasági munkaerő',
+        IND106C_gigacalorii: 'Hőenergia-termelés', IND103B_milioane_lei_ron: 'Az ipari termelés értéke',
+    };
     const picks = {
         labour: [['FOM104G', 'Număr mediu de salariați', 'Average number of employees'], ['FOM107F', 'Salariul mediu brut', 'Average gross earnings']],
         economy: [['CON104P', 'PIB nominal · ajustat sezonier', 'Nominal GDP · seasonally adjusted', {CATEGORY:['PRODUS INTERN BRUT']}], ['CON104Q', 'PIB real · prețuri 2020', 'Real GDP · 2020 prices', {CATEGORY:['PRODUS INTERN BRUT']}], ['CON104R', 'PIB · indice (trim. ant. = 100)', 'GDP · index (previous quarter = 100)', {CATEGORY:['PRODUS INTERN BRUT']}]],
@@ -212,7 +220,7 @@ const ThemeOverviews = (() => {
 
     async function theme(theme, lang) {
         const cards = [...(theme.indicators || [])];
-        const additions = await Promise.all((picks[theme.theme] || []).map(([code,ro,en,selection]) => dataset(code,lang,lang === 'en' ? en : ro,false,selection)));
+        const additions = await Promise.all((picks[theme.theme] || []).map(([code,ro,en,selection]) => dataset(code,lang,lang === 'en' ? en : lang === 'hu' ? (PICK_HU[code] || ro) : ro,false,selection)));
         for (const card of additions) if (card && !cards.some(c => c.code === card.code)) cards.push(card);
         return cards.slice(0,4);
     }

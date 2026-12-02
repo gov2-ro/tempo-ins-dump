@@ -179,7 +179,7 @@ class ComparePage {
             .concat([...r.years_available].reverse().map(y => `<option value="${y}" ${y === this.recipeYear ? 'selected' : ''}>${y}</option>`)).join('');
         const src = r.sources.map(s => {
             const f = JSON.stringify({ TIME_PERIOD: r.year });
-            return `<li><a href="/dataset/${encodeURIComponent(s.dataset)}?${qs({ f, lang: ro ? null : 'en' })}">${_escHtml(s.dataset)}</a> — ${_escHtml(s.title || '')}
+            return `<li><a href="/dataset/${encodeURIComponent(s.dataset)}?${qs({ f, lang: this.lang === 'ro' ? null : this.lang })}">${_escHtml(s.dataset)}</a> — ${_escHtml(s.title || '')}
                 (${_escHtml(s.reference || '')}; ${_escHtml(s.unit || '')}${s.source_updated ? `; ${ro ? 'actualizat' : 'updated'} ${_escHtml(s.source_updated)}` : ''})</li>`;
         }).join('');
         const excl = r.excluded.length
