@@ -124,3 +124,11 @@ def test_year_labels_are_rendered_by_rule_without_the_model(tmp_path):
     c = duckdb.connect(str(db))
     assert c.execute("SELECT nom_item_id, label_hu FROM labels_i18n ORDER BY 1").fetchall() == [
         (1, "2008. év"), (2, " 1990. év"), (3, None)]
+
+
+def test_chunks_respect_the_character_cap_so_long_definitions_fit_the_output_budget():
+    items = ["x" * 5000] * 7 + ["short"] * 3
+    groups = tl.chunk(items, 150, tl.CHUNK_CHARS)
+    assert sum(len(g) for g in groups) == len(items)
+    assert all(sum(map(len, g)) <= tl.CHUNK_CHARS for g in groups)
+    assert tl.CHUNK_CHARS / 3 * 1.15 < tl.MAX_OUT_TOKENS / 2   # estimated output stays well under the cap

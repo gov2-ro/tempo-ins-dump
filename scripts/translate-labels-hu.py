@@ -47,6 +47,10 @@ DEFAULT_MODEL = "claude-sonnet-5-5"
 CHARS_PER_TOKEN = 3.0            # Romanian/Hungarian text with digits; a rough estimate, not a tokenizer
 PROMPT_OVERHEAD_TOKENS = 700     # system prompt + glossary per request (cached after the first)
 MAX_OUT_TOKENS = 16000
+# Source characters per request. Hungarian output runs ~chars/3 * 1.15 tokens plus JSON framing and
+# (low-effort) thinking, all inside MAX_OUT_TOKENS: 40,000 chars hit the cap on chunks of long definitions
+# (stop_reason=max_tokens, whole chunk lost). 12,000 keeps a chunk near 5-6k output tokens.
+CHUNK_CHARS = 12000
 
 # (table, source column, target column, source-flag column, lang filter column or None)
 SOURCES = [
@@ -263,7 +267,7 @@ def parse_reply(text: str, group: list[str]):
 
 def estimate(cores: list[str], price_in: float, price_out: float, batch: bool) -> dict:
     chars = sum(len(c) for c in cores)
-    n_req = len(chunk(cores, 150, 40000))
+    n_req = len(chunk(cores, 150, CHUNK_CHARS))
     tin = chars / CHARS_PER_TOKEN + n_req * PROMPT_OVERHEAD_TOKENS
     tout = chars / CHARS_PER_TOKEN * 1.15          # Hungarian runs ~15% longer; plus JSON framing
     tout += len(cores) * 8
@@ -381,6 +385,7 @@ def main(argv=None) -> int:
     ap.add_argument("--matrix", help="comma-separated matrix codes (names, definitions, their labels)")
     ap.add_argument("--limit", type=int, help="translate at most N new unique strings")
     ap.add_argument("--chunk-size", type=int, default=150, help="strings per request")
+    ap.add_argument("--chunk-chars", type=int, default=CHUNK_CHARS, help="max source characters per request")
     ap.add_argument("--batch", action="store_true", help="Message Batches API (50%% cheaper, asynchronous)")
     ap.add_argument("--resume", action="store_true", help="with --batch: collect the batch already submitted")
     ap.add_argument("--apply-only", action="store_true", help="no API calls: write cached translations to the DB")
@@ -432,7 +437,7 @@ def main(argv=None) -> int:
             sys.exit("ANTHROPIC_API_KEY is not set")
         client = anthropic.Anthropic()
         system = system_prompt(json.loads(a.glossary.read_text(encoding="utf-8")))
-        groups = chunk(todo, a.chunk_size, 40000)
+        groups = chunk(todo, a.chunk_size, a.chunk_chars)
         if a.batch:
             run_batch(client, a.model, system, groups, cache, a.cache, a.cache.with_suffix(".batch.json"), a.resume)
         else:
