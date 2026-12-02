@@ -162,7 +162,9 @@ def chunk(items: list[str], max_items: int, max_chars: int) -> list[list[str]]:
 
 def request_params(model: str, system: str, group: list[str]) -> dict:
     payload = json.dumps({str(i): s for i, s in enumerate(group)}, ensure_ascii=False)
-    return {"model": model, "max_tokens": MAX_OUT_TOKENS,
+    # Translation needs no deep reasoning: low effort keeps (billed) thinking tokens down
+    # on models where thinking is always on (Sonnet 5.5 / Opus 5.5 reject disabling it).
+    return {"model": model, "max_tokens": MAX_OUT_TOKENS, "output_config": {"effort": "low"},
             "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "messages": [{"role": "user", "content": payload}]}
 
@@ -281,8 +283,8 @@ def main(argv=None) -> int:
     ap.add_argument("--apply-only", action="store_true", help="no API calls: write cached translations to the DB")
     ap.add_argument("--force", action="store_true", help="overwrite rows already translated or reviewed")
     ap.add_argument("--dry-run", action="store_true", help="count and estimate; no API call, no DB write")
-    ap.add_argument("--price-in", type=float, default=3.0, help="USD per million input tokens (assumption; check)")
-    ap.add_argument("--price-out", type=float, default=15.0, help="USD per million output tokens (assumption; check)")
+    ap.add_argument("--price-in", type=float, default=2.0, help="USD per million input tokens (Sonnet 5.5 list price, 2026-11)")
+    ap.add_argument("--price-out", type=float, default=10.0, help="USD per million output tokens (Sonnet 5.5 list price, 2026-11)")
     a = ap.parse_args(argv)
 
     import duckdb
