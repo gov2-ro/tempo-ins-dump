@@ -170,12 +170,16 @@ export async function listDatasets(src, p = {}) {
 // ------------------------------------------------------------------ concepts
 
 const LEVEL_WORDS = {
-    county: ['judet', 'judete', 'judetul', 'judetului', 'judetelor', 'pe judete', 'county', 'counties', 'by county'],
-    region: ['regiune', 'regiuni', 'regiunea', 'regiunile', 'regiuni de dezvoltare', 'region', 'regions', 'by region'],
-    national: ['national', 'nationala', 'romania', 'tara', 'pe tara', 'national level', 'country', 'nationwide'],
+    county: ['judet', 'judete', 'judetul', 'judetului', 'judetelor', 'pe judete', 'county', 'counties', 'by county',
+        'megye', 'megyek', 'megyei', 'megyeben', 'megyenkent', 'megyek szerint'],
+    region: ['regiune', 'regiuni', 'regiunea', 'regiunile', 'regiuni de dezvoltare', 'region', 'regions', 'by region',
+        'regio', 'regiok', 'regionkent', 'fejlesztesi regio'],
+    national: ['national', 'nationala', 'romania', 'tara', 'pe tara', 'national level', 'country', 'nationwide',
+        'orszagos', 'orszag', 'orszagosan'],
 };
 const LATEST_WORDS = ['ultimul an', 'cel mai recent', 'cele mai recente', 'recent', 'acum', 'azi',
-    'latest', 'most recent', 'current', 'now'];
+    'latest', 'most recent', 'current', 'now',
+    'legutobbi', 'legfrissebb', 'jelenleg', 'utolso ev'];
 const CITY_WORDS = ['oras', 'orasul', 'municipiul', 'municipiu', 'city', 'town'];
 const CITY_OF_COUNTY = {
     'cluj napoca': 'cluj', 'targu mures': 'mures', 'drobeta turnu severin': 'mehedinti',

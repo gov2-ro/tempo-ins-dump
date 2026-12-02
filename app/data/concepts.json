@@ -39,6 +39,15 @@
      "number of inhabitants",
      "inhabitants",
      "how many people live"
+    ],
+    "hu": [
+     "lakonepesseg",
+     "lakonepessege",
+     "lakonepesseget",
+     "lakonepessegenek",
+     "lakosok szama",
+     "lakosainak szama",
+     "hany lakosa van"
     ]
    },
    "generic": {
@@ -50,6 +59,14 @@
     ],
     "en": [
      "population"
+    ],
+    "hu": [
+     "nepesseg",
+     "nepessege",
+     "nepesseget",
+     "nepessegenek",
+     "lakosok",
+     "lakossag"
     ]
    },
    "alternatives": [
@@ -87,6 +104,12 @@
      "domicile population",
      "registered population",
      "domicile"
+    ],
+    "hu": [
+     "lakohely szerinti nepesseg",
+     "lakohely szerinti nepessege",
+     "allando lakohely szerinti nepesseg",
+     "allando lakosok"
     ]
    },
    "alternatives": [
@@ -127,6 +150,12 @@
      "resident population on 1 july",
      "mid-year population",
      "population on 1 july"
+    ],
+    "hu": [
+     "lakonepesseg julius 1-jen",
+     "lakonepesseg julius 1",
+     "nepesseg julius 1-jen",
+     "nepesseg az ev kozepen"
     ]
    },
    "alternatives": [
@@ -180,6 +209,14 @@
      "net monthly salary",
      "net monthly earnings",
      "average net wage"
+    ],
+    "hu": [
+     "netto atlagkereset",
+     "netto atlagber",
+     "netto atlagfizetes",
+     "netto kereset",
+     "netto ber",
+     "havi netto atlagkereset"
     ]
    },
    "generic": {
@@ -207,6 +244,15 @@
      "average monthly wage",
      "average monthly salary",
      "average monthly earnings"
+    ],
+    "hu": [
+     "atlagkereset",
+     "atlagber",
+     "atlagfizetes",
+     "kereset",
+     "fizetes",
+     "berek",
+     "fizetesek"
     ]
    },
    "alternatives": [
@@ -257,6 +303,13 @@
      "gross monthly earnings",
      "average gross wage",
      "average gross salary"
+    ],
+    "hu": [
+     "brutto atlagkereset",
+     "brutto atlagber",
+     "brutto atlagfizetes",
+     "brutto kereset",
+     "brutto ber"
     ]
    },
    "alternatives": [
@@ -300,6 +353,12 @@
      "unemployment rate by county",
      "unemployment by county",
      "county unemployment"
+    ],
+    "hu": [
+     "regisztralt munkanelkuliseg",
+     "regisztralt munkanelkuliseg merteke",
+     "regisztralt munkanelkuliek",
+     "regisztralt munkanelkuliseg megyek szerint"
     ]
    },
    "generic": {
@@ -316,6 +375,13 @@
      "unemployment rate",
      "unemployment",
      "jobless rate"
+    ],
+    "hu": [
+     "munkanelkuliseg",
+     "munkanelkuliseg merteke",
+     "munkanelkuliseget",
+     "munkanelkuliek",
+     "munkanelkuliseg rataja"
     ]
    },
    "alternatives": [
@@ -352,6 +418,12 @@
      "ilo unemployment",
      "lfs unemployment",
      "survey unemployment"
+    ],
+    "hu": [
+     "ilo munkanelkuliseg",
+     "ilo szerinti munkanelkuliseg",
+     "ilo munkanelkuliseg merteke",
+     "felmeresen alapulo munkanelkuliseg"
     ]
    },
    "alternatives": [
@@ -391,6 +463,13 @@
      "nights spent",
      "tourist nights",
      "tourism nights"
+    ],
+    "hu": [
+     "vendegejszakak",
+     "vendegejszakak szama",
+     "turisztikai vendegejszakak",
+     "eltoltott vendegejszakak",
+     "szallashelyi vendegejszakak"
     ]
    },
    "generic": {
@@ -402,6 +481,11 @@
     "en": [
      "tourism",
      "tourists"
+    ],
+    "hu": [
+     "turizmus",
+     "turistak",
+     "turisztikai"
     ]
    },
    "alternatives": [
@@ -439,6 +523,13 @@
      "nights per resident",
      "tourism intensity",
      "tourism per capita"
+    ],
+    "hu": [
+     "vendegejszaka egy lakosra",
+     "vendegejszakak egy lakosra",
+     "turisztikai intenzitas",
+     "turisztikai nyomas",
+     "vendegejszaka lakosonkent"
     ]
    },
    "alternatives": [
@@ -475,6 +566,11 @@
      "births by domicile",
      "live births by domicile",
      "domicile births"
+    ],
+    "hu": [
+     "elveszuletesek lakohely szerint",
+     "szuletesek lakohely szerint",
+     "szuletesek szama lakohely szerint"
     ]
    },
    "generic": {
@@ -493,6 +589,12 @@
      "live births",
      "number of births",
      "birth"
+    ],
+    "hu": [
+     "szuletesek",
+     "szuletesek szama",
+     "elveszuletesek",
+     "szuletes"
     ]
    },
    "alternatives": [
@@ -534,6 +636,11 @@
      "live births by usual residence",
      "usual residence births",
      "births by residence"
+    ],
+    "hu": [
+     "elveszuletesek szokasos tartozkodasi hely szerint",
+     "szuletesek szokasos tartozkodasi hely szerint",
+     "szuletesek tartozkodasi hely szerint"
     ]
    },
    "alternatives": [
@@ -571,6 +678,13 @@
      "inflation against the previous month",
      "cpi against the previous month",
      "monthly consumer price index"
+    ],
+    "hu": [
+     "havi inflacio",
+     "inflacio az elozo honaphoz kepest",
+     "fogyasztoi arindex az elozo honaphoz kepest",
+     "havi arvaltozas",
+     "arak alakulasa havonta"
     ]
    },
    "generic": {
@@ -590,6 +704,16 @@
      "cpi",
      "consumer price index",
      "consumer prices"
+    ],
+    "hu": [
+     "inflacio",
+     "inflaciot",
+     "inflacios rata",
+     "inflacio merteke",
+     "fogyasztoi arindex",
+     "fogyasztoi arak",
+     "aremelkedes",
+     "draguls"
     ]
    },
    "alternatives": [
@@ -627,6 +751,13 @@
      "year to date inflation",
      "cpi against december",
      "cumulative inflation"
+    ],
+    "hu": [
+     "inflacio decemberhez kepest",
+     "inflacio az ev eleje ota",
+     "fogyasztoi arindex decemberhez kepest",
+     "halmozott inflacio",
+     "kumulalt inflacio"
     ]
    },
    "alternatives": [
@@ -674,6 +805,14 @@
      "regional gdp per inhabitant",
      "gross domestic product per capita",
      "gross domestic product per inhabitant"
+    ],
+    "hu": [
+     "gdp egy lakosra",
+     "egy lakosra juto gdp",
+     "gdp per fo",
+     "regionalis gdp egy lakosra",
+     "egy fore juto gdp",
+     "egy lakosra juto brutto hazai termek"
     ]
    },
    "alternatives": [
@@ -719,6 +858,13 @@
      "gdp by region",
      "regional gross domestic product",
      "gross domestic product by county"
+    ],
+    "hu": [
+     "osszes gdp",
+     "regionalis gdp",
+     "regionalis gdp osszesen",
+     "gdp millio lejben",
+     "brutto hazai termek osszesen"
     ]
    },
    "generic": {
@@ -731,6 +877,10 @@
     "en": [
      "gdp",
      "gross domestic product"
+    ],
+    "hu": [
+     "gdp",
+     "brutto hazai termek"
     ]
    },
    "alternatives": [
@@ -770,6 +920,12 @@
      "average life expectancy",
      "expected lifespan",
      "average lifespan"
+    ],
+    "hu": [
+     "varhato elettartam",
+     "varhato elettartam szuleteskor",
+     "atlagos elettartam",
+     "szuleteskor varhato elettartam"
     ]
    }
   },
@@ -807,6 +963,13 @@
      "infantile mortality rate",
      "infantile mortality",
      "infant deaths"
+    ],
+    "hu": [
+     "csecsemohalandosag",
+     "csecsemohalandosagi rata",
+     "csecsemohalalozas",
+     "csecsemohalandosag merteke",
+     "1 even aluli halalesetek"
     ]
    },
    "alternatives": [
@@ -844,6 +1007,11 @@
      "infant mortality rate by domicile",
      "infant mortality since 1990",
      "long infant mortality series"
+    ],
+    "hu": [
+     "csecsemohalandosag lakohely szerint",
+     "csecsemohalandosagi rata lakohely szerint",
+     "csecsemohalandosag 1990 ota"
     ]
    },
    "alternatives": [
@@ -885,6 +1053,14 @@
      "new dwellings",
      "new homes completed",
      "housing completions"
+    ],
+    "hu": [
+     "atadott lakasok",
+     "atadott lakasok szama",
+     "epitett lakasok",
+     "uj lakasok",
+     "elkeszult lakasok",
+     "befejezett lakasok"
     ]
    }
   },
@@ -925,6 +1101,14 @@
      "pupils by education level",
      "pupils enrolled",
      "school enrolment"
+    ],
+    "hu": [
+     "tanulok szama",
+     "tanulok",
+     "beiratkozott tanulok",
+     "tanulok oktatasi szint szerint",
+     "iskolai nepesseg",
+     "hallgatok szama"
     ]
    },
    "generic": {
@@ -941,6 +1125,12 @@
      "students",
      "enrolment",
      "enrollment"
+    ],
+    "hu": [
+     "diakok",
+     "tanulok",
+     "liceumi oktatas",
+     "altalanos iskola"
     ]
    }
   },
@@ -979,6 +1169,15 @@
      "export value",
      "romania exports",
      "exports of romania"
+    ],
+    "hu": [
+     "eves export",
+     "eves exportok",
+     "export osszesen",
+     "osszes export",
+     "az export erteke",
+     "romania exportja",
+     "kivitel"
     ]
    }
   }

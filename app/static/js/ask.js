@@ -158,7 +158,8 @@ function askConfig() {
 function showAskUnreachable() {
     const box = document.getElementById('ask-unavailable');
     box.textContent = tr(`Serviciul de întrebări (${ASK_HOST}) nu poate fi contactat acum. `,
-                         `The question service (${ASK_HOST}) cannot be reached right now. `);
+                         `The question service (${ASK_HOST}) cannot be reached right now. `,
+                         `A kérdezőszolgáltatás (${ASK_HOST}) jelenleg nem érhető el. `);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chat-reset';
@@ -743,7 +744,7 @@ function renderHintChart(data) {
 
     const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
     const axis = isDark ? '#9ca3af' : '#6b7280';
-    const fmt = v => Number(v).toLocaleString(isRo() ? 'ro-RO' : 'en-US', { maximumFractionDigits: 2 });
+    const fmt = v => Number(v).toLocaleString(turnL() === 'hu' ? 'hu-HU' : isRo() ? 'ro-RO' : 'en-US', { maximumFractionDigits: 2 });
     const option = {
         backgroundColor: 'transparent',
         textStyle: { color: isDark ? '#c8ccd4' : '#374151' },
@@ -1092,7 +1093,8 @@ function appendFailure(text, question, opts = {}) {
  *  shown: the question stays in the box, with a retry. */
 function appendInterrupted(question) {
     const el = appendFailure(tr(`Serviciul de întrebări (${ASK_HOST}) nu a putut fi contactat sau răspunsul s-a întrerupt. Întrebarea a rămas în câmp.`,
-                                `The question service (${ASK_HOST}) could not be reached or its answer was cut off. Your question is still in the box.`),
+                                `The question service (${ASK_HOST}) could not be reached or its answer was cut off. Your question is still in the box.`,
+                                `A kérdezőszolgáltatás (${ASK_HOST}) nem volt elérhető, vagy a válasza megszakadt. A kérdése a mezőben maradt.`),
                              question);
     el.dataset.outcome = 'interrupted';
     const b = document.createElement('button');
@@ -1178,7 +1180,8 @@ async function sendMessage() {
         loadingEl.remove();
         if (e.name === 'AbortError') {
             appendFailure(tr(`Niciun răspuns după ${MAX_SECONDS + 30}s; cererea a fost oprită. Încercați o întrebare mai restrânsă (un singur indicator, un an, un județ).`,
-                             `No answer after ${MAX_SECONDS + 30}s; the request was stopped. Try a narrower question (one indicator, one year, one county).`), question);
+                             `No answer after ${MAX_SECONDS + 30}s; the request was stopped. Try a narrower question (one indicator, one year, one county).`,
+                             `Nem érkezett válasz ${MAX_SECONDS + 30} s után; a kérést leállítottuk. Próbáljon szűkebb kérdést (egy mutató, egy év, egy megye).`), question);
         } else {
             appendInterrupted(question);   // network, refused cross-origin request or a cut stream
         }
