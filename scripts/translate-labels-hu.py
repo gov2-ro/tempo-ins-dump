@@ -5,7 +5,7 @@ INS publishes no Hungarian, so these are machine translations. What it writes (o
 columns, additive `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`; nothing is dropped or recreated):
 
   labels_i18n.label_hu          <- label_ro              (+ label_hu_source)
-  sdmx_codes.display_label_hu   <- via labels_i18n       (+ hu_source)
+  sdmx_codes.display_label_hu   <- via labels_i18n, else its own display_label_ro (+ hu_source)
   matrices.matrix_name_hu       <- matrix_name           (+ hu_source)
   matrices.definitie_hu         <- definitie
   contexts.context_name_hu      <- context_name          (+ hu_source)
@@ -54,6 +54,8 @@ SOURCES = [
     ("matrices", "matrix_name", "matrix_name_hu", "hu_source", "lang"),
     ("matrices", "definitie", "definitie_hu", None, "lang"),
     ("contexts", "context_name", "context_name_hu", "hu_source", "lang"),
+    # option labels that have no labels_i18n row (it is built from the metadata JSONs): translated in place
+    ("sdmx_codes", "display_label_ro", "display_label_hu", "hu_source", None),
 ]
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
 
@@ -112,7 +114,7 @@ def collect_sources(conn, matrices: list[str] | None) -> list[str]:
             if table == "matrices":
                 where.append(f"matrix_code IN ({marks})")
                 params += matrices
-            elif table == "labels_i18n":
+            elif table in ("labels_i18n", "sdmx_codes"):
                 where.append(f"nom_item_id IN (SELECT o.nom_item_id FROM dimension_options o JOIN dimensions d "
                              f"ON d.dimension_id = o.dimension_id WHERE d.matrix_code IN ({marks}))")
                 params += matrices
@@ -193,11 +195,20 @@ def estimate(cores: list[str], price_in: float, price_out: float, batch: bool) -
             "est_input_tokens": int(tin), "est_output_tokens": int(tout), "est_usd": round(cost, 2)}
 
 
+def reply_text(msg, tag: str) -> str | None:
+    """The text of a reply, or None (logged, strings left uncached for a rerun) when the model stopped early."""
+    if msg.stop_reason in ("refusal", "max_tokens"):
+        print(f"  {tag}: stop_reason={msg.stop_reason}; its strings stay uncached and are retried on the next run", flush=True)
+        return None
+    return "".join(b.text for b in msg.content if b.type == "text")
+
+
 def run_sync(client, model, system, groups, cache, cache_path) -> int:
     done = 0
     for n, g in enumerate(groups, 1):
         msg = client.messages.create(**request_params(model, system, g))
-        got = parse_reply("".join(b.text for b in msg.content if b.type == "text"), g)
+        text = reply_text(msg, f"chunk {n}")
+        got = parse_reply(text, g) if text is not None else {}
         append_cache(cache_path, [(key(s), s, hu, model) for s, hu in got.items()])
         cache.update({key(s): hu for s, hu in got.items()})
         done += len(got)
@@ -226,7 +237,8 @@ def run_batch(client, model, system, groups, cache, cache_path, state_path: Path
             print(f"  {r.custom_id}: {r.result.type}", flush=True)
             continue
         g = groups[int(r.custom_id[1:])]
-        got = parse_reply("".join(b.text for b in r.result.message.content if b.type == "text"), g)
+        text = reply_text(r.result.message, r.custom_id)
+        got = parse_reply(text, g) if text is not None else {}
         append_cache(cache_path, [(key(s), s, hu, model) for s, hu in got.items()])
         cache.update({key(s): hu for s, hu in got.items()})
         done += len(got)
