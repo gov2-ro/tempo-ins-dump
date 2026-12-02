@@ -1989,7 +1989,7 @@ class DashboardV2 {
         let opt;
         try { opt = inst.getOption(); } catch { return; }
         const axes = opt?.xAxis || [];
-        const label = this.lang === 'en' ? 'break' : 'ruptur\u0103';
+        const label = this.lang === 'en' ? 'break' : this.lang === 'hu' ? 'törés' : 'ruptur\u0103';
         const seen = new Set();
         const byAxis = inst.__breakPos = {};   // x axis index → break positions (tooltip)
         const patch = (opt?.series || []).map(s => {
@@ -2268,7 +2268,7 @@ class DashboardV2 {
                 const labels = tileData.column_labels?.[timeDim] || {};
                 const range = document.createElement('div');
                 range.className = 'chart-range dbv2-chart-range';
-                range.title = this.lang === 'en' ? 'Full period of the displayed data selection' : 'Perioada completă a datelor din selecție';
+                range.title = this.lang === 'en' ? 'Full period of the displayed data selection' : this.lang === 'hu' ? 'A megjelenített adatkijelölés teljes időszaka' : 'Perioada completă a datelor din selecție';
                 for (const period of [periods[0], periods[periods.length - 1]]) {
                     const end = document.createElement('span');
                     end.textContent = labels[String(period)] || String(period);

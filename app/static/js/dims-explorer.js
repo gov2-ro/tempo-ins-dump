@@ -109,7 +109,7 @@ function syncUrl() {
         if (filters[k]) url.searchParams.set(k, 'true');
         else url.searchParams.delete(k);
     });
-    if (lang === 'en') url.searchParams.set('lang', 'en');
+    if (lang !== 'ro') url.searchParams.set('lang', lang);
     else url.searchParams.delete('lang');
     history.replaceState(null, '', url);
 }
@@ -398,7 +398,7 @@ function renderDatasetList(list, datasets) {
     datasets.forEach(ds => {
         const row = document.createElement('a');
         row.className = 'ds-row';
-        row.href = `/dataset/${encodeURIComponent(ds.matrix_code)}${lang === 'en' ? '?lang=en' : ''}`;
+        row.href = `/dataset/${encodeURIComponent(ds.matrix_code)}${lang !== 'ro' ? `?lang=${lang}` : ''}`;
         row.innerHTML = `
             <span class="ds-code">${escHtml(ds.matrix_code)}</span>
             <span class="ds-name">${escHtml(ds.matrix_name)}</span>

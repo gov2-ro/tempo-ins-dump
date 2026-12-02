@@ -519,7 +519,7 @@ class LensApp {
         if (aboutLink) aboutLink.textContent = this.ui.aboutLink;
         document.getElementById('search-nav-hint').textContent = this.ui.navigate;
         document.getElementById('search-open-hint').textContent = this.ui.open;
-        document.getElementById('footer-dims').textContent = this.lang === 'en' ? 'Dimensions' : 'Dimensiuni';
+        document.getElementById('footer-dims').textContent = this.lang === 'en' ? 'Dimensions' : this.lang === 'hu' ? 'Dimenziók' : 'Dimensiuni';
         // Re-render about page if currently shown
         if (!document.getElementById('about-view').classList.contains('hidden')) {
             document.getElementById('about-content').innerHTML = `<div class="about-page">${this.ui.aboutContent}</div>`;
@@ -830,7 +830,7 @@ class LensApp {
         try { counties = await this.places(); } catch { map.replaceChildren(); return; }
         if (this.lang !== lang) return;
         const names = new Map(counties.map(p => [p.slug, p.name]));
-        const q = lang === 'en' ? '?lang=en' : '';
+        const q = lang !== 'ro' ? `?lang=${lang}` : '';
         map.innerHTML = Object.entries(CountyTiles.TILES).filter(([, [slug]]) => names.has(slug))
             .map(([code, [slug, col, row]]) => {
                 const label = _escHtml(`${names.get(slug)} — ${this.ui.countyProfile}`);
@@ -923,7 +923,7 @@ class LensApp {
         card.href = `/dataset/${encodeURIComponent(ind.code)}${params.size ? '?' + params : ''}`;
         const context = (ind.context || []).join(' · ');
         const label = ind.code === 'CON104S' && ind.format === 'percent'
-            ? (this.lang === 'en' ? 'GDP deflator · quarterly change' : 'Deflator PIB · variație trimestrială') : ind.label;
+            ? (this.lang === 'en' ? 'GDP deflator · quarterly change' : this.lang === 'hu' ? 'GDP-deflátor · negyedéves változás' : 'Deflator PIB · variație trimestrială') : ind.label;
         const unit = ind.format === 'percent' ? (ind.unit || '').replace(/^%\s*/, '') : ind.unit || '';
         if (ind.change_pct != null || isComputedValue(ind.provenance)
                 || (ind.code === 'CON104S' && ind.format === 'percent')) card.title = derivedTip(this.lang);
@@ -1150,7 +1150,7 @@ class LensApp {
                 ThemeOverviews.category(child,this.lang).then(cards => {
                     if (!preview.isConnected || this._overviewVersion !== version) return;
                     preview.replaceChildren(...cards.map(ind => this.teaserCard(ind)));
-                    if (!cards.length) preview.textContent = this.lang === 'en' ? 'Open indicators →' : 'Vezi indicatorii →';
+                    if (!cards.length) preview.textContent = this.lang === 'en' ? 'Open indicators →' : this.lang === 'hu' ? 'Mutatók megnyitása →' : 'Vezi indicatorii →';
                 }).catch(() => { if (preview.isConnected) preview.replaceChildren(); });
                 subcatGrid.appendChild(card);
             }
@@ -1533,7 +1533,7 @@ class LensApp {
                     <span class="dash-code">${m.matrix_code}</span>
                 </div>
                 <div class="dash-download">
-                    <a class="dl-btn v2-badge" href="/dataset-v2.html?code=${m.matrix_code}" title="${this.lang === 'en' ? 'Open shape-driven dashboard (v2)' : 'Deschide dashboard-ul adaptiv (v2)'}">v2 ↗</a>
+                    <a class="dl-btn v2-badge" href="/dataset-v2.html?code=${m.matrix_code}" title="${this.lang === 'en' ? 'Open shape-driven dashboard (v2)' : this.lang === 'hu' ? 'Az adaptív irányítópult megnyitása (v2)' : 'Deschide dashboard-ul adaptiv (v2)'}">v2 ↗</a>
                     <a class="dl-btn" href="http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${this.lang === 'en' ? 'en' : 'ro'}&ind=${m.parent_matrix_code || m.matrix_code}" target="_blank" rel="noopener" title="${this.lang === 'en' ? 'View on INS TEMPO Online' : 'Vezi pe INS TEMPO Online'}">INS ↗</a>
                     ${API.isStatic ? '' : `<a class="dl-btn" href="/sdmx/2.1/data/INS,${m.matrix_code}/" target="_blank" rel="noopener" title="SDMX-ML 2.1 data feed">SDMX ↗</a>`}
                     <button class="dl-btn" id="dl-csv-btn">↓ CSV</button>
@@ -2081,7 +2081,7 @@ class LensApp {
         prevBtn.className = 'period-btn';
         prevBtn.innerHTML = '&#9664;';
         prevBtn.disabled = currentIdx <= 0;
-        prevBtn.title = prevBtn.ariaLabel = this.lang === 'en' ? 'Previous period' : 'Perioada anterioară';
+        prevBtn.title = prevBtn.ariaLabel = this.lang === 'en' ? 'Previous period' : this.lang === 'hu' ? 'Előző időszak' : 'Perioada anterioară';
         prevBtn.addEventListener('click', () => this.advancePeriod(-1));
 
         const label = document.createElement('span');
@@ -2093,7 +2093,7 @@ class LensApp {
         nextBtn.className = 'period-btn';
         nextBtn.innerHTML = '&#9654;';
         nextBtn.disabled = currentIdx >= periods.length - 1;
-        nextBtn.title = nextBtn.ariaLabel = this.lang === 'en' ? 'Next period' : 'Perioada următoare';
+        nextBtn.title = nextBtn.ariaLabel = this.lang === 'en' ? 'Next period' : this.lang === 'hu' ? 'Következő időszak' : 'Perioada următoare';
         nextBtn.addEventListener('click', () => this.advancePeriod(1));
 
         const playBtn = document.createElement('button');
@@ -3421,7 +3421,7 @@ class LensApp {
             }
         }
         const colHeaders = columns.map(col => {
-            if (col === 'OBS_VALUE') return this.lang === 'en' ? 'Value' : 'Valoare';
+            if (col === 'OBS_VALUE') return this.lang === 'en' ? 'Value' : this.lang === 'hu' ? 'Érték' : 'Valoare';
             return dimLabelMap[col] || col;
         });
 
@@ -3480,7 +3480,7 @@ class LensApp {
                 const sel = String(v) === current ? ' selected' : '';
                 return `<option value="${escaped}"${sel}>${v}</option>`;
             }).join('');
-            const allLabel = this.lang === 'en' ? '— all —' : '— toate —';
+            const allLabel = this.lang === 'en' ? '— all —' : this.lang === 'hu' ? '— összes —' : '— toate —';
             return `<td><select class="col-filter${active}" data-col="${i}"><option value="">${allLabel}</option>${opts}</select></td>`;
         }).join('');
 

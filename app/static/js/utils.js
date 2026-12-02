@@ -189,7 +189,9 @@ function formatCompact(val, lang = 'ro') {
     const a = Math.abs(n);
     const units = lang === 'en'
         ? [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
-        : [[1e12, ' tril.'], [1e9, ' mld.'], [1e6, ' mil.'], [1e3, ' K']];
+        : lang === 'hu'
+            ? [[1e12, ' billió'], [1e9, ' milliárd'], [1e6, ' millió'], [1e3, ' ezer']]
+            : [[1e12, ' tril.'], [1e9, ' mld.'], [1e6, ' mil.'], [1e3, ' K']];
     for (const [div, suf] of units) {
         if (a >= div) {
             const v = n / div;
@@ -328,7 +330,9 @@ function aggReasonText(src, lang = 'ro', { kind = 'total', dimType = null } = {}
         const [a, b] = src.between || ['?', '?'];
         return lang === 'en'
             ? `The series has a break between ${a} and ${b}; the change is not computed across it.`
-            : `Seria are o ruptură între ${a} și ${b}; schimbarea nu se calculează peste ea.`;
+            : lang === 'hu'
+                ? `A sorozatban törés van ${a} és ${b} között; a változást nem számítjuk át rajta.`
+                : `Seria are o ruptură între ${a} și ${b}; schimbarea nu se calculează peste ea.`;
     }
     const fn = t.reasons[src && src.reason];
     const why = fn ? fn(dimType) : t.fallback;
@@ -373,7 +377,9 @@ function scopeNote(scope, lang = 'ro') {
     const covered = r.covered.map(span).join(', '), missing = gaps.map(span).join(', ');
     return lang === 'en'
         ? `Ages ${covered}${missing ? ` (${missing} not included)` : ''}`
-        : `Vârste ${covered} ani${missing ? ` (fără ${missing})` : ''}`;
+        : lang === 'hu'
+            ? `${covered} évesek${missing ? ` (nélkül: ${missing})` : ''}`
+            : `Vârste ${covered} ani${missing ? ` (fără ${missing})` : ''}`;
 }
 
 function scopeNoteHTML(scope, lang = 'ro') {

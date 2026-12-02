@@ -1,5 +1,20 @@
 # Activity History
 
+## 2026-12-02 — Hungarian (`hu`) phase 2: full interface
+
+- All 409 `messages.py` keys, the recipe/links/scope text tables, Ask fixed notices, recipe and concept names,
+  place KPI labels (`place_kpi_config.json` `*_hu`, passed through `place_service._hu`) and the page dictionaries
+  (`static/js/i18n-hu.js`: explore, places, place, compare, number, dims, dashboard, utils, Ask) are Hungarian.
+  `lang_signal` detects Hungarian questions (ő/ű and hint words; ro/en results unchanged).
+- `langs.js` and `i18n-hu.js` now load before `utils.js` on every page (utils builds its tables at load).
+  `withFallback` always creates `hu` (Romanian per missing key).
+- `scripts/translate-labels-hu.py` also translates `sdmx_codes.display_label_ro` labels that have no `labels_i18n`
+  row (556 on the VPS dry-run) and leaves a chunk uncached on `refusal`/`max_tokens`.
+- Terminology list for a native reviewer: `docs/i18n/hu-glossary-review.md` (kept equal to
+  `scripts/glossary-hu.json` by a test).
+- Not done: Hungarian SSR/pre-rendered pages and hreflang (labels and doubled static output), the docs pages
+  (api, mcp-connect, notes). See BACKLOG.
+
 ## 2026-12-02 — Hungarian (`hu`) as a third language
 
 - Why: the owner wants a Hungarian interface next to ro (default) and en. INS publishes no Hungarian, so `hu`

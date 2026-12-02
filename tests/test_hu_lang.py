@@ -1,4 +1,5 @@
 """Hungarian as a third language: registry, Romanian fallback, API acceptance (synthetic, no corpus)."""
+import json
 import re
 import string
 from pathlib import Path
@@ -109,3 +110,14 @@ def test_i18n_rebuild_and_sdmx_codes_keep_the_hungarian_labels(tmp_path, monkeyp
               "standard_code, source) VALUES (3,'x','F','Feminin',NULL,NULL,'parsed')")
     src = (ROOT / "11-build-sdmx-codes.py").read_text()
     assert "INTO sdmx_codes (nom_item_id" in src and "INTO sdmx_codes VALUES" not in src
+
+
+def test_glossary_json_matches_the_review_table():
+    glossary = json.loads((ROOT / "scripts" / "glossary-hu.json").read_text(encoding="utf-8"))["terms"]
+    rows = [[c.strip() for c in line.strip("|\n").split("|")] for line in
+            (ROOT / "docs" / "i18n" / "hu-glossary-review.md").read_text(encoding="utf-8").splitlines()
+            if line.startswith("| ") and not line.startswith("| Romanian")]
+    assert len(rows) >= 50
+    for ro, hu, *_ in rows:
+        if ro in glossary:
+            assert hu.split(" / ")[0].split(" (")[0] == glossary[ro], ro

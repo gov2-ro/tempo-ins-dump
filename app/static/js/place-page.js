@@ -123,7 +123,7 @@ class PlaceProfileApp {
     _applyLangStrings() {
         const t = this.ui;
         document.documentElement.lang = this.lang;
-        document.getElementById('comparison-section-title').textContent = this.lang === 'en' ? 'Comparison' : 'Comparație';
+        document.getElementById('comparison-section-title').textContent = this.lang === 'en' ? 'Comparison' : this.lang === 'hu' ? 'Összehasonlítás' : 'Comparație';
         const themesTitle = document.getElementById('section-title-themes');
         if (themesTitle) themesTitle.textContent = t.themes;
         const navInput = document.getElementById('place-nav-input');
@@ -352,7 +352,7 @@ class PlaceProfileApp {
                 <div class="kpi-card ${i === this.activeKpiIndex ? 'active' : ''}"
                      data-kpi-index="${i}" data-kpi-key="${_esc(kpi.key)}"
                      title="${_esc(def)}">
-                    <button type="button" class="kpi-select" aria-label="${_esc(this._kl(kpi))} — ${this.lang === 'en' ? 'compare' : 'compară'}" onclick="app._compareKpi(${i})">
+                    <button type="button" class="kpi-select" aria-label="${_esc(this._kl(kpi))} — ${this.lang === 'en' ? 'compare' : this.lang === 'hu' ? 'összehasonlítás' : 'compară'}" onclick="app._compareKpi(${i})">
                     <div class="kpi-label">${_esc(this._kl(kpi))}</div>
                     <div>
                         <span class="kpi-value">${this._fmtValue(kpi, kpi.value)}</span>
@@ -363,10 +363,10 @@ class PlaceProfileApp {
                     <div class="kpi-badges">${this._methodBadge(kpi)}${staleHtml}</div>
                     <div class="kpi-sparkline" id="kpi-spark-${i}"></div>
                     ${this._sparkRange(kpi.sparkline)}
-                    <span class="kpi-actions"><span>${this.lang === 'en' ? 'Compare' : 'Compară'} ↓</span></span>
+                    <span class="kpi-actions"><span>${this.lang === 'en' ? 'Compare' : this.lang === 'hu' ? 'Összehasonlítás' : 'Compară'} ↓</span></span>
                     </button>
                     <div class="kpi-source" title="${_esc(srcTitle)}">${_esc(t.source)}: <a href="${this._sourceUrl(kpi)}">${_esc(src.code || '')} ↗</a></div>
-                    ${note || def ? `<details class="kpi-method"><summary>${this.lang === 'en' ? 'Definition & method' : 'Definiție și metodă'}</summary><p>${_esc(def)} ${_esc(note)}</p></details>` : ''}
+                    ${note || def ? `<details class="kpi-method"><summary>${this.lang === 'en' ? 'Definition & method' : this.lang === 'hu' ? 'Definíció és módszer' : 'Definiție și metodă'}</summary><p>${_esc(def)} ${_esc(note)}</p></details>` : ''}
                 </div>`;
         }).join('');
 
