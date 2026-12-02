@@ -153,3 +153,10 @@ def test_sdmx_code_whose_label_differs_from_labels_i18n_keeps_its_own_translatio
     tl.apply(c, cache, False, None)
     assert c.execute("SELECT nom_item_id, display_label_hu FROM sdmx_codes ORDER BY 1").fetchall() == [
         (1, "Pénzügyi vállalatok"), (2, "Férfi")]
+
+
+def test_siruta_labels_are_kept_verbatim():
+    assert tl.apply_rules("9538 ORAS INEU") == "9538 ORAS INEU"
+    assert tl.apply_rules("22834 GLAVANESTI") == "22834 GLAVANESTI"
+    assert tl.apply_rules("1000 lei si peste") is None and tl.apply_rules("2008") is None
+    assert "never add or remove diacritics" in tl.system_prompt(GLOSSARY)

@@ -143,10 +143,15 @@ def _fold(t: str) -> str:
     return t.lower().translate(str.maketrans("ăâîșțşţ", "aaistst"))
 
 
+_SIRUTA = re.compile(r"\d{4,6} [A-ZĂÂÎȘȚŞŢ][A-ZĂÂÎȘȚŞŢ .'-]*")
+
+
 def apply_rules(core: str, glossary: dict | None = None) -> str | None:
     """A deterministic Hungarian text for labels that need no model (or None): time labels in ordinal-dot form
     ("Anul 2008" -> "2008. év", "Trimestrul II 2020" -> "2020. II. negyedév", "Luna ianuarie 2020" -> "2020. január"),
     and the development regions, which keep their Romanian official names ("Regiunea Nord-Est" -> "Nord-Est régió")."""
+    if _SIRUTA.fullmatch(core):      # "9538 ORAS INEU": a SIRUTA code + official name is an identifier, kept as is
+        return core
     f = _fold(core)
     m = re.fullmatch(r"anul (\d{4})", f)
     if m:
@@ -219,7 +224,7 @@ def system_prompt(glossary: dict) -> str:
         "- Keep numbers, years, units, percent signs, codes, abbreviations, punctuation and separators such as "
         "' - ' exactly as in the source; translate only the words. A trailing 'total' becomes 'osszesen' "
         "(with the Hungarian accents: összesen).\n"
-        "- Names of places and counties stay as the official Romanian names (with diacritics); do not "
+        "- Names of places and counties stay exactly as written in the source (same spelling; never add or remove diacritics); do not "
         "translate or transliterate them. Hungarian county names below are for your reference only.\n"
         f"- Leave these tokens untouched: {keep}.\n"
         "- The development regions (" + ", ".join(glossary.get("development_regions", [])) + ") keep their Romanian "
