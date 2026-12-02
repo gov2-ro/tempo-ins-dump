@@ -160,6 +160,13 @@ def source_totals_note(conn, code: str, measure: str | None, lang: str = "ro") -
         if _loaded(conn, parent):
             text += (" The site holds INS's own published Total cells for this matrix; the analytical tools "
                      "return them as \"INS published total\".")
+    elif lang == "hu":
+        text = (f"Az INS az Összesen értéket (az „Összesen” opciót) is közzéteszi a(z) {names} dimenzióra; a mi letöltésünk "
+                "nem tartalmazza. Átlag, ráta vagy index esetén az összesen nem az értékek összege, ezért az "
+                "oldal nem számítja ki.")
+        if _loaded(conn, parent):
+            text += (" Az oldal tárolja az INS által ehhez a mátrixhoz közzétett Összesen cellákat; az elemző "
+                     "eszközök „az INS által közzétett végösszegként” adják vissza őket.")
     else:
         text = (f"INS publică și valoarea totală (opțiunea „Total”) pentru {names}; descărcarea noastră "
                 "nu o conține. La o medie, o rată sau un indice totalul nu este suma valorilor, așa că "

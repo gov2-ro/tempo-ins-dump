@@ -10,7 +10,8 @@
    "public": true,
    "text": {
     "ro": "Seria se rupe între 2021 și 2022: estimările până în 2021 pornesc de la recensământul din 2011, cele din 2022 de la recensământul din 2021. Scăderea dintre cei doi ani reflectă schimbarea bazei, nu doar evoluția populației.",
-    "en": "The series breaks between 2021 and 2022: estimates up to 2021 rest on the 2011 census, from 2022 on the 2021 census. The drop between the two years reflects the change of base, not only population change."
+    "en": "The series breaks between 2021 and 2022: estimates up to 2021 rest on the 2011 census, from 2022 on the 2021 census. The drop between the two years reflects the change of base, not only population change.",
+    "hu": "A sorozatban törés van 2021 és 2022 között: a 2021-ig tartó becslések a 2011-es népszámlálásból indulnak ki, a 2022-től kezdődők a 2021-es népszámlálásból. A két év közötti csökkenés az alapváltozást tükrözi, nem csupán a népesség alakulását."
    },
    "data": {
     "between": [
@@ -38,7 +39,8 @@
    "public": true,
    "text": {
     "ro": "Datele până în 2023 sunt finale; 2024 este revizuit, iar 2025–2026 pot fi încă revizuite de INS.",
-    "en": "Data up to 2023 is final; 2024 is revised, and 2025–2026 may still be revised by INS."
+    "en": "Data up to 2023 is final; 2024 is revised, and 2025–2026 may still be revised by INS.",
+    "hu": "A 2023-ig tartó adatok véglegesek; a 2024-es revideált, a 2025–2026-os adatokat az INS még felülvizsgálhatja."
    },
    "data": {
     "final_through": "2023",
@@ -65,7 +67,8 @@
    "public": true,
    "text": {
     "ro": "Acest set are vârstele una câte una, de la 0 la 84 de ani, fără grupa de 85 de ani și peste. Suma lui nu este populația totală; pentru total folosiți setul pe grupe de vârstă.",
-    "en": "This set has single years of age from 0 to 84, without the 85-and-over group. Its sum is not the total population; use the age-group set for totals."
+    "en": "This set has single years of age from 0 to 84, without the 85-and-over group. Its sum is not the total population; use the age-group set for totals.",
+    "hu": "Ez az adatkészlet az életkorokat egyenként tartalmazza, 0-tól 84 évig, a 85 éves és idősebbek csoportja nélkül. Az összege nem a teljes népesség; a végösszeghez használja a korcsoportos adatkészletet."
    },
    "evidence": "KPI total check: 2026 national 18,621,002 vs INS 19,041,322 (_grupe sums exactly)."
   },
@@ -79,7 +82,8 @@
    "public": true,
    "text": {
     "ro": "FOM106E începe în 2008 și folosește clasificarea CAEN Rev.2; anii până în 2007 sunt în FOM106A, pe CAEN Rev.1. Cele două serii nu se unesc: activitățile nu corespund una la una.",
-    "en": "FOM106E starts in 2008 and uses the CAEN Rev.2 classification; years up to 2007 are in FOM106A, on CAEN Rev.1. The two series are not joined: the activities do not map one to one."
+    "en": "FOM106E starts in 2008 and uses the CAEN Rev.2 classification; years up to 2007 are in FOM106A, on CAEN Rev.1. The two series are not joined: the activities do not map one to one.",
+    "hu": "A FOM106E 2008-ban kezdődik, és a CAEN Rev.2 besorolást használja; a 2007-ig tartó évek a FOM106A-ban vannak, CAEN Rev.1 szerint. A két sorozat nem fűzhető össze: a tevékenységek nem felelnek meg egymásnak egyértelműen."
    },
    "data": {
     "between": [
@@ -104,7 +108,8 @@
    "public": true,
    "text": {
     "ro": "Câștigul mediu lunar din cercetarea anuală include sumele plătite retroactiv, deci diferă de câștigul mediu din comunicatele lunare ale INS.",
-    "en": "The monthly average from the annual survey includes back pay, so it differs from the average earnings in INS's monthly releases."
+    "en": "The monthly average from the annual survey includes back pay, so it differs from the average earnings in INS's monthly releases.",
+    "hu": "Az éves felmérés havi átlagkeresete tartalmazza a visszamenőleg kifizetett összegeket is, ezért eltér az INS havi közleményeinek átlagkeresetétől."
    },
    "decided": {
     "by": "owner",
@@ -122,7 +127,8 @@
    "public": true,
    "text": {
     "ro": "Între 2019 și 2024, anumite categorii de salariați au beneficiat de facilități fiscale (impozit și contribuții). Pentru ei câștigul net este mai apropiat de cel brut, ceea ce influențează comparațiile între activități și județe.",
-    "en": "Between 2019 and 2024 some categories of employees had tax and contribution relief. Their net earnings are closer to gross, which affects comparisons between activities and counties."
+    "en": "Between 2019 and 2024 some categories of employees had tax and contribution relief. Their net earnings are closer to gross, which affects comparisons between activities and counties.",
+    "hu": "2019 és 2024 között az alkalmazottak bizonyos kategóriái adókedvezményben (adó és járulékok) részesültek. Számukra a nettó kereset közelebb áll a bruttóhoz, ami befolyásolja a tevékenységek és megyék közötti összehasonlításokat."
    },
    "decided": {
     "by": "owner",
@@ -160,7 +166,8 @@
    "public": true,
    "text": {
     "ro": "Rata șomajului înregistrat: șomerii înregistrați la agențiile de ocupare (ANOFM) față de populația activă civilă. Nu este rata șomajului BIM din ancheta forței de muncă.",
-    "en": "Registered unemployment rate: unemployed people registered with the employment agencies (ANOFM) relative to the civilian active population. It is not the ILO unemployment rate from the labour force survey."
+    "en": "Registered unemployment rate: unemployed people registered with the employment agencies (ANOFM) relative to the civilian active population. It is not the ILO unemployment rate from the labour force survey.",
+    "hu": "Regisztrált munkanélküliségi ráta: a foglalkoztatási ügynökségeknél (ANOFM) regisztrált munkanélküliek a civil aktív népességhez viszonyítva. Nem az ILO szerinti munkanélküliségi ráta a munkaerő-felmérésből."
    },
    "decided": {
     "by": "owner",
@@ -177,7 +184,8 @@
    "public": true,
    "text": {
     "ro": "Pentru 1991–1996 INS dă București de două ori: „Municipiul București” și „Mun. București - incl. SAI” (cu Sectorul Agricol Ilfov). Județul Ilfov apare separat din 1997. Comparațiile peste această limită nu sunt pe același teritoriu.",
-    "en": "For 1991–1996 INS gives Bucharest twice: 'Municipiul Bucuresti' and 'Mun. Bucuresti - incl. SAI' (including the Ilfov Agricultural Sector). Ilfov county appears separately from 1997. Comparisons across that boundary are not on the same territory."
+    "en": "For 1991–1996 INS gives Bucharest twice: 'Municipiul Bucuresti' and 'Mun. Bucuresti - incl. SAI' (including the Ilfov Agricultural Sector). Ilfov county appears separately from 1997. Comparisons across that boundary are not on the same territory.",
+    "hu": "1991–1996-ra az INS Bukarestet kétszer adja meg: „Municipiul București” és „Mun. București - incl. SAI” (az Ilfov Mezőgazdasági Szektorral együtt). Ilfov megye 1997-től szerepel külön. Az ezen a határon átívelő összehasonlítások nem ugyanarra a területre vonatkoznak."
    },
    "data": {
     "between": [
@@ -201,7 +209,8 @@
    "public": true,
    "text": {
     "ro": "Setul conține doar femeile (sursa are numai opțiunile Total și Feminin). Nu îl folosiți ca total al șomerilor.",
-    "en": "The set covers women only (the source has just the Total and Feminin options). Do not use it as the total number of unemployed."
+    "en": "The set covers women only (the source has just the Total and Feminin options). Do not use it as the total number of unemployed.",
+    "hu": "Az adatkészlet csak a nőket tartalmazza (a forrásban csak az Összesen és a Nő opció van). Ne használja a munkanélküliek végösszegeként."
    },
    "evidence": "A first Q3 draft used it by mistake (2026-10-11 correction in the answer records)."
   },
@@ -216,7 +225,8 @@
    "public": true,
    "text": {
     "ro": "Cuprinde doar structurile de cazare cu cel puțin 5 locuri-pat; turiști români și străini.",
-    "en": "Covers only accommodation establishments with at least 5 bed-places; Romanian and foreign tourists."
+    "en": "Covers only accommodation establishments with at least 5 bed-places; Romanian and foreign tourists.",
+    "hu": "Csak a legalább 5 férőhelyes szálláshelyeket tartalmazza; román és külföldi turisták."
    },
    "decided": {
     "by": "owner",
@@ -234,7 +244,8 @@
    "public": true,
    "text": {
     "ro": "Din 2021 datele includ și apartamentele și camerele de închiriat (2021–2022 au fost revizuite). Comparațiile cu anii de dinainte nu sunt pe aceeași acoperire.",
-    "en": "From 2021 the data also includes rented apartments and rooms (2021–2022 were revised). Comparisons with earlier years are not on the same coverage."
+    "en": "From 2021 the data also includes rented apartments and rooms (2021–2022 were revised). Comparisons with earlier years are not on the same coverage.",
+    "hu": "2021-től az adatok a bérelhető apartmanokat és szobákat is tartalmazzák (2021–2022 revideálva lett). A korábbi évekkel való összehasonlítások nem azonos lefedettségűek."
    },
    "data": {
     "between": [
@@ -423,7 +434,8 @@
    "public": true,
    "text": {
     "ro": "Valorile în lei de până la 30 iunie 2005 sunt în lei vechi (ROL); de la 1 iulie 2005 sunt în lei noi (RON): 10.000 ROL = 1 RON. Seriile anuale sunt în lei noi din 2005, cele lunare și trimestriale din iulie 2005 (trimestrul III). Împărțiți valorile vechi la 10.000 înainte să le comparați cu cele noi.",
-    "en": "Lei values up to 30 June 2005 are in old lei (ROL); from 1 July 2005 they are in new lei (RON): 10,000 ROL = 1 RON. Annual series are in new lei from 2005, monthly and quarterly series from July 2005 (quarter III). Divide the old values by 10,000 before comparing them with the new ones."
+    "en": "Lei values up to 30 June 2005 are in old lei (ROL); from 1 July 2005 they are in new lei (RON): 10,000 ROL = 1 RON. Annual series are in new lei from 2005, monthly and quarterly series from July 2005 (quarter III). Divide the old values by 10,000 before comparing them with the new ones.",
+    "hu": "A 2005. június 30-ig terjedő lejértékek régi lejben (ROL) vannak; 2005. július 1-jétől új lejben (RON): 10 000 ROL = 1 RON. Az éves sorozatok 2005-től, a havi és negyedéves sorozatok 2005 júliusától (III. negyedév) új lejben vannak. A régi értékeket osszon 10 000-rel, mielőtt az újakkal összehasonlítja."
    },
    "data": {
     "between": [
@@ -449,7 +461,8 @@
    "public": true,
    "text": {
     "ro": "Clasificarea clădirilor se schimbă în 2009. Până în 2008, INS publică o singură categorie „Alte clădiri (hoteluri și clădiri similare, clădiri pentru comerț cu ridicata și cu amănuntul, etc)”. Din ianuarie 2009 o împarte în „Hoteluri și clădiri similare”, „Clădiri pentru comerț cu ridicata și cu amănuntul” și „Alte clădiri”. Cele două clasificări nu apar niciodată în același an, deci totalul pe toate categoriile se poate compara între ani. Categoria „Alte clădiri” de după 2009 este mai restrânsă și nu se compară cu cea de până în 2008.",
-    "en": "The building classification changes in 2009. Up to 2008 INS publishes one category, \"Other buildings (hotels and similar buildings, wholesale and retail trade buildings, etc)\". From January 2009 it splits it into \"Hotels and similar buildings\", \"Wholesale and retail trade buildings\" and \"Other buildings\". The two classifications never appear in the same year, so the total over all categories is comparable across years. \"Other buildings\" after 2009 is narrower and is not comparable with the category up to 2008."
+    "en": "The building classification changes in 2009. Up to 2008 INS publishes one category, \"Other buildings (hotels and similar buildings, wholesale and retail trade buildings, etc)\". From January 2009 it splits it into \"Hotels and similar buildings\", \"Wholesale and retail trade buildings\" and \"Other buildings\". The two classifications never appear in the same year, so the total over all categories is comparable across years. \"Other buildings\" after 2009 is narrower and is not comparable with the category up to 2008.",
+    "hu": "Az épületek besorolása 2009-ben változik. 2008-ig az INS egyetlen kategóriát közöl: „Egyéb épületek (szállodák és hasonló épületek, nagy- és kiskereskedelmi épületek stb.)”. 2009 januárjától ezt „Szállodák és hasonló épületek”, „Nagy- és kiskereskedelmi épületek” és „Egyéb épületek” kategóriára bontja. A két besorolás soha nem szerepel ugyanabban az évben, ezért a minden kategóriára vonatkozó végösszeg évek között összehasonlítható. A 2009 utáni „Egyéb épületek” kategória szűkebb, és nem hasonlítható a 2008-ig tartóhoz."
    },
    "decided": {
     "by": "owner",
