@@ -57,7 +57,7 @@ const intParam = (raw, dflt, lo, hi, name) => {
     }
     return n;
 };
-const lang = p => (p.lang === 'en' ? 'en' : 'ro');
+const lang = p => (p.lang === 'en' || p.lang === 'hu' ? p.lang : 'ro');
 
 const FORMULA_START = ['=', '+', '-', '@', '\t', '\r'];
 const PLAIN_NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/;
@@ -268,7 +268,7 @@ export function makeStaticApi(io) {
         const fmt = p.format || 'csv';
         if (!['csv', 'xlsx'].includes(fmt)) throw new ApiError(422, 'Invalid format');
         const lg = p.lang || 'ro';
-        if (!['ro', 'en'].includes(lg)) throw new ApiError(422, 'Invalid lang');
+        if (!['ro', 'en', 'hu'].includes(lg)) throw new ApiError(422, 'Invalid lang');
         const safe = intParam(p.safe, 1, 0, 1, 'safe') === 1;
         const preflight = intParam(p.preflight, 0, 0, 1, 'preflight') === 1;
         const policy = await loader.policy(code);
@@ -299,7 +299,7 @@ export function makeStaticApi(io) {
                      xlsx_row_limit: build.xlsx_row_limit, export_row_limit: build.export_row_limit };
         }
         const { cell, value, idx } = sel.rows();
-        const maps = lg === 'en' ? (policy.en_labels || {}) : {};
+        const maps = lg === 'en' ? (policy.en_labels || {}) : lg === 'hu' ? (policy.hu_labels || {}) : {};
         const isFloat = /^(DOUBLE|FLOAT|REAL|DECIMAL)/i.test(policy.value_type || 'DOUBLE');
         const rows = idx.map(r => {
             const out = cols.map(c => {
@@ -388,7 +388,7 @@ export function makeStaticApi(io) {
     }
 
     /** Where a recipe's recorded evidence ZIP is (areas are not applied). */
-    const recipeEvidencePath = (id, year, lg) => `rec/recipe/${id}/${year}.${lg === 'en' ? 'en' : 'ro'}.zip`;
+    const recipeEvidencePath = (id, year, lg) => `rec/recipe/${id}/${year}.${lg === 'en' || lg === 'hu' ? lg : 'ro'}.zip`;
 
     return { handle, loader, json, exportRows, select, whereOf, recipeEvidencePath };
 }

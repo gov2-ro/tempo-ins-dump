@@ -223,7 +223,8 @@ def export_policy(conn, code: str) -> dict:
         "file_columns": schema.get("columns") or [], "value_column": schema.get("value_column"),
         "value_type": _value_type(conn, code, schema.get("value_column")),
         "en_labels": _en_labels(conn, code, file_dims),
-        "facts": {lang: dataset_facts(conn, code, lang) for lang in ("ro", "en")},
+        "hu_labels": _en_labels(conn, code, file_dims, "hu"),
+        "facts": {lang: dataset_facts(conn, code, lang) for lang in static_api.LANGS},
         "evidence_dims": [r[0] for r in conn.execute(
             "SELECT DISTINCT dim_column_name FROM dimensions WHERE matrix_code = ? ORDER BY 1",
             [code]).fetchall()],
@@ -246,10 +247,10 @@ def _value_type(conn, code, column):
     return None
 
 
-def _en_labels(conn, code, file_dims):
+def _en_labels(conn, code, file_dims, lang="en"):
     """The RO -> EN label maps CSV/XLSX exports apply for lang=en (differences only)."""
     from app.services.export import load_value_maps
-    maps = load_value_maps(conn, code, file_dims)
+    maps = load_value_maps(conn, code, file_dims, lang)
     return {c: {ro: en for ro, en in m.items() if en != ro} for c, m in maps.items()
             if any(en != ro for ro, en in m.items())}
 

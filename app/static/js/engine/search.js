@@ -125,7 +125,7 @@ export async function listDatasets(src, p = {}) {
             fts = null;
             const re = likeRe(`%${q}%`);
             rows = rows.filter(d => {
-                const name = lang === 'en' ? d._name_en : d._name_ro;
+                const name = lang === 'en' ? d._name_en : lang === 'hu' ? (d._name_hu ?? d._name_ro) : d._name_ro;
                 return (name !== null && re.test(String(name).toLowerCase())) || re.test(d.matrix_code.toLowerCase());
             });
         }
@@ -260,7 +260,7 @@ export function matchConcepts(text, concepts, lang = 'ro') {
     for (const c of concepts) {
         let best = null;
         for (const kind of ['aliases', 'generic']) {
-            for (const lg of ['ro', 'en']) {
+            for (const lg of ['ro', 'en', 'hu']) {
                 for (const a of ((c[kind] || {})[lg] || [])) {
                     const fa = fold(a);
                     if (has(text, fa)) {
@@ -282,7 +282,7 @@ export function matchConcepts(text, concepts, lang = 'ro') {
 const href = (code, lang, filters) => {
     let h = `/dataset-v2.html?code=${pyQuote(code)}`;
     if (filters) h += '&f=' + pyQuote(JSON.stringify(filters));
-    return h + (lang === 'en' ? '&lang=en' : '');
+    return h + (lang === 'en' || lang === 'hu' ? `&lang=${lang}` : '');
 };
 const pick = (d, lang) => (d && typeof d === 'object') ? (d[lang] || d.ro) : d;
 
@@ -300,7 +300,7 @@ function recipeCard(S, concept, parsed, lang, alias = null, generic = false) {
         if (+first.slice(0, 4) <= year && year <= +last) params.year = String(year);
         else notes.push('period_unavailable');
     }
-    if (lang === 'en') params.lang = 'en';
+    if (lang === 'en' || lang === 'hu') params.lang = lang;
     const selection = {};
     for (const [k, v] of Object.entries(params)) if (k === 'areas' || k === 'year') selection[k] = v;
     return { id: concept.id, question: concept.question ?? null, name: pick(concept.name, lang),
