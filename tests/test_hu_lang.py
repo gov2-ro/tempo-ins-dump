@@ -80,3 +80,32 @@ def test_api_routes_accept_hu_and_reject_unknown():
     r = c.post("/api/ask", json={"question": "x", "lang": "hu"})
     assert r.status_code != 422
     assert c.post("/api/ask", json={"question": "x", "lang": "xx"}).status_code == 422
+
+
+def test_i18n_rebuild_and_sdmx_codes_keep_the_hungarian_labels(tmp_path, monkeypatch):
+    """build-i18n-dictionary recreates labels_i18n every week: label_hu must survive, and reach sdmx_codes."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bid", ROOT / "scripts" / "build-i18n-dictionary.py")
+    bid = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bid)
+    monkeypatch.setattr(bid, "EN_METAS_DIR", tmp_path)          # no EN metadata files: only RO labels
+    c = duckdb.connect()
+    c.execute("CREATE TABLE dimension_options (nom_item_id INTEGER, option_label VARCHAR)")
+    c.execute("INSERT INTO dimension_options VALUES (1,'Total'),(2,'Masculin')")
+    c.execute("CREATE TABLE dimension_options_parsed (nom_item_id INTEGER, dim_type VARCHAR)")
+    c.execute("CREATE TABLE labels_i18n (nom_item_id INTEGER PRIMARY KEY, label_ro VARCHAR, label_en VARCHAR, "
+              "dim_type VARCHAR, label_hu VARCHAR, label_hu_source VARCHAR)")
+    c.execute("INSERT INTO labels_i18n VALUES (1,'Total',NULL,NULL,'Összesen','mt'),(2,'Masculin',NULL,NULL,NULL,NULL)")
+    c.execute("CREATE TABLE sdmx_codes (nom_item_id INTEGER PRIMARY KEY, dim_type VARCHAR, sdmx_value VARCHAR, "
+              "display_label_ro VARCHAR, display_label_en VARCHAR, standard_code VARCHAR, source VARCHAR)")
+    c.execute("INSERT INTO sdmx_codes VALUES (1,'x','T','Total',NULL,NULL,'parsed')")
+    bid.build_labels_i18n(c)
+    assert c.execute("SELECT label_hu, label_hu_source FROM labels_i18n WHERE nom_item_id = 1").fetchone() == ("Összesen", "mt")
+    assert c.execute("SELECT label_hu FROM labels_i18n WHERE nom_item_id = 2").fetchone() == (None,)
+    bid.populate_sdmx_display_label_en(c)
+    assert c.execute("SELECT display_label_hu, hu_source FROM sdmx_codes").fetchall() == [("Összesen", "mt")]
+    # stage 11 inserts by column name, so the extra *_hu columns do not break it
+    c.execute("INSERT INTO sdmx_codes (nom_item_id, dim_type, sdmx_value, display_label_ro, display_label_en, "
+              "standard_code, source) VALUES (3,'x','F','Feminin',NULL,NULL,'parsed')")
+    src = (ROOT / "11-build-sdmx-codes.py").read_text()
+    assert "INTO sdmx_codes (nom_item_id" in src and "INTO sdmx_codes VALUES" not in src

@@ -421,7 +421,8 @@ def main(argv=None):
             # matrices already resolve through it); only new ids are added.
             verb = "INSERT OR IGNORE" if codes else "INSERT"
             conn.executemany(
-                f"{verb} INTO sdmx_codes VALUES (?, ?, ?, ?, ?, ?, ?)",
+                f"{verb} INTO sdmx_codes (nom_item_id, dim_type, sdmx_value, display_label_ro, display_label_en, "
+                "standard_code, source) VALUES (?, ?, ?, ?, ?, ?, ?)",   # named: *_hu columns may follow
                 code_records,
             )
             count = conn.execute("SELECT COUNT(*) FROM sdmx_codes").fetchone()[0]

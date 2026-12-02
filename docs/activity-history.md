@@ -17,7 +17,11 @@
   `sdmx_codes.display_label_hu`, `matrices.matrix_name_hu/definitie_hu`, `contexts.context_name_hu`, with
   `label_hu_source`/`hu_source = 'mt'`. It works on a copy of metadata.duckdb, caches by sha1 of the stripped string
   (`data/i18n/hu-cache.jsonl`), re-applies leading indentation from the source, validates digits and ids. Not run
-  here. `build-i18n-dictionary.py` now keeps existing `label_hu` across its rebuild of `labels_i18n`.
+  here. The weekly pipeline keeps the Hungarian: `build-i18n-dictionary.py` snapshots `label_hu`/`label_hu_source` before it
+  recreates `labels_i18n`, restores them, and copies them to `sdmx_codes.display_label_hu`; `11-build-sdmx-codes.py` now
+  inserts by column name (the extra `*_hu` columns would have broken its positional INSERT). `matrices`/`contexts` are
+  updated in place by the per-matrix path, so `update-pipeline.py` does not drop them. A rebuild of `sdmx_codes`
+  without --matrix is followed by build-i18n (phase B order) which refills `display_label_hu`.
 - Decisions: attribution/licence wording stays Romanian for hu (official text); the TEMPO link stays ro/en; the
   static docs pages (api, mcp-connect, notes) stay ro/en and show Romanian to hu readers; Ask internal notices for hu
   are the Romanian ones, the model answers in Hungarian; SSR pre-rendered pages and the static build's `/en.html`

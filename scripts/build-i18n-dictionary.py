@@ -272,6 +272,17 @@ def populate_sdmx_display_label_en(conn, dry_run=False):
         )
     """)
 
+    # Hungarian (scripts/translate-labels-hu.py): carry labels_i18n.label_hu to the codes
+    hu = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'labels_i18n' "
+                      "AND column_name = 'label_hu'").fetchone()
+    if hu:
+        conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS display_label_hu VARCHAR")
+        conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS hu_source VARCHAR")
+        conn.execute("""
+            UPDATE sdmx_codes SET display_label_hu = l.label_hu, hu_source = l.label_hu_source
+            FROM labels_i18n l WHERE l.nom_item_id = sdmx_codes.nom_item_id AND l.label_hu IS NOT NULL
+        """)
+
     filled = conn.execute(
         "SELECT COUNT(*) FROM sdmx_codes WHERE display_label_en IS NOT NULL"
     ).fetchone()[0]
