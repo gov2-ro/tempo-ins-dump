@@ -56,7 +56,7 @@ const NUM_UI = {
         error: 'The card could not be loaded.',
     },
 };
-INSLangs.withFallback(NUM_UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(NUM_UI, undefined);   // hu: Romanian wherever not translated
 
 const NumberPage = {
     params: new URLSearchParams(window.location.search),

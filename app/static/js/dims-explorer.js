@@ -62,7 +62,7 @@ const DIMS_TEXT = {
         loading: 'Loading datasets…', empty: 'No datasets match these filters.', error: 'Error', reset: 'Clear filters',
         datasets: 'datasets', of: 'of', rows: 'observations', has: 'With:', geo: 'Geography', gender: 'Sex', age: 'Age' }
 };
-INSLangs.withFallback(DIMS_TEXT, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(DIMS_TEXT, undefined);   // hu: Romanian wherever not translated
 const dt = key => (DIMS_TEXT[lang] || DIMS_TEXT.ro)[key] || key;
 function applyLabels() {
     document.documentElement.lang = lang;

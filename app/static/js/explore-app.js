@@ -211,7 +211,7 @@ const UI = {
         `,
     },
 };
-INSLangs.withFallback(UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(UI, undefined);   // hu: Romanian wherever not translated
 
 // ---------------------------------------------------------------------------
 // Flag data URIs (Romania + UK) — same as duckdb-browser

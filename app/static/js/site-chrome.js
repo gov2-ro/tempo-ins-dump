@@ -106,7 +106,7 @@ const LICENCE_URL = 'https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf';
 const NOT_OFFICIAL = {
     ro: 'Proiect independent; nu este un site oficial INS',
     en: 'Independent project; not an official INS site',
-    hu: window.INSHu?.notOfficial,
+    hu: 'Független projekt; nem hivatalos INS-oldal',
 };
 function insTempoUrl(code, lang) {
     return `http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${lang === 'en' ? 'en' : 'ro'}`
@@ -133,11 +133,11 @@ function insAttributionHtml(code, sourceUpdated, lang) {
 /** OGL-ROU-1.0: say which numbers are ours. `DERIVED_TIP` is the tooltip of a computed figure;
  *  `DERIVED_LINE` the visible line of a page that shows computed figures. A raw INS cell, or a total
  *  INS publishes, gets neither. */
-const DERIVED_TIP = { ro: 'Calculat de INS+ din datele INS', en: 'Computed by INS+ from INS data', hu: window.INSHu?.derivedTip };
+const DERIVED_TIP = { ro: 'Calculat de INS+ din datele INS', en: 'Computed by INS+ from INS data', hu: 'Az INS+ számította az INS adataiból' };
 const DERIVED_LINE = {
     ro: 'Totalurile, clasamentele și variațiile sunt calculate de INS+ din datele INS.',
     en: 'INS+ computes the totals, rankings and changes from INS data.',
-    hu: window.INSHu?.derivedLine,
+    hu: 'A végösszegeket, rangsorokat és változásokat az INS+ számítja az INS adataiból.',
 };
 const derivedTip = lang => DERIVED_TIP[lang] || DERIVED_TIP.ro;
 /** hu metadata is machine-translated: say so once, under the "not official" line. */

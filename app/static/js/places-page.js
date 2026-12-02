@@ -26,7 +26,7 @@ const UI = {
         noResults: 'No results.',
     },
 };
-INSLangs.withFallback(UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(UI, undefined);   // hu: Romanian wherever not translated
 
 (async function () {
     const root = document.documentElement;

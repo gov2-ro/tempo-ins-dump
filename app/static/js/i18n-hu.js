@@ -16,10 +16,7 @@ window.INSHu = {
         sidebarTitle: 'Böngészés',
         sidebarFilter: 'Adatkészletek szűrése...',
     },
-    notOfficial: 'Független projekt; nem hivatalos INS-oldal',
     machineNotice: 'A magyar nyelvű elnevezések gépi fordítással készültek, az INS csak románul és angolul közöl adatokat.',
-    derivedTip: 'Az INS+ számította az INS adataiból',
-    derivedLine: 'A végösszegeket, rangsorokat és változásokat az INS+ számítja az INS adataiból.',
     textSize: 'Szövegméret',
     dashboard: {
         loading: 'Betöltés…',

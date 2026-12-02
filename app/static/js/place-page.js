@@ -59,7 +59,7 @@ const PLACE_UI = {
               group_missing: 'data missing for one sex' },
           between: 'between', reconstructed: 'reconstructed', reconstructedTitle: 'Reconstructed from weights INS publishes (see the note)', sourceTotalTitle: 'The total INS publishes (see the note)', },
 };
-INSLangs.withFallback(PLACE_UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(PLACE_UI, undefined);   // hu: Romanian wherever not translated
 
 class PlaceProfileApp {
     constructor() {

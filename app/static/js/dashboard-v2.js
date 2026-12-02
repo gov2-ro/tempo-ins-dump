@@ -218,7 +218,7 @@ const UI_STRINGS = {
         droppedTip: p => `Period ${p} was left out: it would have been incomplete.`,
     },
 };
-INSLangs.withFallback(UI_STRINGS, window.INSHu?.dashboard);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(UI_STRINGS, window.INSHu?.dashboard);   // hu: Romanian wherever not translated
 
 const PILL_MAX = 6;
 const TABLE_ROW_CAP = 1000;
