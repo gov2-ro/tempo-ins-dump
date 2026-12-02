@@ -58,6 +58,7 @@ SOURCES = [
     ("sdmx_codes", "display_label_ro", "display_label_hu", "hu_source", None),
 ]
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
+_YEAR = re.compile(r"Anul (\d{4})")   # "Anul 2008" -> "2008. év" by rule (Hungarian ordinal dot), never sent
 
 
 def split_ws(s: str) -> tuple[str, str, str]:
@@ -143,6 +144,9 @@ def system_prompt(glossary: dict) -> str:
         "- Names of places and counties stay as the official Romanian names (with diacritics); do not "
         "translate or transliterate them. Hungarian county names below are for your reference only.\n"
         f"- Leave these tokens untouched: {keep}.\n"
+        "- A Hungarian ordinal number takes a dot (2008. év, 3. negyedév).\n"
+        "- Region names listed among the untouched tokens (Nord-Vest, Sud-Muntenia, ...) are official names: "
+        "keep them exactly, never translate the compass words.\n"
         "- Long texts (definitions) keep their sentence structure; do not summarise.\n"
         "- Use these fixed renderings when the term occurs:\n"
         f"{terms}\n"
@@ -212,7 +216,11 @@ def run_sync(client, model, system, groups, cache, cache_path) -> int:
         append_cache(cache_path, [(key(s), s, hu, model) for s, hu in got.items()])
         cache.update({key(s): hu for s, hu in got.items()})
         done += len(got)
-        print(f"  chunk {n}/{len(groups)}: {len(got)}/{len(g)} accepted", flush=True)
+        u = getattr(msg, "usage", None)
+        tokens = (f"; stop={msg.stop_reason} in={u.input_tokens} out={u.output_tokens} "
+                  f"cache_read={u.cache_read_input_tokens or 0} cache_write={u.cache_creation_input_tokens or 0}"
+                  if u else "")
+        print(f"  chunk {n}/{len(groups)}: {len(got)}/{len(g)} accepted{tokens}", flush=True)
     return done
 
 
@@ -307,6 +315,13 @@ def main(argv=None) -> int:
     cache = load_cache(a.cache)
     raws = collect_sources(conn, matrices)
     cores = sorted({split_ws(r)[1] for r in raws if r.strip()})
+    rule = [(key(c), c, f"{m.group(1)}. év", "rule") for c in cores
+            if (m := _YEAR.fullmatch(c)) and key(c) not in cache]
+    cache.update({h: hu for h, _c, hu, _m in rule})
+    if rule and not a.dry_run:
+        append_cache(a.cache, rule)
+    if rule:
+        print(f"rule-translated (Anul YYYY): {len(rule)}")
     todo = [c for c in cores if key(c) not in cache]
     if a.limit is not None:
         todo = todo[:a.limit]

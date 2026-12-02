@@ -57,3 +57,18 @@ def test_refusal_and_max_tokens_leave_strings_uncached(tmp_path, capsys):
             assert "retried on the next run" in capsys.readouterr().out
     assert cache == {tl.key("Total"): "Összesen", tl.key("Masculin"): "Férfi"}
     assert len(path.read_text().splitlines()) == 2
+
+
+def test_year_labels_are_rendered_by_rule_without_the_model(tmp_path):
+    db, cache = tmp_path / "m.duckdb", tmp_path / "cache.jsonl"
+    c = duckdb.connect(str(db))
+    c.execute("CREATE TABLE labels_i18n (nom_item_id INTEGER, label_ro VARCHAR, label_en VARCHAR)")
+    c.execute("INSERT INTO labels_i18n VALUES (1,'Anul 2008',NULL),(2,' Anul 1990',NULL),(3,'Anul 2008 provizoriu',NULL)")
+    c.close()
+    assert tl.main(["--db", str(db), "--cache", str(cache), "--apply-only"]) == 0
+    rows = [json.loads(line) for line in cache.read_text().splitlines()]
+    assert {(r["src"], r["hu"], r["model"]) for r in rows} == {("Anul 2008", "2008. év", "rule"),
+                                                               ("Anul 1990", "1990. év", "rule")}
+    c = duckdb.connect(str(db))
+    assert c.execute("SELECT nom_item_id, label_hu FROM labels_i18n ORDER BY 1").fetchall() == [
+        (1, "2008. év"), (2, " 1990. év"), (3, None)]

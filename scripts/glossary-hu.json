@@ -1,5 +1,5 @@
 {
-  "_comment": "Fixed terms for scripts/translate-labels-hu.py. 'terms' are fed to the model as required renderings (KSH-style). 'counties' lists the Hungarian exonyms for reference only: county names in labels stay as the official Romanian names, and geo slugs never change. Extend after human review.",
+  "_comment": "Fixed terms for scripts/translate-labels-hu.py. 'terms' are fed to the model as required renderings (KSH-style). 'counties' lists the Hungarian exonyms for reference only: county names in labels stay as the official Romanian names, and geo slugs never change. Extend after human review. keep_untranslated also holds the 8 development regions (official names, never translated). 'Anul YYYY' labels are rendered by a fixed rule in the script ('YYYY. év'), not by the model.",
   "terms": {
     "județ": "megye",
     "județe": "megye",
@@ -111,7 +111,11 @@
     "definiție": "definíció",
     "observații": "megjegyzések",
     "granularitate": "részletességi szint",
-    "generația datelor": "adatgeneráció"
+    "generația datelor": "adatgeneráció",
+    "intrări-ieșiri": "input-output",
+    "intrari - iesiri": "input-output",
+    "tabelul intrări-ieșiri": "input-output tábla",
+    "TABELUL INTRARI - IESIRI": "INPUT-OUTPUT TÁBLA"
   },
   "keep_untranslated": [
     "TEMPO",
@@ -121,7 +125,16 @@
     "CAEN",
     "COICOP",
     "ISCED",
-    "CPV"
+    "CPV",
+    "Nord-Est",
+    "Nord-Vest",
+    "Centru",
+    "Sud-Est",
+    "Sud-Muntenia",
+    "Bucuresti-Ilfov",
+    "București-Ilfov",
+    "Sud-Vest Oltenia",
+    "Vest"
   ],
   "counties": {
     "Alba": "Fehér",
