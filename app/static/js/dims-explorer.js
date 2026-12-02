@@ -9,7 +9,7 @@ const TOP_UM = 10;
 // ── State ──────────────────────────────────────────────────────────────────
 
 let activeDim = null;
-let lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro';
+let lang = INSLangs.current();
 let dimensionSearch = '';
 let datasetRequest = 0;
 let allDims = [];
@@ -62,6 +62,7 @@ const DIMS_TEXT = {
         loading: 'Loading datasets…', empty: 'No datasets match these filters.', error: 'Error', reset: 'Clear filters',
         datasets: 'datasets', of: 'of', rows: 'observations', has: 'With:', geo: 'Geography', gender: 'Sex', age: 'Age' }
 };
+INSLangs.withFallback(DIMS_TEXT, undefined);   // hu: Romanian wherever not translated
 const dt = key => (DIMS_TEXT[lang] || DIMS_TEXT.ro)[key] || key;
 function applyLabels() {
     document.documentElement.lang = lang;
@@ -136,7 +137,7 @@ function bindLang() {
     const btn = document.getElementById('lang-toggle');
     updateLangBtn();
     btn.addEventListener('click', () => {
-        lang = lang === 'ro' ? 'en' : 'ro';
+        lang = INSLangs.next(lang);
         localStorage.setItem('lens_lang', lang);
         updateLangBtn();
         applyLabels();
@@ -148,7 +149,7 @@ function bindLang() {
 }
 
 function updateLangBtn() {
-    const nextLang = lang === 'ro' ? 'en' : 'ro';
+    const nextLang = INSLangs.next(lang);
     document.getElementById('lang-label').textContent = nextLang.toUpperCase();
 
 }
@@ -366,7 +367,7 @@ async function loadDatasets() {
         const total = data.total;
         header.replaceChildren();
         const label = document.createElement('span');
-        label.textContent = `${data.datasets.length} ${dt('of')} ${total.toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-GB')} ${dt('datasets')}${activeDim ? ` · ${activeDim}` : ''}`;
+        label.textContent = `${data.datasets.length} ${dt('of')} ${total.toLocaleString({ ro: 'ro-RO', hu: 'hu-HU' }[lang] || 'en-GB')} ${dt('datasets')}${activeDim ? ` · ${activeDim}` : ''}`;
         header.appendChild(label);
         if (activeDim || Object.entries(filters).some(([k,v]) => k === 'sort' ? v !== 'updated' : !!v)) {
             const reset = document.createElement('button');
@@ -404,7 +405,7 @@ function renderDatasetList(list, datasets) {
             <span class="ds-badges">
                 ${ds.time_range ? `<span class="ds-badge">${ds.time_range}</span>` : ''}
                 ${ds.archetype ? `<span class="ds-badge">${dt(ARCHETYPES.find(a => a.value === ds.archetype)?.label || ds.archetype)}</span>` : ''}
-                ${ds.row_count ? `<span class="ds-badge">${ds.row_count.toLocaleString(lang === 'ro' ? 'ro-RO' : 'en-GB')} ${dt('rows')}</span>` : ''}
+                ${ds.row_count ? `<span class="ds-badge">${ds.row_count.toLocaleString({ ro: 'ro-RO', hu: 'hu-HU' }[lang] || 'en-GB')} ${dt('rows')}</span>` : ''}
             </span>
         `;
         list.appendChild(row);

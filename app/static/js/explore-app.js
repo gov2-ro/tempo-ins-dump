@@ -211,6 +211,7 @@ const UI = {
         `,
     },
 };
+INSLangs.withFallback(UI, undefined);   // hu: Romanian wherever not translated
 
 // ---------------------------------------------------------------------------
 // Flag data URIs (Romania + UK) — same as duckdb-browser
@@ -301,7 +302,7 @@ class LensApp {
         const osPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         this.theme = savedTheme || (osPrefersDark ? 'dark' : 'light');
         const urlLang = new URLSearchParams(window.location.search).get('lang');
-        this.lang = (urlLang === 'en' || urlLang === 'ro') ? urlLang : (localStorage.getItem('lens_lang') || 'ro');
+        this.lang = INSLangs.valid(urlLang) ? urlLang : INSLangs.norm(localStorage.getItem('lens_lang'));
         this.dsViewMode = localStorage.getItem('lens_ds_view') || 'grid';
 
         this.init();
@@ -452,10 +453,10 @@ class LensApp {
         });
 
         document.getElementById('lang-toggle').addEventListener('click', () => {
-            this.lang = this.lang === 'ro' ? 'en' : 'ro';
+            this.lang = INSLangs.next(this.lang);
             localStorage.setItem('lens_lang', this.lang);
             const url = new URL(location.href);
-            if (this.lang === 'en') url.searchParams.set('lang', 'en');
+            if (this.lang !== 'ro') url.searchParams.set('lang', this.lang);
             else url.searchParams.delete('lang');
             history.replaceState(null, '', url);
             this.applyLang();
@@ -494,7 +495,7 @@ class LensApp {
 
     applyLang() {
         document.documentElement.lang = this.lang;
-        const nextLang = this.lang === 'ro' ? 'en' : 'ro';
+        const nextLang = INSLangs.next(this.lang);
         document.getElementById('lang-label').textContent = nextLang.toUpperCase();
         localizeChrome(this.lang);
         const flagEl = document.getElementById('lang-flag');
@@ -714,7 +715,7 @@ class LensApp {
             const path = [...trail, child];
             const link = document.createElement('a');
             link.className = 'cat-subcat';
-            link.href = `/?cat=${path.map(c => c.code).join(':')}${this.lang === 'en' ? '&lang=en' : ''}`;
+            link.href = `/?cat=${path.map(c => c.code).join(':')}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
             link.innerHTML = `<span class="cat-subcat-name">${this.shortName(child.name)}</span> <span class="cat-subcat-count">(${child.total_datasets})</span>`;
             link.addEventListener('click', e => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -796,7 +797,7 @@ class LensApp {
     /** Home: the two datasets INS updated last, whatever their age. */
     renderLatestUpdates() {
         const host = document.getElementById('landing-updates');
-        const q = this.lang === 'en' ? '?lang=en' : '';
+        const q = this.lang !== 'ro' ? `?lang=${this.lang}` : '';
         host.hidden = !this.latestUpdates?.length;
         host.innerHTML = `<span class="landing-line-label">${this.ui.recentlyUpdated}</span>` + (this.latestUpdates || []).map(ds =>
             `<a href="/dataset/${encodeURIComponent(ds.matrix_code)}${q}" title="${_escHtml(ds.matrix_name)}"><span class="landing-update-name">${_escHtml(ds.matrix_name)}</span>
@@ -805,7 +806,7 @@ class LensApp {
 
     /** Home: one line of links to the site's tools. */
     renderTools() {
-        const ui = this.ui, en = this.lang === 'en', q = en ? '?lang=en' : '';
+        const ui = this.ui, en = this.lang === 'en', q = this.lang !== 'ro' ? `?lang=${this.lang}` : '';
         const host = document.getElementById('landing-tools');
         host.setAttribute('aria-label', ui.toolsLabel);
         host.innerHTML = [
@@ -916,7 +917,7 @@ class LensApp {
         const card = document.createElement('a');
         card.className = 'headline-card';
         const params = new URLSearchParams();
-        if (this.lang === 'en') params.set('lang','en');
+        if (this.lang !== 'ro') params.set('lang', this.lang);
         const filters = ind.filters || ind.provenance?.filters;
         if (filters && Object.keys(filters).length) params.set('f',JSON.stringify(filters));
         card.href = `/dataset/${encodeURIComponent(ind.code)}${params.size ? '?' + params : ''}`;
@@ -1019,15 +1020,15 @@ class LensApp {
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${data.observations ? formatNumber(data.observations, 0) : '—'}</div>
-                    <div class="theme-stat-label">${this.lang === 'ro' ? 'observații' : 'observations'}</div>
+                    <div class="theme-stat-label">${this.lang !== 'en' ? 'observații' : 'observations'}</div>
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${timeSpan}</div>
-                    <div class="theme-stat-label">${this.lang === 'ro' ? 'interval' : 'time span'}</div>
+                    <div class="theme-stat-label">${this.lang !== 'en' ? 'interval' : 'time span'}</div>
                 </div>
                 <div class="theme-stat-card">
                     <div class="theme-stat-value">${trendLabel}</div>
-                    <div class="theme-stat-label">${this.lang === 'ro' ? 'tendințe' : 'trends'}</div>
+                    <div class="theme-stat-label">${this.lang !== 'en' ? 'tendințe' : 'trends'}</div>
                 </div>
             `;
             container.classList.remove('hidden');
@@ -1135,7 +1136,7 @@ class LensApp {
                 card.className = 'subcat-card';
                 const link = document.createElement('a');
                 link.className = 'subcat-name';
-                link.href = `/?cat=${this.drillStack.map(e => e.cat.code).concat(child.code).join(':')}${this.lang === 'en' ? '&lang=en' : ''}`;
+                link.href = `/?cat=${this.drillStack.map(e => e.cat.code).concat(child.code).join(':')}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
                 link.textContent = ThemeOverviews.clean(child.name);
                 card.appendChild(link);
                 const preview = document.createElement('div');
@@ -2434,7 +2435,7 @@ class LensApp {
         }
         const tw = this._timeWindowInfo;
         const msg = tw
-            ? (this.lang === 'ro'
+            ? (this.lang !== 'en'
                 ? `Se afișează ultimele ${tw.shown} perioade (din ${tw.total} disponibile)`
                 : `Showing last ${tw.shown} periods (of ${tw.total} available)`)
             : this.ui.largeDatasetNotice;
@@ -2457,7 +2458,7 @@ class LensApp {
                 shownPeriods = seen.size;
             }
         }
-        const ro = this.lang === 'ro';
+        const ro = this.lang !== 'en';
         const parts = [];
         if (data?.time_windowed) {
             parts.push(ro
@@ -3313,7 +3314,7 @@ class LensApp {
      */
     buildValueMap() {
         this.valueMap = {};
-        if (this.lang !== 'en' || !this.metadata) return;
+        if (this.lang === 'ro' || !this.metadata) return;
         for (const dim of this.metadata.dimensions) {
             if (dim.dim_type === 'time') continue;  // "1990" is clearer than "Year 1990" on axes
             const map = {};
@@ -3332,7 +3333,7 @@ class LensApp {
      * name continues to work. Only the values visible to the user are translated.
      */
     _translateData(data) {
-        if (!data || this.lang !== 'en' || !this.valueMap || !Object.keys(this.valueMap).length) {
+        if (!data || this.lang === 'ro' || !this.valueMap || !Object.keys(this.valueMap).length) {
             return data;
         }
         const colMaps = data.columns.map(col => this.valueMap[col] || null);

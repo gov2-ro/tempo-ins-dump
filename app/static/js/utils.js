@@ -158,6 +158,9 @@ const CHROME_A11Y = {
     en: { 'sidebar-toggle': 'Quick navigate', 'search-trigger': 'Search datasets',
           'about-btn': 'About', 'theme-toggle': 'Toggle light/dark theme',
           'lang-toggle': 'Switch language', 'sidebar-close': 'Close', 'back-btn': 'Back to explore' },
+    hu: { 'sidebar-toggle': 'Gyorsnavigáció', 'search-trigger': 'Adatkészletek keresése',
+          'about-btn': 'Rólunk', 'theme-toggle': 'Világos/sötét téma váltása',
+          'lang-toggle': 'Nyelv váltása', 'sidebar-close': 'Bezárás', 'back-btn': 'Vissza a böngészéshez' },
 };
 function localizeChrome(lang) {
     const names = CHROME_A11Y[lang] || CHROME_A11Y.ro;
@@ -169,14 +172,14 @@ function localizeChrome(lang) {
     }
     const places = document.querySelector('.topbar-right a[href="/places"]');
     if (places) {
-        const t = lang === 'en' ? 'Places' : 'Locuri';
+        const t = { en: 'Places', hu: 'Helyek' }[lang] || 'Locuri';
         places.setAttribute('aria-label', t);
         places.title = t;
         const lab = places.querySelector('.tb-label');
         if (lab) lab.textContent = t;
     }
     const ask = document.querySelector('.topbar-right a[href="/ask.html"]');
-    if (ask) ask.setAttribute('aria-label', lang === 'en' ? 'Ask AI' : 'Întreabă AI');
+    if (ask) ask.setAttribute('aria-label', { en: 'Ask AI', hu: 'Kérdezze az MI-t' }[lang] || 'Întreabă AI');
 }
 
 /** Compact axis number: 1234567 -> "1,2 mil." / "1.2M". Ticks only; tooltips keep full values. */
@@ -227,7 +230,7 @@ function chartTypeLabel(type, lang = 'ro') {
 function currentLang() {
     try {
         const l = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang');
-        return l === 'en' ? 'en' : 'ro';
+        return window.INSLangs ? INSLangs.norm(l) : (l === 'en' ? 'en' : 'ro');
     } catch (e) { return 'ro'; }
 }
 /** Value-axis tick label: compact, locale-aware. Tooltips keep formatNumber's full value. */

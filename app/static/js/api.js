@@ -233,7 +233,7 @@ const API = {
     /** Recipe evidence link: the server bundle, or the one recorded at build time
      *  (static: the full-year bundle; an area subset is not applied). */
     recipeEvidenceHref(id, { year, areas, lang }) {
-        if (this.isStatic) return `/rec/recipe/${encodeURIComponent(id)}/${year}.${lang === 'en' ? 'en' : 'ro'}.zip`;
+        if (this.isStatic) return `/rec/recipe/${encodeURIComponent(id)}/${year}.${lang === 'en' || lang === 'hu' ? lang : 'ro'}.zip`;
         const q = new URLSearchParams(Object.entries({ year, areas, lang }).filter(([, v]) => v));
         return `${this.base}/recipes/${encodeURIComponent(id)}/evidence?${q}`;
     },

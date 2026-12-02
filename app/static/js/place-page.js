@@ -59,6 +59,7 @@ const PLACE_UI = {
               group_missing: 'data missing for one sex' },
           between: 'between', reconstructed: 'reconstructed', reconstructedTitle: 'Reconstructed from weights INS publishes (see the note)', sourceTotalTitle: 'The total INS publishes (see the note)', },
 };
+INSLangs.withFallback(PLACE_UI, undefined);   // hu: Romanian wherever not translated
 
 class PlaceProfileApp {
     constructor() {
@@ -70,7 +71,7 @@ class PlaceProfileApp {
         this.comparisonData = {};
         this.sparklines = [];
         this.allPlaces = null;
-        this.lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro';
+        this.lang = INSLangs.current();
         this.theme = document.documentElement.getAttribute('data-theme') || 'dark';
     }
 
@@ -92,7 +93,7 @@ class PlaceProfileApp {
             document.getElementById('theme-icon-moon').style.display = t === 'light' ? '' : 'none';
         };
         applyThemeIcons(this.theme);
-        document.getElementById('lang-label').textContent = this.lang === 'ro' ? 'EN' : 'RO';
+        document.getElementById('lang-label').textContent = INSLangs.next(this.lang).toUpperCase();
 
         document.getElementById('theme-toggle').addEventListener('click', () => {
             this.theme = this.theme === 'dark' ? 'light' : 'dark';
@@ -105,10 +106,10 @@ class PlaceProfileApp {
         document.getElementById('lang-toggle').addEventListener('click', () => {
             this.lang = document.getElementById('lang-label').textContent.toLowerCase();
             localStorage.setItem('lens_lang', this.lang);
-            document.getElementById('lang-label').textContent = this.lang === 'ro' ? 'EN' : 'RO';
+            document.getElementById('lang-label').textContent = INSLangs.next(this.lang).toUpperCase();
             document.documentElement.setAttribute('lang', this.lang);
             const url = new URL(location.href);
-            if (this.lang === 'en') url.searchParams.set('lang', 'en');
+            if (this.lang !== 'ro') url.searchParams.set('lang', this.lang);
             else url.searchParams.delete('lang');
             history.replaceState(null, '', url);
             this._applyLangStrings();
@@ -287,7 +288,7 @@ class PlaceProfileApp {
     // ---- KPI helpers (language-aware labels, dates, units, change) ----
     _kl(kpi) { return this.lang === 'en' ? (kpi.label_en || kpi.label) : kpi.label; }
     _ku(kpi) { return this.lang === 'en' ? (kpi.unit_en || kpi.unit) : kpi.unit; }
-    _locale() { return this.lang === 'en' ? 'en-GB' : 'ro-RO'; }
+    _locale() { return { en: 'en-GB', hu: 'hu-HU' }[this.lang] || 'ro-RO'; }
 
     _fmtValue(kpi, v) {
         if (v == null) return '—';
@@ -387,7 +388,7 @@ class PlaceProfileApp {
 
     _sourceUrl(kpi) {
         const code = kpi.source?.dataset || kpi.source?.code;
-        return `/dataset/${encodeURIComponent(code || '')}?place=${encodeURIComponent(`${this.data.place.type}:${this.data.place.slug}`)}${this.lang === 'en' ? '&lang=en' : ''}`;
+        return `/dataset/${encodeURIComponent(code || '')}?place=${encodeURIComponent(`${this.data.place.type}:${this.data.place.slug}`)}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
     }
 
     _sparkRange(series) {

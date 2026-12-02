@@ -37,7 +37,7 @@ function siteLang() {
     let l = null;
     try { l = new URLSearchParams(location.search).get('lang'); } catch { /* no URL */ }
     if (!l) { try { l = localStorage.getItem('lens_lang'); } catch { /* storage blocked */ } }
-    return l === 'en' ? 'en' : 'ro';
+    return INSLangs.norm(l);
 }
 
 /** Language of the answer being rendered (the response's `lang`: what the server wrote its warnings,
@@ -798,7 +798,7 @@ function appendMessage(role, text) {
 }
 
 function appendAssistantResponse(result) {
-    turnLang = result.lang === 'en' || result.lang === 'ro' ? result.lang : null;
+    turnLang = INSLangs.valid(result.lang) ? result.lang : null;
     try { buildAssistantResponse(result); } finally { turnLang = null; }
 }
 

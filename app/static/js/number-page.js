@@ -56,13 +56,13 @@ const NUM_UI = {
         error: 'The card could not be loaded.',
     },
 };
+INSLangs.withFallback(NUM_UI, undefined);   // hu: Romanian wherever not translated
 
 const NumberPage = {
     params: new URLSearchParams(window.location.search),
 
     init() {
-        this.lang = this.params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!NUM_UI[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = NUM_UI[this.lang];
         document.documentElement.lang = this.lang;
         document.getElementById('num-loader').textContent = this.ui.loading;
@@ -90,7 +90,7 @@ const NumberPage = {
     refuse(text, withDataset) {
         const back = withDataset
             ? `<a class="dl-btn" href="${_escHtml(this.datasetHref())}">${this.ui.backToDataset}</a>`
-            : `<a class="dl-btn" href="/${this.lang === 'en' ? '?lang=en' : ''}">${this.ui.backHome}</a>`;
+            : `<a class="dl-btn" href="/${this.lang !== 'ro' ? `?lang=${this.lang}` : ''}">${this.ui.backHome}</a>`;
         this.setTitle(text, text);
         this.show(`<p class="num-refusal">${_escHtml(text)}</p>${back}`);
     },

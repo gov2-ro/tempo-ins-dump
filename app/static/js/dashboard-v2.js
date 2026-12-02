@@ -218,6 +218,7 @@ const UI_STRINGS = {
         droppedTip: p => `Period ${p} was left out: it would have been incomplete.`,
     },
 };
+INSLangs.withFallback(UI_STRINGS, window.INSHu?.dashboard);   // hu: Romanian wherever not translated
 
 const PILL_MAX = 6;
 const TABLE_ROW_CAP = 1000;
@@ -260,8 +261,7 @@ class DashboardV2 {
         // Canonical /dataset/{code} or the /dataset-v2.html?code= alias
         this.code = params.get('code')
             || decodeURIComponent((/^\/dataset\/([^/]+)\/?$/.exec(window.location.pathname) || [])[1] || '') || null;
-        this.lang = params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!UI_STRINGS[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = UI_STRINGS[this.lang];
         this.metadata = null;
         this.composition = null;

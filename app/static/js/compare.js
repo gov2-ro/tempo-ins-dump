@@ -43,6 +43,7 @@ const CMP_UI = {
         openTitle: 'Open the dataset dashboard',
     },
 };
+INSLangs.withFallback(CMP_UI, undefined);   // hu: Romanian wherever not translated
 
 function normPeriod(p) {
     return String(p).replace(/anul\s*/i, '').trim();
@@ -69,8 +70,7 @@ class ComparePage {
         const params = new URLSearchParams(window.location.search);
         this.a = params.get('a');
         this.b = params.get('b');
-        this.lang = params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!CMP_UI[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = CMP_UI[this.lang];
         this.charts = [];
         this.recipe = params.get('recipe');

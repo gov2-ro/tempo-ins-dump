@@ -14,7 +14,7 @@ const NumberCore = (() => {
             if (i === -1 || row[i] == null) return null;
             parts.push(`${encodeURIComponent(col)}=${encodeURIComponent(String(row[i]))}`);
         }
-        parts.push(`lang=${lang === 'en' ? 'en' : 'ro'}`);
+        parts.push(`lang=${lang === 'en' || lang === 'hu' ? lang : 'ro'}`);
         return `/number.html?${parts.join('&')}`;
     }
 
