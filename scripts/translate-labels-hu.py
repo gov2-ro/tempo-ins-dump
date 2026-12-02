@@ -61,7 +61,9 @@ SOURCES = [
     # option labels that have no labels_i18n row (it is built from the metadata JSONs): translated in place
     ("sdmx_codes", "display_label_ro", "display_label_hu", "hu_source", None),
 ]
-_NUM = re.compile(r"\d+(?:[.,]\d+)?")
+# Digit groups must survive translation; separators may change (Hungarian writes 100 000 for 100.000,
+# 0,2 for 0.2 and "10, 11, 12" for "10,11,12"), so only the groups are compared.
+_NUM = re.compile(r"\d+")
 
 
 def split_ws(s: str) -> tuple[str, str, str]:

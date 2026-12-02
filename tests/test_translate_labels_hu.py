@@ -132,3 +132,11 @@ def test_chunks_respect_the_character_cap_so_long_definitions_fit_the_output_bud
     assert sum(len(g) for g in groups) == len(items)
     assert all(sum(map(len, g)) <= tl.CHUNK_CHARS for g in groups)
     assert tl.CHUNK_CHARS / 3 * 1.15 < tl.MAX_OUT_TOKENS / 2   # estimated output stays well under the cap
+
+
+def test_valid_accepts_hungarian_number_separators_but_not_changed_digits():
+    assert tl.valid("la 100.000 locuitori", "100 000 lakosra")
+    assert tl.valid("excl. diviz 10,11,12", "kivéve a 10, 11, 12. ágazatot")
+    assert tl.valid("grosime de peste 0.2mm", "0,2 mm-nél vastagabb")
+    assert not tl.valid("Anul 2008", "2009. év")
+    assert not tl.valid("25-34 ani", "25 év")

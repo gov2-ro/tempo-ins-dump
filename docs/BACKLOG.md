@@ -25,6 +25,16 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 Browser smoke of the hu pages** (v1, v2, place, Ask) with Playwright on a corpus-backed server; this
   environment had no corpus.
 
+- [ ] **P3 Four definitions without a Hungarian text.** After the first full run (scratch copy, generation 34e21403)
+  four `definitie` texts still fail the digit check and fall back to Romanian: the two "Ariile protejate, conform
+  O.U.G nr. 57/2007 ..." texts and the AROPE / severe material deprivation definitions ("Persoanele aflate in ...").
+  Likely numbers written as words or list numbering changed. Translate by hand (set `definitie_hu`, no `hu_source`
+  column on that one) or loosen the check for numbered lists.
+- [ ] **P2 Carry the Hungarian texts into the next generation.** The translations exist only in
+  `/opt/tempo/scratch/hu-20261202/` on the VPS (`hu-cache.jsonl` + a copy of metadata.duckdb). A release needs the
+  branch merged, then `translate-labels-hu.py --apply-only --cache <that cache>` on the candidate generation's DB
+  (no API cost; strings already cached are reused). Keep the cache file: it is the paid-for result.
+
 ## Site audit follow-ups (2026-11-30)
 
 Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). Its item 1.1 (XSS) is fixed and live.
