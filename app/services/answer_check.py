@@ -56,6 +56,14 @@ _EN_HINTS = {'what', 'how', 'many', 'much', 'the', 'is', 'are', 'of', 'in', 'by'
              'do', 'does', 'was', 'were', 'and', 'list', 'show', 'every', 'all', 'value', 'values'}
 
 
+# Hungarian hint words, folded; ő/ű exist in no other of the three languages (two votes each)
+_HU_HINTS = {'mennyi', 'hany', 'melyik', 'melyek', 'mekkora', 'milyen', 'hol', 'mikor', 'lakosa', 'lakosok',
+             'nepesseg', 'nepessege', 'lakonepesseg', 'megye', 'megyek', 'megyeben', 'megyeje', 'varos',
+             'varosok', 'orszag', 'evben', 'evi', 'szerint', 'kozott', 'legnagyobb', 'legkisebb', 'legtobb',
+             'munkanelkuliseg', 'munkanelkuliseg', 'szazalek', 'szama', 'szamu', 'volt', 'vannak', 'mutasd'}
+_HU_LETTERS = 'őűŐŰ'
+_HU_FOLD = str.maketrans('áéíóöőúüűÁÉÍÓÖŐÚÜŰ', 'aeiooouuuAEIOOOUUU')
+
 _LANG_LETTERS = 'ăâîșțşţ'
 _FOLD = str.maketrans('ăâîșțşţ', 'aaistst')
 
@@ -65,15 +73,20 @@ def lang_signal(text: str) -> str | None:
     with a Romanian letter counts two for Romanian, except a capitalized name ("How many people live
     in Iași?" is English: a place name says nothing about the question's language). None on a tie
     (no hint words at all included: "PIB Cluj 2023" says nothing)."""
-    ro = en = 0
-    for w in re.findall(f'[A-Za-z{_LANG_LETTERS}{_LANG_LETTERS.upper()}]+', text or ''):
+    ro = en = hu = 0
+    for w in re.findall(f'[A-Za-z{_LANG_LETTERS}{_LANG_LETTERS.upper()}áéíóöőúüűÁÉÍÓÖŐÚÜŰ]+', text or ''):
         low = w.lower()
+        if re.search('[őű]', low):
+            hu += 2
+        hu += low.translate(_HU_FOLD) in _HU_HINTS
         name = w[0].isupper() and not w.isupper()       # Iași, Câți; an all-caps word still counts
         if not name and re.search(f'[{_LANG_LETTERS}]', low):
             ro += 2
         f = low.translate(_FOLD)
         ro += f in _RO_HINTS
         en += f in _EN_HINTS
+    if hu > ro and hu > en:
+        return 'hu'
     return 'ro' if ro > en else 'en' if en > ro else None
 
 
@@ -529,7 +542,13 @@ NOTICES = {
                    'not an official INS rate or statistic.'),
     },
 }
-NOTICES["hu"] = NOTICES["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
+NOTICES["hu"] = {
+    'withheld': ('Az INS-adatok érvényes lekérdezéséből nem sikerült értékeket kapnom, '
+                 'ezért számokat nem tudok megadni. Fogalmazza át a kérdést, vagy nevezze meg '
+                 'az adatkészletet és a szűrőket (például egyetlen korszintet vagy földrajzi szintet).'),
+    'approx': ('Megjegyzés: a(z) {code} értéke súlyozatlan átlag (közelítés), '
+               'nem hivatalos INS-ráta vagy -statisztika.'),
+}
 
 
 def approximation_notes(answer: str, tool_trace: list[dict], lang: str) -> list[str]:

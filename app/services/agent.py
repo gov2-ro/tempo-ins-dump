@@ -153,7 +153,18 @@ _NOTICE = {
         "provider": "The model provider {why}. {partial}Try again or choose another model.",
     },
 }
-_NOTICE["hu"] = _NOTICE["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
+_NOTICE["hu"] = {
+    "budget": "A kérés korlátain belül nem tudtam befejezni. {partial}Fogalmazza meg pontosabban a kérdést.",
+    "partial_data": "A részleges adatok mellékelve vannak. ",
+    "empty_output": "A modell nem adott választ. Próbálja újra, vagy fogalmazza át a kérdést.",
+    "output_limit": "A modellnek elfogyott a kimeneti helye, mielőtt válaszolt volna. Próbáljon szűkebb kérdést.",
+    "output_budget": "A kérés túllépte a modell kimeneti keretét. Próbáljon szűkebb kérdést.",
+    "content_filter": "A modellszolgáltató leállította a választ (tartalomszűrő).",
+    "cut_note": "(A választ a modell kimeneti korlátja megszakította.)",
+    "no_result": "Nem sikerült ellenőrzött értéket kapnom erre a kérdésre{why}.",
+    "cancelled": "A kérést leállították.",
+    "provider": "A modellszolgáltató {why}. {partial}Próbálja újra, vagy válasszon másik modellt.",
+}
 
 # What stopped the turn when the provider failed after tools had run (stable codes only).
 _PROVIDER_WHY = {
@@ -162,7 +173,8 @@ _PROVIDER_WHY = {
     "en": {"provider_timeout": "did not answer in time", "provider_rate_limited": "rate-limited the request",
            "provider_unavailable": "was unavailable"},
 }
-_PROVIDER_WHY["hu"] = _PROVIDER_WHY["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
+_PROVIDER_WHY["hu"] = {"provider_timeout": "nem válaszolt időben", "provider_rate_limited": "korlátozta a kéréseket (rate limit)",
+                       "provider_unavailable": "nem volt elérhető"}
 
 # ---------------------------------------------------------------------------
 # Agent result
@@ -701,10 +713,12 @@ class _Run:
         if table is not None and interpret(self.question)["operation"] == "rank" and table.get("tool") == "query_data":
             table = None
             outcome, reason = "partial", "ranking_unverified"
-            answer = ("Nu am obținut un clasament verificat pentru întreaga selecție. "
-                      "Rezultatul disponibil este doar o interogare fără clasare." if self.lang != "en" else
-                      "I could not obtain a verified ranking over the full selection. "
-                      "The available result is an unranked query.")
+            answer = {"ro": "Nu am obținut un clasament verificat pentru întreaga selecție. "
+                            "Rezultatul disponibil este doar o interogare fără clasare.",
+                      "en": "I could not obtain a verified ranking over the full selection. "
+                            "The available result is an unranked query.",
+                      "hu": "Nem kaptam ellenőrzött rangsort a teljes kijelölésre. "
+                            "Az elérhető eredmény csak egy rangsor nélküli lekérdezés."}[self.lang]
             self._warn(M.t(self.lang, "agent.ranking_hidden"), "ranking_hidden")
         if table is not None:
             table["links"] = self._links()
@@ -824,10 +838,12 @@ class _Run:
             contradictions = [c for c in ver["claims"] if c.get("reason") in answer_check.CONTRADICTIONS]
             if contradictions:
                 ver["status"] = "claim_mismatch"
-                answer = ("Am retras explicația deoarece unitatea sau perioada nu corespund datelor. "
-                          "Consultați tabelul și sursele pentru selecția verificată." if lang != "en" else
-                          "I withheld the explanation because its unit or period contradicts the data. "
-                          "See the table and sources for the validated selection.")
+                answer = {"ro": "Am retras explicația deoarece unitatea sau perioada nu corespund datelor. "
+                                "Consultați tabelul și sursele pentru selecția verificată.",
+                          "en": "I withheld the explanation because its unit or period contradicts the data. "
+                                "See the table and sources for the validated selection.",
+                          "hu": "Visszavontam a magyarázatot, mert a mértékegység vagy az időszak ellentmond az adatoknak. "
+                                "Az ellenőrzött kijelölést lásd a táblázatban és a forrásokban."}[lang]
                 warns.append(("claim_withheld", M.t(lang, "agent.claim_withheld")))
             notes = answer_check.approximation_notes(answer, self.trace, lang)
             if notes:
