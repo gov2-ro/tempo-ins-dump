@@ -14,11 +14,12 @@
             var t=localStorage.getItem('lens_theme')||(window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
             document.documentElement.setAttribute('data-theme',t);
             var l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('lens_lang')||'ro';
-            document.documentElement.setAttribute('lang', l==='en'?'en':'ro');
+            document.documentElement.setAttribute('lang', l==='en'||l==='hu'?l:'ro');
         })();
     </script>
     <style>
-        html[lang="ro"] [data-l="en"], html[lang="en"] [data-l="ro"] { display: none; }
+        html[lang="ro"] [data-l="en"], html[lang="ro"] [data-l="hu"], html[lang="en"] [data-l="ro"], html[lang="en"] [data-l="hu"],
+        html[lang="hu"] [data-l="ro"], html[lang="hu"] [data-l="en"] { display: none; }
         .doc { max-width: 860px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 2rem 1rem 4rem; line-height: 1.6; color: var(--text-0); }
         .doc h1 { font-size: 1.7rem; font-weight: 700; margin: 0 0 .3rem; }
         .doc h2 { font-size: 1.15rem; font-weight: 600; margin: 2.2rem 0 .6rem; padding-top: .4rem; border-top: 1px solid var(--border); }
@@ -229,6 +230,88 @@ GET /sdmx/2.1/dataflow/INS/{code}/1.0</code></pre>
     </ul>
     <p>Questions, bugs, ideas: <a href="mailto:cancelarie@gov2.ro">cancelarie@gov2.ro</a> or <a href="https://github.com/gov2-ro/tempo-ins-dump/issues/new" target="_blank" rel="noopener">GitHub</a>. INS+ is a <a href="https://gov2.ro/" target="_blank" rel="noopener">gov2.ro</a> project.</p>
 </div>
+
+<!-- ============================== HU ============================== -->
+<div data-l="hu">
+    <h1>API és MCP</h1>
+    <p class="lead">Az INS+ adatai kódból és MI-asszisztensekből is elérhetők: ingyen, fiók és kulcs nélkül, csak olvasásra. Ugyanazok a számítási szabályok, mint az oldalon: a biztonsággal ki nem számítható végösszeget elutasítjuk, nem találgatjuk.</p>
+
+    <div class="cards">
+        <a class="card" href="#hu-rest"><b>REST (JSON)</b><span>Keresés, metaadatok, szűrt és csoportosított adatok, CSV/XLSX.</span></a>
+        <a class="card" href="#hu-mcp"><b>MCP-kiszolgáló</b><span>Claude-hoz, ChatGPT-hez és más MI-asszisztensekhez.</span></a>
+        <a class="card" href="#hu-sdmx"><b>SDMX 2.1</b><span>A hivatalos statisztika szabványa (XML).</span></a>
+        <a class="card" href="https://api-ins.gov2.ro/docs" target="_blank" rel="noopener"><b>Interaktív referencia ↗</b><span>Az összes útvonal paraméterekkel, Swagger UI-ban.</span></a>
+        <a class="card" href="/mcp-connect.html"><b>Útmutató minden klienshez</b><span>Csatlakozás az MCP-hez Geminiből, Grokból, Cursorból, VS Code-ból, Codexből, OpenCode-ból és másokból.</span></a>
+    </div>
+
+    <p>Alapcím: <code>https://api-ins.gov2.ro</code> · OpenAPI-specifikáció: <a href="https://api-ins.gov2.ro/openapi.json">/openapi.json</a> · Útmutató nyelvi modelleknek: <a href="https://api-ins.gov2.ro/llms.txt">/llms.txt</a></p>
+
+    <h2 id="hu-start">Első lépések</h2>
+    <p>Keressen egy mutatót, olvassa el az adatkészlet szerkezetét, majd csak a szükséges sorokat kérje le.</p>
+<pre><code># 1. Keresés (hétköznapi kérdés vagy kulcsszavak)
+curl "https://api-ins.gov2.ro/api/search?q=rata+somajului&amp;lang=hu"
+
+# 2. Egy adatkészlet szerkezete: dimenziók, értékek, definíció, időszak
+curl "https://api-ins.gov2.ro/api/datasets/POP107A?lang=hu"
+
+# 3. Adatok: szűrők és csoportosítás JSON-ként (URL-kódolva)
+curl -G "https://api-ins.gov2.ro/api/datasets/POP107A/data" \
+  --data-urlencode 'filters={"REF_AREA":["Cluj"],"TIME_PERIOD":["2024"]}' \
+  --data-urlencode 'limit=100'</code></pre>
+
+    <h2 id="hu-rest">REST (JSON)</h2>
+    <div class="table-wrap"><table>
+        <tr><th>Útvonal</th><th>Mit ad vissza</th></tr>
+        <tr><td><code>GET /api/search?q=</code></td><td>Ellenőrzött fogalmak (lakónépesség, keresetek, munkanélküliség…) és illeszkedő adatkészletek.</td></tr>
+        <tr><td><code>GET /api/datasets</code></td><td>A katalógus, szűrőkkel: <code>q</code>, <code>context</code>, <code>has_geo</code>, <code>sort</code>, <code>limit</code>, <code>offset</code>.</td></tr>
+        <tr><td><code>GET /api/datasets/{kód}</code></td><td>Egy adatkészlet metaadatai: definíció, módszertan, dimenziók és azok összes értéke.</td></tr>
+        <tr><td><code>GET /api/datasets/{kód}/options?column=</code></td><td>Egyetlen oszlop értékei, kereséssel és lapozással.</td></tr>
+        <tr><td><code>GET /api/datasets/{kód}/data</code></td><td>Szűrt (<code>filters</code>) vagy csoportosított (<code>group_by</code>) sorok, legfeljebb 50 000.</td></tr>
+        <tr><td><code>GET /api/datasets/{kód}/download?format=csv|xlsx</code></td><td>Ugyanez a kijelölés fájlként.</td></tr>
+        <tr><td><code>GET /api/datasets/{kód}/evidence</code></td><td>Egy kijelölés forrása, szűrői és az adatok generációja, hogy idézhesse.</td></tr>
+        <tr><td><code>GET /api/period-changes</code>, <code>/api/entity-rankings</code></td><td>Két év közötti változások és rangsorok megyék vagy települések szerint.</td></tr>
+        <tr><td><code>GET /api/recipes</code></td><td>Több forrásból számított mutatók (például a turisztikai intenzitás).</td></tr>
+        <tr><td><code>GET /api/places</code></td><td>Megyék, régiók és makrorégiók profiljaikkal.</td></tr>
+        <tr><td><code>GET /api/health</code></td><td>A szolgáltatás állapota és a kiszolgált adatgeneráció.</td></tr>
+    </table></div>
+    <p>Minden útvonal elfogadja a <code>lang=ro</code> (alapértelmezett), <code>lang=en</code> vagy <code>lang=hu</code> paramétert. A teljes lista az összes paraméterrel: <a href="https://api-ins.gov2.ro/docs" target="_blank" rel="noopener">interaktív referencia</a>. A magyar elnevezések gépi fordítással készültek; ami nincs lefordítva, románul érkezik.</p>
+
+    <h3>Hogyan olvassa az adatválaszt</h3>
+    <ul>
+        <li>A <code>truncated: true</code> azt jelenti, hogy a sorok csak egy részét kapta meg. Ne készítsen belőlük rangsort vagy végösszeget: szűrjön szigorúbban vagy csoportosítson.</li>
+        <li>Az <code>unavailable: true</code> és az <code>aggregation.reason</code> azt jelenti, hogy a kért végösszeg nem számítható biztonsággal (átfedő szintek, hiányzó súlyok, az INS által cáfolt összeg). Ne számítsa ki maga a nyers sorokból.</li>
+        <li>A <code>generation.id</code> az adatok verzióját azonosítja. Tartsa minden közzétett szám mellett.</li>
+        <li>Ismeretlen oszlop vagy szűrő 400-as hibát ad; a hibás paramétereket nem hagyjuk figyelmen kívül csendben.</li>
+    </ul>
+
+    <h2 id="hu-mcp">MCP-kiszolgáló (MI-asszisztensekhez)</h2>
+    <p>Cím: <code>https://api-ins.gov2.ro/mcp</code> (Streamable HTTP, csak olvasás, kulcs nélkül). Adja hozzá <i>egyéni összekötőként</i>:</p>
+    <ul>
+        <li><b>Claude</b> (tesztelt): <i>Settings → Connectors → Add custom connector</i>. Claude Code-ban: <code>claude mcp add --transport http ins-tempo https://api-ins.gov2.ro/mcp</code></li>
+        <li><b>ChatGPT</b> (még nem tesztelt): <i>Developer mode → Add custom MCP server</i>, fizetős csomagokon.</li>
+        <li><b>Más kliensek</b>: bármely alkalmazás, amely HTTP-n keresztül távoli MCP-kiszolgálókat fogad.</li>
+        <li><a href="/mcp-connect.html"><b>Útmutató minden klienshez</b></a>: Gemini, Grok, Cursor, VS Code, Codex, OpenCode, API-k és mások.</li>
+    </ul>
+    <p>Eszközök: <code>discover_indicators</code>, <code>describe_dataset</code>, <code>find_dimension_values</code>, <code>query_data</code>, <code>compare_periods</code>, <code>rank_entities</code>, <code>run_recipe</code>, <code>get_evidence_links</code>. A kiszolgáló nem hív meg modellt, és nem futtat SQL-t vagy kódot. Minden eredmény megadja a forrását, definícióját, mértékegységét, időszakát és az adatok generációját.</p>
+    <p class="note"><b>Mit naplózunk:</b> az eszközöknek küldött argumentumokat és az eredményeiket, IP-cím és a kliens azonosítása nélkül, hogy javítsuk a válaszokat. Ne küldjön személyes vagy bizalmas adatot.</p>
+
+    <h2 id="hu-sdmx">SDMX 2.1</h2>
+<pre><code>GET /sdmx/2.1/data/INS,{kód}?startPeriod=2020&amp;endPeriod=2024
+GET /sdmx/2.1/datastructure/INS/{kód}/1.0
+GET /sdmx/2.1/dataflow/INS/{kód}/1.0</code></pre>
+    <p>A válaszok XML-ek (SDMX-ML). Az adatfolyam kódja az adatkészlet kódja, például <code>ACC102B</code>.</p>
+
+    <h2 id="hu-terms">Korlátok és tisztességes használat</h2>
+    <ul>
+        <li>A szolgáltatás ingyenes és alfa verziójú. Nem garantáljuk az elérhetőséget; az itt jelzett útvonalak új mezőket kaphatnak, de jelentésük bejelentés nélkül nem változik.</li>
+        <li>Minden IP-címnek korlátja van a kérések számára. Ha <code>429</code>-es választ kap, várjon néhány másodpercet, és próbálja újra.</li>
+        <li>Egy adatkérés legfeljebb 50 000 sort ad vissza. A nagyobb adatkészletekhez legalább egy szűrő szükséges.</li>
+        <li>Nagy mennyiségekhez töltse le a fájlokat (CSV/XLSX), ne soronként kérje.</li>
+        <li>Idézze a forrást: <i>„Sursa: INS, TEMPO-Online, &lt;cod&gt;, actualizat &lt;an&gt;. Conține informații publice în baza <a href="https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf">Licenței pentru Guvernare Deschisă v1.0</a>” (INS+ feldolgozás, ins.gov2.ro). A &lt;an&gt; az INS utolsó frissítésének éve</i>. A licencszöveg hivatalos román szövege változatlan marad.</li>
+    </ul>
+    <p>Kérdések, hibák, ötletek: <a href="mailto:cancelarie@gov2.ro">cancelarie@gov2.ro</a> vagy <a href="https://github.com/gov2-ro/tempo-ins-dump/issues/new" target="_blank" rel="noopener">GitHub</a>. Az INS+ a <a href="https://gov2.ro/" target="_blank" rel="noopener">gov2.ro</a> projektje.</p>
+</div>
+
 </main>
 </div>
 
@@ -248,8 +331,8 @@ GET /sdmx/2.1/dataflow/INS/{code}/1.0</code></pre>
     }
     function setLang(l) {
         root.setAttribute('lang', l);
-        document.getElementById('lang-label').textContent = l === 'ro' ? 'EN' : 'RO';
-        document.title = l === 'ro' ? 'API și MCP — INS+' : 'API and MCP — INS+';
+        document.getElementById('lang-label').textContent = INSLangs.next(l).toUpperCase();
+        document.title = l === 'ro' ? 'API și MCP — INS+' : l === 'hu' ? 'API és MCP — INS+' : 'API and MCP — INS+';
         buildToc(l);
     }
     // Sidebar TOC from the visible language's headings; the link of the section in view is marked.
@@ -257,13 +340,13 @@ GET /sdmx/2.1/dataflow/INS/{code}/1.0</code></pre>
     function buildToc(l) {
         var toc = document.getElementById('toc');
         var heads = document.querySelectorAll('main [data-l="' + l + '"] h2, main [data-l="' + l + '"] h3');
-        var html = '<p class="toc-title">' + (l === 'ro' ? 'Pe această pagină' : 'On this page') + '</p>';
+        var html = '<p class="toc-title">' + (l === 'ro' ? 'Pe această pagină' : l === 'hu' ? 'Ezen az oldalon' : 'On this page') + '</p>';
         heads.forEach(function (h, i) {
             if (!h.id) h.id = l + '-s' + i;
             html += '<a href="#' + h.id + '"' + (h.tagName === 'H3' ? ' class="sub"' : '') + '>' + h.textContent + '</a>';
         });
         toc.innerHTML = html;
-        toc.setAttribute('aria-label', l === 'ro' ? 'Cuprins' : 'Contents');
+        toc.setAttribute('aria-label', l === 'ro' ? 'Cuprins' : l === 'hu' ? 'Tartalom' : 'Contents');
         if (tocObserver) tocObserver.disconnect();
         if (!('IntersectionObserver' in window)) return;
         tocObserver = new IntersectionObserver(function (entries) {
@@ -283,7 +366,7 @@ GET /sdmx/2.1/dataflow/INS/{code}/1.0</code></pre>
         icons();
     });
     document.getElementById('lang-toggle').addEventListener('click', function () {
-        var l = root.getAttribute('lang') === 'ro' ? 'en' : 'ro';
+        var l = INSLangs.next(root.getAttribute('lang'));
         try { localStorage.setItem('lens_lang', l); } catch (_) {}
         setLang(l);
     });
