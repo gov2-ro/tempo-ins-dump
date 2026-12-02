@@ -57,3 +57,56 @@ def test_refusal_and_max_tokens_leave_strings_uncached(tmp_path, capsys):
             assert "retried on the next run" in capsys.readouterr().out
     assert cache == {tl.key("Total"): "Összesen", tl.key("Masculin"): "Férfi"}
     assert len(path.read_text().splitlines()) == 2
+
+
+GLOSSARY = json.loads((ROOT / "scripts" / "glossary-hu.json").read_text(encoding="utf-8"))
+
+
+def test_time_and_region_rules_need_no_model():
+    r = lambda s: tl.apply_rules(s, GLOSSARY)
+    assert r("Anul 2008") == "2008. év"
+    assert r("Trimestrul II 2020") == "2020. II. negyedév" and r("Trimestrul 3 2021") == "2021. III. negyedév"
+    assert r("Semestrul I 2019") == "2019. I. félév"
+    assert r("Luna ianuarie 2020") == "2020. január" and r("Martie 2021") == "2021. március"
+    assert r("Nord-Est") == "Nord-Est" and r("NORD-EST") == "NORD-EST"
+    assert r("Regiunea Sud-Vest Oltenia") == "Sud-Vest Oltenia régió" and r("Regiunea Centru") == "Centru régió"
+    assert r("Macroregiunea doi") == "2. makrorégió" and r("MACROREGIUNEA UNU") == "1. MAKRORÉGIÓ"
+    assert r("Total") is None and r("Anul 2008 (provizoriu)") is None and r("Vest nord") is None
+
+
+def test_rules_are_cached_with_model_rule_and_beat_stale_model_output(tmp_path, monkeypatch):
+    c = _db()
+    c.execute("INSERT INTO labels_i18n VALUES (3,'Anul 2008',NULL)")
+    db = tmp_path / "m.duckdb"
+    c.execute(f"ATTACH '{db}' AS f"); c.execute("CREATE TABLE f.labels_i18n AS SELECT * FROM labels_i18n"); c.close()
+    cache = tmp_path / "cache.jsonl"
+    cache.write_text(json.dumps({"h": tl.key("Anul 2008"), "src": "Anul 2008", "hu": "2008 év", "model": "m"}) + "\n")
+    tl.main(["--db", str(db), "--cache", str(cache), "--apply-only"])
+    rows = [json.loads(x) for x in cache.read_text().splitlines()]
+    assert rows[-1] == {"h": tl.key("Anul 2008"), "src": "Anul 2008", "hu": "2008. év", "model": "rule"}
+    assert tl.load_cache(cache)[tl.key("Anul 2008")] == "2008. év"
+
+
+def test_glossary_has_input_output_and_region_names():
+    assert "ágazati kapcsolati mérleg" in GLOSSARY["terms"]["TABELUL INTRARI - IESIRI"]
+    assert "Sud-Vest Oltenia" in GLOSSARY["keep_untranslated"]
+    prompt = tl.system_prompt(GLOSSARY)
+    assert "befektetés" in prompt and "Sud-Vest Oltenia" in prompt
+
+
+def test_retranslate_glossary_drops_matching_cache_entries(tmp_path):
+    path = tmp_path / "cache.jsonl"
+    rows = [("TABELUL INTRARI - IESIRI", "x"), ("Altceva", "y"), ("Anul 2010", "z")]
+    path.write_text("".join(json.dumps({"h": tl.key(s), "src": s, "hu": h, "model": "m"}) + "\n" for s, h in rows))
+    cache = tl.load_cache(path)
+    assert tl.drop_cached(path, cache, GLOSSARY, ["intrari - iesiri"]) == 2      # the term and the rule-covered label
+    assert list(cache) == [tl.key("Altceva")]
+    assert [json.loads(x)["src"] for x in path.read_text().splitlines()] == ["Altceva"]
+
+
+def test_usage_line_reports_stop_reason_cache_tokens_and_running_total():
+    msg = NS(stop_reason="end_turn", usage=NS(input_tokens=10, cache_creation_input_tokens=5, cache_read_input_tokens=0, output_tokens=7))
+    total = {}
+    tl.usage_line(msg, total)
+    line = tl.usage_line(msg, total)
+    assert "stop_reason=end_turn" in line and "cache_write=5" in line and "total[in=20 cache_write=10 cache_read=0 out=14]" in line

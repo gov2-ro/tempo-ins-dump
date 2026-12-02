@@ -126,6 +126,79 @@ def collect_sources(conn, matrices: list[str] | None) -> list[str]:
     return sorted(found)
 
 
+_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4}
+_MONTHS = {"ianuarie": "január", "februarie": "február", "martie": "március", "aprilie": "április", "mai": "május",
+           "iunie": "június", "iulie": "július", "august": "augusztus", "septembrie": "szeptember",
+           "octombrie": "október", "noiembrie": "november", "decembrie": "december"}
+_MACRO = {"unu": 1, "doi": 2, "trei": 3, "patru": 4}
+
+
+def _fold(t: str) -> str:
+    return t.lower().translate(str.maketrans("ăâîșțşţ", "aaistst"))
+
+
+def apply_rules(core: str, glossary: dict | None = None) -> str | None:
+    """A deterministic Hungarian text for labels that need no model (or None): time labels in ordinal-dot form
+    ("Anul 2008" -> "2008. év", "Trimestrul II 2020" -> "2020. II. negyedév", "Luna ianuarie 2020" -> "2020. január"),
+    and the development regions, which keep their Romanian official names ("Regiunea Nord-Est" -> "Nord-Est régió")."""
+    f = _fold(core)
+    m = re.fullmatch(r"anul (\d{4})", f)
+    if m:
+        return f"{m.group(1)}. év"
+    m = re.fullmatch(r"(?:trimestrul|trim\.?) (i{1,3}|iv|[1-4]) (\d{4})", f)
+    if m:
+        q = m.group(1)
+        return f"{m.group(2)}. {['I', 'II', 'III', 'IV'][(_ROMAN.get(q) or int(q)) - 1]}. negyedév"
+    m = re.fullmatch(r"semestrul (i{1,2}|[12]) (\d{4})", f)
+    if m:
+        h = m.group(1)
+        return f"{m.group(2)}. {['I', 'II'][(_ROMAN.get(h) or int(h)) - 1]}. félév"
+    m = re.fullmatch(r"(?:luna )?([a-z]+) (\d{4})", f)
+    if m and m.group(1) in _MONTHS:
+        return f"{m.group(2)}. {_MONTHS[m.group(1)]}"
+    m = re.fullmatch(r"macroregiunea (unu|doi|trei|patru)", f)
+    if m:
+        out = f"{_MACRO[m.group(1)]}. makrorégió"
+        return out.upper() if core.isupper() else out
+    regions = {_fold(r): r for r in (glossary or {}).get("development_regions", [])}
+    m = re.fullmatch(r"(?:regiunea(?: de dezvoltare)? )?([a-z\- ]+)", f)
+    if m and m.group(1).strip() in regions:
+        name = regions[m.group(1).strip()]
+        has_prefix = f.startswith("regiunea")
+        name = name.upper() if core.isupper() else name
+        return f"{name} régió" if has_prefix else name
+    return None
+
+
+def glossary_hits(src: str, glossary: dict, terms: list[str] | None = None) -> bool:
+    """True when `src` contains a glossary term (all terms when `terms` is None) as whole words."""
+    f = _fold(src)
+    keys = terms if terms is not None else [*glossary.get("terms", {}), *glossary.get("development_regions", [])]
+    return any(re.search(r"(?<!\w)" + re.escape(_fold(k)) + r"(?!\w)", f) for k in keys if k)
+
+
+def drop_cached(path: Path, cache: dict, glossary: dict, terms: list[str] | None) -> int:
+    """--retranslate-glossary: forget cached translations whose source matches a glossary term (or a rule),
+    in memory and in the JSONL file, so the next run translates them again."""
+    if not path.exists():
+        return 0
+    keep, dropped = [], 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if glossary_hits(r.get("src", ""), glossary, terms) or apply_rules(r.get("src", ""), glossary) is not None:
+            dropped += 1
+            cache.pop(r.get("h"), None)
+        else:
+            keep.append(line)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
+    tmp.replace(path)
+    return dropped
+
+
 def system_prompt(glossary: dict) -> str:
     terms = "\n".join(f"  {k} => {v}" for k, v in glossary.get("terms", {}).items())
     counties = ", ".join(f"{k} ({v})" for k, v in glossary.get("counties", {}).items())
@@ -143,6 +216,9 @@ def system_prompt(glossary: dict) -> str:
         "- Names of places and counties stay as the official Romanian names (with diacritics); do not "
         "translate or transliterate them. Hungarian county names below are for your reference only.\n"
         f"- Leave these tokens untouched: {keep}.\n"
+        "- The development regions (" + ", ".join(glossary.get("development_regions", [])) + ") keep their Romanian "
+        "names everywhere, also inside longer phrases; only the word 'Regiunea' becomes 'régió' after the name.\n"
+        "- In input-output tables 'intrări' means inputs: never 'befektetés' (investment).\n"
         "- Long texts (definitions) keep their sentence structure; do not summarise.\n"
         "- Use these fixed renderings when the term occurs:\n"
         f"{terms}\n"
@@ -203,10 +279,24 @@ def reply_text(msg, tag: str) -> str | None:
     return "".join(b.text for b in msg.content if b.type == "text")
 
 
+def usage_line(msg, total: dict) -> str:
+    """One line of stop_reason and token usage (input, cache write, cache read, output) plus the running total."""
+    u = getattr(msg, "usage", None)
+    parts = {"in": getattr(u, "input_tokens", 0) or 0, "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0,
+             "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0, "out": getattr(u, "output_tokens", 0) or 0}
+    for k, v in parts.items():
+        total[k] = total.get(k, 0) + v
+    now = " ".join(f"{k}={v}" for k, v in parts.items())
+    run = " ".join(f"{k}={v}" for k, v in total.items())
+    return f"stop_reason={msg.stop_reason} usage[{now}] total[{run}]"
+
+
 def run_sync(client, model, system, groups, cache, cache_path) -> int:
     done = 0
+    total: dict = {}
     for n, g in enumerate(groups, 1):
         msg = client.messages.create(**request_params(model, system, g))
+        print(f"  request {n}/{len(groups)}: {usage_line(msg, total)}", flush=True)
         text = reply_text(msg, f"chunk {n}")
         got = parse_reply(text, g) if text is not None else {}
         append_cache(cache_path, [(key(s), s, hu, model) for s, hu in got.items()])
@@ -294,6 +384,9 @@ def main(argv=None) -> int:
     ap.add_argument("--resume", action="store_true", help="with --batch: collect the batch already submitted")
     ap.add_argument("--apply-only", action="store_true", help="no API calls: write cached translations to the DB")
     ap.add_argument("--force", action="store_true", help="overwrite rows already translated or reviewed")
+    ap.add_argument("--retranslate-glossary", nargs="?", const="", metavar="TERMS",
+                    help="forget cached translations whose source contains a glossary term (comma list, or all "
+                         "terms when no value) or matches a rule, so fixed terms are translated again")
     ap.add_argument("--dry-run", action="store_true", help="count and estimate; no API call, no DB write")
     ap.add_argument("--price-in", type=float, default=2.0, help="USD per million input tokens (Sonnet 5.5 list price, 2026-11)")
     ap.add_argument("--price-out", type=float, default=10.0, help="USD per million output tokens (Sonnet 5.5 list price, 2026-11)")
@@ -304,10 +397,22 @@ def main(argv=None) -> int:
         sys.exit("Refusing to write the live corpus DB; pass --db <copy> (or --live).")
     conn = duckdb.connect(str(a.db), read_only=a.dry_run)
     matrices = [m.strip() for m in a.matrix.split(",")] if a.matrix else None
+    glossary = json.loads(a.glossary.read_text(encoding="utf-8"))
     cache = load_cache(a.cache)
+    if a.retranslate_glossary is not None and not a.dry_run:
+        terms = [t.strip() for t in a.retranslate_glossary.split(",") if t.strip()] or None
+        print(f"dropped {drop_cached(a.cache, cache, glossary, terms)} cached translations for re-translation")
     raws = collect_sources(conn, matrices)
     cores = sorted({split_ws(r)[1] for r in raws if r.strip()})
-    todo = [c for c in cores if key(c) not in cache]
+    ruled = {c: apply_rules(c, glossary) for c in cores}
+    ruled = {c: hu for c, hu in ruled.items() if hu is not None}
+    fresh = [(key(c), c, hu, "rule") for c, hu in ruled.items() if cache.get(key(c)) != hu]
+    if fresh and not a.dry_run:
+        append_cache(a.cache, [(h, c, hu, m) for h, c, hu, m in fresh])
+    for h, _c, hu, _m in fresh:
+        cache[h] = hu
+    todo = [c for c in cores if key(c) not in cache and c not in ruled]
+    print(f"rule-translated without a model: {len(ruled)}")
     if a.limit is not None:
         todo = todo[:a.limit]
     est = estimate(todo, a.price_in, a.price_out, a.batch)

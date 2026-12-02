@@ -112,3 +112,7 @@ Rules: county and place names stay the official Romanian names (the glossary lis
 | rețetă (indicator revizuit) | recept | low | INS+ coined term; 'átvizsgált recept' used in tool messages | |
 | granularitate | részletességi szint | medium | alt.: felbontás | |
 | generația datelor | adatgeneráció | low | INS+ technical term | |
+| intrări - ieșiri (tabel) | ágazati kapcsolati mérleg | medium | input-output table; 'intrări' is never 'befektetés' (investment); KSH: ágazati kapcsolati mérleg |
+| Anul 2008 | 2008. év | high | rule, no model: also Trimestrul II 2020 -> 2020. II. negyedév, Semestrul I 2019 -> 2019. I. félév, Luna ianuarie 2020 -> 2020. január |
+| Regiunea Nord-Est | Nord-Est régió | medium | the 8 development regions keep their Romanian names (Nord-Est, Sud-Est, Sud-Muntenia, Sud-Vest Oltenia, Vest, Nord-Vest, Centru, București-Ilfov); only 'Regiunea' becomes 'régió' |
+| Macroregiunea unu | 1. makrorégió | medium | rule: unu/doi/trei/patru -> 1.–4. |
