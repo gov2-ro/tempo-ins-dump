@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
+from app import langs
 from app.db import get_conn
 
 router = APIRouter()
@@ -35,7 +36,7 @@ def _run(recipe_id, year, areas, lang):
 
 
 @router.get("/recipes")
-def list_recipes(lang: str = Query("ro", pattern="^(ro|en)$")):
+def list_recipes(lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     from app.services.recipes import load_recipes
     return {"recipes": [{"id": r["id"], "version": r["version"], "question": r.get("question"),
                          "name": r["name"].get(lang) or r["name"]["ro"],
@@ -47,7 +48,7 @@ def list_recipes(lang: str = Query("ro", pattern="^(ro|en)$")):
 def get_recipe_result(recipe_id: str,
                       year: str = Query(None, pattern=r"^\d{4}$"),
                       areas: str = Query(None, max_length=2000, description="JSON array of county names"),
-                      lang: str = Query("ro", pattern="^(ro|en)$")):
+                      lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     """Run a reviewed recipe. Without `year`, the latest year both sources have.
     422 with `reason` when no valid result exists (year unavailable, source
     refused or capped, duplicate keys, unknown unit)."""
@@ -60,7 +61,7 @@ def get_recipe_result(recipe_id: str,
 def get_recipe_evidence(request: Request, recipe_id: str,
                         year: str = Query(None, pattern=r"^\d{4}$"),
                         areas: str = Query(None, max_length=2000),
-                        lang: str = Query("ro", pattern="^(ro|en)$"),
+                        lang: str = Query("ro", pattern=langs.LANG_PATTERN),
                         expected_generation: str = Query(
                             None, max_length=128, pattern=r"^[A-Za-z0-9._-]+$",
                             description="Refuse (409 generation_changed) unless the served data "

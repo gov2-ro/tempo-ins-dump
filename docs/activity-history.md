@@ -1,5 +1,71 @@
 # Activity History
 
+## 2026-12-02 — Hungarian (`hu`) phase 3: remaining gaps
+
+- Concept aliases in Hungarian (`concepts.json` `aliases.hu`/`generic.hu`, folded, common inflections) plus Hungarian
+  level/latest words in `concept_search.py` and the static engine (`engine/search.js`), kept equal for parity.
+- Public `dataset_notes.json` notes have `text.hu` (the notes report is unchanged: it renders ro/en only);
+  `place_service` weighting notes have `note_hu`; Ask interpolated errors, theme-overview picks, explore/place/compare
+  inline strings and `hu` links (`?lang=hu` is kept on every link that carried `?lang=en`).
+- `api.html` has a Hungarian section (`data-l="hu"`); `mcp-connect.html` and `js/mcp-connect.js` carry Hungarian
+  (`HU` table by Romanian text, `L(ro, en, hu)`), the page was re-rendered with `scripts/build-mcp-connect.mjs`.
+- Translator: rule-translated time labels and development regions (cache `model='rule'`), input-output glossary,
+  per-request usage lines, `--retranslate-glossary`.
+
+## 2026-12-02 — Hungarian translation: sample review fixes and first full run
+
+- Why: a 190-string Sonnet 5.5 sample (low effort) showed three systematic errors: development regions translated
+  inconsistently ("Sud-Muntenia" -> "Dél-Muntenia" while "Nord-Vest" stayed), year labels without the Hungarian
+  ordinal dot ("2008 év"), and "Tabelul intrari - iesiri" rendered as an investment table.
+- Fixes: the 8 regions are in `keep_untranslated` (glossary), input-output terms added, the prompt states the ordinal
+  dot, and `Anul YYYY` labels are rendered by a fixed rule (`YYYY. év`, cache model `rule`), never sent to the model.
+  `run_sync` prints each request's stop reason and token usage. Test: `test_year_labels_are_rendered_by_rule_without_the_model`.
+- Measured: the sample used ~12% more output tokens than the script's estimate. The full batch (134 requests) ran on a
+  copy of metadata.duckdb in `/opt/tempo/scratch/hu-20261202/` (VPS), never on the live corpus; 1,301 strings came back
+  rejected (whole chunks, alphabetically adjacent) and are retried synchronously so the stop reason is visible.
+
+## 2026-12-02 — Hungarian (`hu`) phase 2: full interface
+
+- All 409 `messages.py` keys, the recipe/links/scope text tables, Ask fixed notices, recipe and concept names,
+  place KPI labels (`place_kpi_config.json` `*_hu`, passed through `place_service._hu`) and the page dictionaries
+  (`static/js/i18n-hu.js`: explore, places, place, compare, number, dims, dashboard, utils, Ask) are Hungarian.
+  `lang_signal` detects Hungarian questions (ő/ű and hint words; ro/en results unchanged).
+- `langs.js` and `i18n-hu.js` now load before `utils.js` on every page (utils builds its tables at load).
+  `withFallback` always creates `hu` (Romanian per missing key).
+- `scripts/translate-labels-hu.py` also translates `sdmx_codes.display_label_ro` labels that have no `labels_i18n`
+  row (556 on the VPS dry-run) and leaves a chunk uncached on `refusal`/`max_tokens`.
+- Terminology list for a native reviewer: `docs/i18n/hu-glossary-review.md` (kept equal to
+  `scripts/glossary-hu.json` by a test).
+- Not done: Hungarian SSR/pre-rendered pages and hreflang (labels and doubled static output), the docs pages
+  (api, mcp-connect, notes). See BACKLOG.
+
+## 2026-12-02 — Hungarian (`hu`) as a third language
+
+- Why: the owner wants a Hungarian interface next to ro (default) and en. INS publishes no Hungarian, so `hu`
+  metadata is machine-translated; the Hungarian reader in Romania reads Romanian where `hu` is missing (never English).
+- Registry: `app/langs.py` (`SUPPORTED_LANGS`, `norm`, `pick`, `sql_text`) and `app/static/js/langs.js`
+  (`INSLangs`); `tests/test_hu_lang.py` keeps the two lists equal. The language toggle cycles ro -> en -> hu and shows
+  the code of the language it switches to (the existing label convention). `<html lang>` follows the choice.
+- Serving: `*_hu` columns are read through `langs.sql_text`, which falls back to the Romanian column and also when
+  the corpus has no `*_hu` column yet (an unmigrated corpus keeps working). hu responses carry `machine_translated`
+  (dataset detail) and the page footer shows a short automatic-translation notice in hu.
+- Texts: `app/static/js/i18n-hu.js` (bar, chrome, core dashboard strings), insight sentence templates, number
+  format (1 234 567,8), headline config, 45 tool messages in `services/tools/messages_hu.py`. Every untranslated
+  key reads Romanian (`INSLangs.withFallback`, `messages.tx`). Codes and enum values never change with `lang`.
+- Storage and script: `scripts/translate-labels-hu.py` (+ `scripts/glossary-hu.json`) fills `labels_i18n.label_hu`,
+  `sdmx_codes.display_label_hu`, `matrices.matrix_name_hu/definitie_hu`, `contexts.context_name_hu`, with
+  `label_hu_source`/`hu_source = 'mt'`. It works on a copy of metadata.duckdb, caches by sha1 of the stripped string
+  (`data/i18n/hu-cache.jsonl`), re-applies leading indentation from the source, validates digits and ids. Not run
+  here. The weekly pipeline keeps the Hungarian: `build-i18n-dictionary.py` snapshots `label_hu`/`label_hu_source` before it
+  recreates `labels_i18n`, restores them, and copies them to `sdmx_codes.display_label_hu`; `11-build-sdmx-codes.py` now
+  inserts by column name (the extra `*_hu` columns would have broken its positional INSERT). `matrices`/`contexts` are
+  updated in place by the per-matrix path, so `update-pipeline.py` does not drop them. A rebuild of `sdmx_codes`
+  without --matrix is followed by build-i18n (phase B order) which refills `display_label_hu`.
+- Decisions: attribution/licence wording stays Romanian for hu (official text); the TEMPO link stays ro/en; the
+  static docs pages (api, mcp-connect, notes) stay ro/en and show Romanian to hu readers; Ask internal notices for hu
+  are the Romanian ones, the model answers in Hungarian; SSR pre-rendered pages and the static build's `/en.html`
+  have no hu variant yet (see BACKLOG).
+
 ## 2026-12-01 — Static site: dataset-v2.html?code=X serves the pre-rendered page
 
 - Why: the owner saw a curated note on localhost that ins.gov2.ro did not show (TUR105E_localitate, "Cuprinde doar

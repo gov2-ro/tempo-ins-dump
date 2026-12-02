@@ -30,14 +30,18 @@ CONCEPTS_PATH = Path(__file__).resolve().parent.parent / "data" / "concepts.json
 
 _LEVEL_WORDS = {
     "county": ["judet", "judete", "judetul", "judetului", "judetelor", "pe judete",
-               "county", "counties", "by county"],
+               "county", "counties", "by county",
+               "megye", "megyek", "megyei", "megyeben", "megyenkent", "megyek szerint"],
     "region": ["regiune", "regiuni", "regiunea", "regiunile", "regiuni de dezvoltare",
-               "region", "regions", "by region"],
+               "region", "regions", "by region",
+               "regio", "regiok", "regionkent", "fejlesztesi regio"],
     "national": ["national", "nationala", "romania", "tara", "pe tara", "national level",
-                 "country", "nationwide"],
+                 "country", "nationwide",
+                 "orszagos", "orszag", "orszagosan"],
 }
 _LATEST_WORDS = ["ultimul an", "cel mai recent", "cele mai recente", "recent", "acum", "azi",
-                 "latest", "most recent", "current", "now"]
+                 "latest", "most recent", "current", "now",
+                 "legutobbi", "legfrissebb", "jelenleg", "utolso ev"]
 _CITY_WORDS = ["oras", "orasul", "municipiul", "municipiu", "city", "town"]
 # County seats whose name differs from (and contains) the county name.
 _CITY_OF_COUNTY = {"cluj napoca": "cluj", "targu mures": "mures", "drobeta turnu severin": "mehedinti",
@@ -180,7 +184,7 @@ def match_concepts(text: str, lang: str = "ro") -> list[dict]:
     for c in load_concepts():
         best = None
         for kind in ("aliases", "generic"):
-            for lg in ("ro", "en"):
+            for lg in ("ro", "en", "hu"):
                 for a in (c.get(kind) or {}).get(lg, []):
                     fa = fold(a)
                     if _has(text, fa):
@@ -264,7 +268,7 @@ def _href(code: str, lang: str, filters: dict | None = None) -> str:
     h = f"/dataset-v2.html?code={quote(code)}"
     if filters:
         h += "&f=" + quote(json.dumps(filters, ensure_ascii=False, separators=(",", ":")))
-    return h + ("&lang=en" if lang == "en" else "")
+    return h + (f"&lang={lang}" if lang in ("en", "hu") else "")
 
 
 def recipe_card(conn, concept: dict, parsed: dict, lang: str, alias=None, generic=False) -> dict | None:
@@ -289,8 +293,8 @@ def recipe_card(conn, concept: dict, parsed: dict, lang: str, alias=None, generi
             params["year"] = str(year)
         else:
             notes.append("period_unavailable")
-    if lang == "en":
-        params["lang"] = "en"
+    if lang in ("en", "hu"):
+        params["lang"] = lang
     from urllib.parse import urlencode
     pick = lambda d: d.get(lang) or d["ro"]
     return {"id": concept["id"], "question": concept.get("question"), "name": pick(concept["name"]),

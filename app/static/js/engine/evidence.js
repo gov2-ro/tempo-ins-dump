@@ -104,7 +104,7 @@ function attribution(sources, lang) {
         reuse_terms: 'OGL-ROU-1.0',
         reuse_terms_url: LICENCE_URL,
         citation: sentences.map(s => `${s}.`).join(' ')
-            + (lang === 'en' ? ` Accessed ${today} via INS+.` : ` Accesat ${today} prin INS+.`),
+            + (lang === 'en' ? ` Accessed ${today} via INS+.` : lang === 'hu' ? ` Elérve: ${today}, INS+ útján.` : ` Accesat ${today} prin INS+.`),
     };
 }
 

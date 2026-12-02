@@ -118,6 +118,29 @@ _TX = {
         "describe": "Citește coloanele, valorile și subseturile setului de date.",
     },
 }
+_TX["hu"] = {
+    "ok": "{n} hivatkozás ehhez a kijelöléshez, a(z) {gid} generációhoz kötve.",
+    "scope": "Hivatkozások a kijelöléshez; létrehozásukhoz nem kérdeztünk le adatot.",
+    "dataset": "Az adatkészlet oldala ennek a kijelölésnek a szűrőivel (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_dataset": "Ennek a kijelölésnek az API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "csv": "A szűrőknek megfelelő nyers megfigyelések CSV-je (élő újrafuttatás az aktuális adatokon). Nem az aggregált eredmény, és aggregálási rögzítések nem érvényesek rá.",
+    "recipe_page": "A recept összehasonlító oldala erre az évre és ezekre a területekre (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_recipe": "A recepteredmény API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "period_page": "Az adatkészlet oldala ennek a kijelölésnek a szűrőivel (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_period": "Az entitásonkénti változások API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "evidence": "Bizonyítékcsomag (ZIP) ehhez a kijelöléshez. A(z) {gid} generációra ellenőrzött pillanatkép: 409 generation_changed hibával elutasítjuk, ha a kiszolgált adatok már nem az a generáció.",
+    "changed": "Az adatok generációja megváltozott: az eredményt a(z) {expected} generáción számítottuk, de a webhely most a(z) {served} generációt szolgálja ki. Hivatkozás nem készült, mert az aktuális adatokat az idézett válaszként mutatná. Futtassa újra a kijelölést az aktuális adatok idézéséhez.",
+    "retry": "Futtassa újra az eredeti lekérdezést az aktuális generáción, majd kérjen hivatkozásokat az eredmény generációazonosítójával.",
+    "too_long": "A kijelölés hivatkozásai {n} bájtot érnek el; a korlát {max}. A szűrőket soha nem rövidítjük és nem hagyjuk el, hogy beférjenek.",
+    "areas_long": "A területlista JSON-ként {n} karakter; a receptútvonalak legfeljebb {max} karaktert fogadnak el. A területeket soha nem hagyjuk el, hogy beférjenek.",
+    "narrow": "Válasszon kevesebb szűrőértéket, oszlopot vagy területet, vagy idézzen több kisebb kijelölést.",
+    "no_time": "A(z) {code} adatkészletnek nincs TIME_PERIOD oszlopa, ezért az időszakok nem hasonlíthatók össze.",
+    "unknown_recipe": "Nincs {id!r} recept. Elérhető receptek: {ids}.",
+    "r_unknown": "Keresse meg a megfelelő receptet fogalom alapján.",
+    "empty": "Az üres értéklistájú szűrők nem jelentenek megszorítást, és kimaradnak a normalizált kijelölésből és a hivatkozásokból.",
+    "empty_areas": "Az üres területlista az összes területet jelenti, és null-ra normalizálódik.",
+    "describe": "Olvassa el az adatkészlet oszlopait, értékeit és részkészleteit.",
+}
 
 
 def _url(path: str, params: list[tuple[str, str]]) -> str:
@@ -129,8 +152,8 @@ def recipe_page_url(recipe: str, year, areas, lang: str) -> str:
     params = [("recipe", recipe), ("year", year)]
     if areas:
         params.append(("areas", C.dumps(areas)))
-    if lang == "en":
-        params.append(("lang", "en"))
+    if lang in ("en", "hu"):
+        params.append(("lang", lang))
     return _url("/compare.html", params)
 
 
@@ -193,7 +216,7 @@ def _dataset(ctx, sel, gid: str):
         pub = [("value_source", sel.value_source)]
     fj, gj = C.dumps(filters), C.dumps(norm["group_by"])
     code = quote(sel.dataset, safe="")
-    en = [("lang", "en")] if lang == "en" else []
+    en = [("lang", lang)] if lang in ("en", "hu") else []
     links = [
         _link("dataset", C.dataset_page(sel.dataset, lang, filters or None), tx["dataset"],
               "live_rerun"),
@@ -223,8 +246,8 @@ def _period_changes(ctx, sel, gid: str):
               ("metric", sel.metric), ("order", sel.order), ("top_k", str(sel.top_k))]
     if sel.entity_class != "all":           # the default class adds nothing to a link
         params.append(("entity_class", sel.entity_class))
-    if lang == "en":
-        params.append(("lang", "en"))
+    if lang in ("en", "hu"):
+        params.append(("lang", lang))
     links = [
         _link("dataset", C.dataset_page(sel.dataset, lang, filters or None), tx["period_page"],
               "live_rerun"),
@@ -262,7 +285,7 @@ def _recipe(ctx, sel, gid: str):
             "unavailable", "link_too_long",
             tx["areas_long"].format(n=len(aj), max=RECIPE_AREAS_MAX_CHARS),
             recovery=[C.recovery("narrow", tx["narrow"])])
-    base = [("year", sel.year)] + ([("areas", aj)] if aj else []) + ([("lang", "en")] if lang == "en" else [])
+    base = [("year", sel.year)] + ([("areas", aj)] if aj else []) + ([("lang", lang)] if lang in ("en", "hu") else [])
     rid = quote(sel.recipe, safe="")
     links = [
         _link("dataset", recipe_page_url(sel.recipe, sel.year, areas, lang),

@@ -23,8 +23,8 @@ MAX_GROUP_COLUMNS = 8
 MAX_AREAS = 60
 VALUE_COLUMN = "OBS_VALUE"
 
-Lang = Annotated[Literal["ro", "en"], Field(
-    description="Language of the messages, warnings and labels (ro or en): the user's language. "
+Lang = Annotated[Literal["ro", "en", "hu"], Field(
+    description="Language of the messages, warnings and labels (ro, en or hu; hu falls back to ro where untranslated): the user's language. "
                 "Codes, ids, filters and values do not change with it.")]
 DatasetCode = Annotated[StrictStr, Field(
     min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_]+$",

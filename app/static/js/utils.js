@@ -158,6 +158,9 @@ const CHROME_A11Y = {
     en: { 'sidebar-toggle': 'Quick navigate', 'search-trigger': 'Search datasets',
           'about-btn': 'About', 'theme-toggle': 'Toggle light/dark theme',
           'lang-toggle': 'Switch language', 'sidebar-close': 'Close', 'back-btn': 'Back to explore' },
+    hu: { 'sidebar-toggle': 'Gyorsnavigáció', 'search-trigger': 'Adatkészletek keresése',
+          'about-btn': 'Rólunk', 'theme-toggle': 'Világos/sötét téma váltása',
+          'lang-toggle': 'Nyelv váltása', 'sidebar-close': 'Bezárás', 'back-btn': 'Vissza a böngészéshez' },
 };
 function localizeChrome(lang) {
     const names = CHROME_A11Y[lang] || CHROME_A11Y.ro;
@@ -169,14 +172,14 @@ function localizeChrome(lang) {
     }
     const places = document.querySelector('.topbar-right a[href="/places"]');
     if (places) {
-        const t = lang === 'en' ? 'Places' : 'Locuri';
+        const t = { en: 'Places', hu: 'Helyek' }[lang] || 'Locuri';
         places.setAttribute('aria-label', t);
         places.title = t;
         const lab = places.querySelector('.tb-label');
         if (lab) lab.textContent = t;
     }
     const ask = document.querySelector('.topbar-right a[href="/ask.html"]');
-    if (ask) ask.setAttribute('aria-label', lang === 'en' ? 'Ask AI' : 'Întreabă AI');
+    if (ask) ask.setAttribute('aria-label', { en: 'Ask AI', hu: 'Kérdezze az MI-t' }[lang] || 'Întreabă AI');
 }
 
 /** Compact axis number: 1234567 -> "1,2 mil." / "1.2M". Ticks only; tooltips keep full values. */
@@ -186,7 +189,9 @@ function formatCompact(val, lang = 'ro') {
     const a = Math.abs(n);
     const units = lang === 'en'
         ? [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
-        : [[1e12, ' tril.'], [1e9, ' mld.'], [1e6, ' mil.'], [1e3, ' K']];
+        : lang === 'hu'
+            ? [[1e12, ' billió'], [1e9, ' milliárd'], [1e6, ' millió'], [1e3, ' ezer']]
+            : [[1e12, ' tril.'], [1e9, ' mld.'], [1e6, ' mil.'], [1e3, ' K']];
     for (const [div, suf] of units) {
         if (a >= div) {
             const v = n / div;
@@ -216,6 +221,7 @@ const CHART_TYPE_LABELS = {
           scatter: 'Scatter', radar: 'Radar', bubble: 'Bubbles', small_multiples: 'Small multiples',
           table: 'Table', sunburst: 'Sunburst', slope: 'Slope', bump: 'Rank' },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(CHART_TYPE_LABELS, window.INSHu?.chartTypes);
 function chartTypeLabel(type, lang = 'ro') {
     const t = (CHART_TYPE_LABELS[lang] || CHART_TYPE_LABELS.ro)[type];
     if (t) return t;
@@ -227,7 +233,7 @@ function chartTypeLabel(type, lang = 'ro') {
 function currentLang() {
     try {
         const l = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang');
-        return l === 'en' ? 'en' : 'ro';
+        return window.INSLangs ? INSLangs.norm(l) : (l === 'en' ? 'en' : 'ro');
     } catch (e) { return 'ro'; }
 }
 /** Value-axis tick label: compact, locale-aware. Tooltips keep formatNumber's full value. */
@@ -307,6 +313,7 @@ const AGG_I18N = {
                              unweighted_mean: 'unweighted mean', none: '' } },
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(AGG_I18N, window.INSHu?.agg);
 
 function _escHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -323,7 +330,9 @@ function aggReasonText(src, lang = 'ro', { kind = 'total', dimType = null } = {}
         const [a, b] = src.between || ['?', '?'];
         return lang === 'en'
             ? `The series has a break between ${a} and ${b}; the change is not computed across it.`
-            : `Seria are o ruptură între ${a} și ${b}; schimbarea nu se calculează peste ea.`;
+            : lang === 'hu'
+                ? `A sorozatban törés van ${a} és ${b} között; a változást nem számítjuk át rajta.`
+                : `Seria are o ruptură între ${a} și ${b}; schimbarea nu se calculează peste ea.`;
     }
     const fn = t.reasons[src && src.reason];
     const why = fn ? fn(dimType) : t.fallback;
@@ -368,7 +377,9 @@ function scopeNote(scope, lang = 'ro') {
     const covered = r.covered.map(span).join(', '), missing = gaps.map(span).join(', ');
     return lang === 'en'
         ? `Ages ${covered}${missing ? ` (${missing} not included)` : ''}`
-        : `Vârste ${covered} ani${missing ? ` (fără ${missing})` : ''}`;
+        : lang === 'hu'
+            ? `${covered} évesek${missing ? ` (nélkül: ${missing})` : ''}`
+            : `Vârste ${covered} ani${missing ? ` (fără ${missing})` : ''}`;
 }
 
 function scopeNoteHTML(scope, lang = 'ro') {
@@ -384,6 +395,7 @@ const SOURCE_CAVEAT_I18N = {
     en: { source_total_unchecked: ['sum not checked with INS', 'Our sum; not yet compared with the total that INS publishes.'],
           no_source_total: ['INS publishes no total', 'Our sum; INS publishes no total for this breakdown, so we cannot compare it.'] },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(SOURCE_CAVEAT_I18N, window.INSHu?.caveat);
 
 function sourceCaveat(src, lang = 'ro') {
     const code = src?.source_check?.reason
@@ -433,6 +445,7 @@ const SEARCH_I18N = {
         other: 'Other datasets', county: 'county',
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(SEARCH_I18N, window.INSHu?.search);
 
 /** Render /api/search into `container`. Concept items open their dataset with
  *  the parsed selection; family items call `onOpenCode(code)`. Every clickable

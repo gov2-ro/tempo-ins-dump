@@ -10,17 +10,17 @@ function alignToYears(seriesData, years) {
 
 // Display metadata for the server's stable theme ids (place_service.PLACE_THEMES).
 const THEMES = [
-  { id: 'demografie',  label: 'Demografie',           label_en: 'Population',         icon: '👥',
+  { id: 'demografie',  label: 'Demografie',           label_en: 'Population', label_hu: 'Demográfia',         icon: '👥',
     kpi_keys: ['resident_population', 'birth_rate', 'death_rate'] },
-  { id: 'munca',       label: 'Forță de muncă',       label_en: 'Labour',             icon: '💼',
+  { id: 'munca',       label: 'Forță de muncă',       label_en: 'Labour', label_hu: 'Munkaerőpiac',             icon: '💼',
     kpi_keys: ['registered_unemployment_rate', 'net_monthly_wage'] },
-  { id: 'economie',    label: 'Economie',             label_en: 'Economy',            icon: '📈', kpi_keys: [] },
-  { id: 'educatie',    label: 'Educație',             label_en: 'Education',          icon: '🎓', kpi_keys: [] },
-  { id: 'sanatate',    label: 'Sănătate',             label_en: 'Health',             icon: '🏥', kpi_keys: [] },
-  { id: 'agricultura', label: 'Agricultură',          label_en: 'Agriculture',        icon: '🌾', kpi_keys: [] },
-  { id: 'industrie',   label: 'Industrie',            label_en: 'Industry',           icon: '🏭', kpi_keys: [] },
-  { id: 'turism',      label: 'Turism',               label_en: 'Tourism',            icon: '🏨', kpi_keys: [] },
-  { id: 'durabila',    label: 'Dezvoltare durabilă',  label_en: 'Sustainable development', icon: '🌱', kpi_keys: [] },
+  { id: 'economie',    label: 'Economie',             label_en: 'Economy', label_hu: 'Gazdaság',            icon: '📈', kpi_keys: [] },
+  { id: 'educatie',    label: 'Educație',             label_en: 'Education', label_hu: 'Oktatás',          icon: '🎓', kpi_keys: [] },
+  { id: 'sanatate',    label: 'Sănătate',             label_en: 'Health', label_hu: 'Egészségügy',             icon: '🏥', kpi_keys: [] },
+  { id: 'agricultura', label: 'Agricultură',          label_en: 'Agriculture', label_hu: 'Mezőgazdaság',        icon: '🌾', kpi_keys: [] },
+  { id: 'industrie',   label: 'Industrie',            label_en: 'Industry', label_hu: 'Ipar',           icon: '🏭', kpi_keys: [] },
+  { id: 'turism',      label: 'Turism',               label_en: 'Tourism', label_hu: 'Turizmus',            icon: '🏨', kpi_keys: [] },
+  { id: 'durabila',    label: 'Dezvoltare durabilă',  label_en: 'Sustainable development', label_hu: 'Fenntartható fejlődés', icon: '🌱', kpi_keys: [] },
 ];
 
 const PLACE_UI = {
@@ -59,6 +59,7 @@ const PLACE_UI = {
               group_missing: 'data missing for one sex' },
           between: 'between', reconstructed: 'reconstructed', reconstructedTitle: 'Reconstructed from weights INS publishes (see the note)', sourceTotalTitle: 'The total INS publishes (see the note)', },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(PLACE_UI, window.INSHu?.place);   // hu: Romanian wherever not translated
 
 class PlaceProfileApp {
     constructor() {
@@ -70,7 +71,7 @@ class PlaceProfileApp {
         this.comparisonData = {};
         this.sparklines = [];
         this.allPlaces = null;
-        this.lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro';
+        this.lang = INSLangs.current();
         this.theme = document.documentElement.getAttribute('data-theme') || 'dark';
     }
 
@@ -92,7 +93,7 @@ class PlaceProfileApp {
             document.getElementById('theme-icon-moon').style.display = t === 'light' ? '' : 'none';
         };
         applyThemeIcons(this.theme);
-        document.getElementById('lang-label').textContent = this.lang === 'ro' ? 'EN' : 'RO';
+        document.getElementById('lang-label').textContent = INSLangs.next(this.lang).toUpperCase();
 
         document.getElementById('theme-toggle').addEventListener('click', () => {
             this.theme = this.theme === 'dark' ? 'light' : 'dark';
@@ -105,10 +106,10 @@ class PlaceProfileApp {
         document.getElementById('lang-toggle').addEventListener('click', () => {
             this.lang = document.getElementById('lang-label').textContent.toLowerCase();
             localStorage.setItem('lens_lang', this.lang);
-            document.getElementById('lang-label').textContent = this.lang === 'ro' ? 'EN' : 'RO';
+            document.getElementById('lang-label').textContent = INSLangs.next(this.lang).toUpperCase();
             document.documentElement.setAttribute('lang', this.lang);
             const url = new URL(location.href);
-            if (this.lang === 'en') url.searchParams.set('lang', 'en');
+            if (this.lang !== 'ro') url.searchParams.set('lang', this.lang);
             else url.searchParams.delete('lang');
             history.replaceState(null, '', url);
             this._applyLangStrings();
@@ -122,7 +123,7 @@ class PlaceProfileApp {
     _applyLangStrings() {
         const t = this.ui;
         document.documentElement.lang = this.lang;
-        document.getElementById('comparison-section-title').textContent = this.lang === 'en' ? 'Comparison' : 'Comparație';
+        document.getElementById('comparison-section-title').textContent = this.lang === 'en' ? 'Comparison' : this.lang === 'hu' ? 'Összehasonlítás' : 'Comparație';
         const themesTitle = document.getElementById('section-title-themes');
         if (themesTitle) themesTitle.textContent = t.themes;
         const navInput = document.getElementById('place-nav-input');
@@ -285,9 +286,9 @@ class PlaceProfileApp {
     }
 
     // ---- KPI helpers (language-aware labels, dates, units, change) ----
-    _kl(kpi) { return this.lang === 'en' ? (kpi.label_en || kpi.label) : kpi.label; }
-    _ku(kpi) { return this.lang === 'en' ? (kpi.unit_en || kpi.unit) : kpi.unit; }
-    _locale() { return this.lang === 'en' ? 'en-GB' : 'ro-RO'; }
+    _kl(kpi) { return this.lang === 'en' ? (kpi.label_en || kpi.label) : this.lang === 'hu' ? (kpi.label_hu || kpi.label) : kpi.label; }
+    _ku(kpi) { return this.lang === 'en' ? (kpi.unit_en || kpi.unit) : this.lang === 'hu' ? (kpi.unit_hu || kpi.unit) : kpi.unit; }
+    _locale() { return { en: 'en-GB', hu: 'hu-HU' }[this.lang] || 'ro-RO'; }
 
     _fmtValue(kpi, v) {
         if (v == null) return '—';
@@ -328,7 +329,7 @@ class PlaceProfileApp {
 
     _methodNote(kpi) {
         const m = kpi.method || {};
-        return (this.lang === 'en' ? m.note_en : m.note) || '';
+        return (this.lang === 'en' ? m.note_en : this.lang === 'hu' ? (m.note_hu || m.note) : m.note) || '';
     }
 
     _renderKPIs() {
@@ -345,13 +346,13 @@ class PlaceProfileApp {
                 ? `<span class="kpi-badge stale" title="${_esc(t.staleTitle)} ${_esc(kpi.source_latest_period)}">${_esc(t.stale)}</span>` : '';
             const note = this._methodNote(kpi);
             const src = kpi.source || {};
-            const srcTitle = (this.lang === 'en' ? src.title_en : src.title) || '';
-            const def = (this.lang === 'en' ? kpi.definition_en : kpi.definition) || '';
+            const srcTitle = (this.lang === 'en' ? src.title_en : this.lang === 'hu' ? (src.title_hu || src.title) : src.title) || '';
+            const def = (this.lang === 'en' ? kpi.definition_en : this.lang === 'hu' ? (kpi.definition_hu || kpi.definition) : kpi.definition) || '';
             return `
                 <div class="kpi-card ${i === this.activeKpiIndex ? 'active' : ''}"
                      data-kpi-index="${i}" data-kpi-key="${_esc(kpi.key)}"
                      title="${_esc(def)}">
-                    <button type="button" class="kpi-select" aria-label="${_esc(this._kl(kpi))} — ${this.lang === 'en' ? 'compare' : 'compară'}" onclick="app._compareKpi(${i})">
+                    <button type="button" class="kpi-select" aria-label="${_esc(this._kl(kpi))} — ${this.lang === 'en' ? 'compare' : this.lang === 'hu' ? 'összehasonlítás' : 'compară'}" onclick="app._compareKpi(${i})">
                     <div class="kpi-label">${_esc(this._kl(kpi))}</div>
                     <div>
                         <span class="kpi-value">${this._fmtValue(kpi, kpi.value)}</span>
@@ -362,10 +363,10 @@ class PlaceProfileApp {
                     <div class="kpi-badges">${this._methodBadge(kpi)}${staleHtml}</div>
                     <div class="kpi-sparkline" id="kpi-spark-${i}"></div>
                     ${this._sparkRange(kpi.sparkline)}
-                    <span class="kpi-actions"><span>${this.lang === 'en' ? 'Compare' : 'Compară'} ↓</span></span>
+                    <span class="kpi-actions"><span>${this.lang === 'en' ? 'Compare' : this.lang === 'hu' ? 'Összehasonlítás' : 'Compară'} ↓</span></span>
                     </button>
                     <div class="kpi-source" title="${_esc(srcTitle)}">${_esc(t.source)}: <a href="${this._sourceUrl(kpi)}">${_esc(src.code || '')} ↗</a></div>
-                    ${note || def ? `<details class="kpi-method"><summary>${this.lang === 'en' ? 'Definition & method' : 'Definiție și metodă'}</summary><p>${_esc(def)} ${_esc(note)}</p></details>` : ''}
+                    ${note || def ? `<details class="kpi-method"><summary>${this.lang === 'en' ? 'Definition & method' : this.lang === 'hu' ? 'Definíció és módszer' : 'Definiție și metodă'}</summary><p>${_esc(def)} ${_esc(note)}</p></details>` : ''}
                 </div>`;
         }).join('');
 
@@ -373,7 +374,7 @@ class PlaceProfileApp {
         const omEl = document.getElementById('kpi-omitted');
         if (omEl) {
             omEl.innerHTML = om.length
-                ? `${_esc(t.omitted)} ` + om.map(o => `${_esc(this.lang === 'en' ? (o.label_en || o.label) : o.label)}`
+                ? `${_esc(t.omitted)} ` + om.map(o => `${_esc(this.lang === 'en' ? (o.label_en || o.label) : this.lang === 'hu' ? (o.label_hu || o.label) : o.label)}`
                     + ` (${_esc(t.omittedReasons[o.reason] || o.reason)}${o.bounds ? `; ${_esc(t.between)} ${o.bounds[0]}–${o.bounds[1]}` : ''})`).join('; ')
                 : '';
         }
@@ -387,7 +388,7 @@ class PlaceProfileApp {
 
     _sourceUrl(kpi) {
         const code = kpi.source?.dataset || kpi.source?.code;
-        return `/dataset/${encodeURIComponent(code || '')}?place=${encodeURIComponent(`${this.data.place.type}:${this.data.place.slug}`)}${this.lang === 'en' ? '&lang=en' : ''}`;
+        return `/dataset/${encodeURIComponent(code || '')}?place=${encodeURIComponent(`${this.data.place.type}:${this.data.place.slug}`)}${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
     }
 
     _sparkRange(series) {
@@ -465,7 +466,7 @@ class PlaceProfileApp {
         for (const theme of THEMES) {
             const list = datasets.filter(d => d.theme === theme.id);
             const kpis = theme.kpi_keys.map(key => this.data.kpis.find(k => k.key === key)).filter(Boolean);
-            if (list.length || kpis.length) groups.push({...theme, label: en ? theme.label_en : theme.label, list, kpis});
+            if (list.length || kpis.length) groups.push({...theme, label: en ? theme.label_en : this.lang === 'hu' ? (theme.label_hu || theme.label) : theme.label, list, kpis});
         }
         const other = new Map();
         for (const d of datasets) {
@@ -479,7 +480,7 @@ class PlaceProfileApp {
         groups.push(...other.values());
         if (!groups.some(g => g.id === this.activeThemeId)) this.activeThemeId = 'general';
         const nav = document.getElementById('county-theme-tabs');
-        nav.setAttribute('aria-label',en ? 'Themes' : 'Teme');
+        nav.setAttribute('aria-label',en ? 'Themes' : this.lang === 'hu' ? 'Témák' : 'Teme');
         if (!this._themeTabsObserver) {
             this._themeTabsObserver = new ResizeObserver(() => document.documentElement.style.setProperty('--county-tabs-h',`${nav.offsetHeight}px`));
             this._themeTabsObserver.observe(nav);
@@ -510,7 +511,7 @@ class PlaceProfileApp {
                     <div class="mini-chart-canvas" id="mini-${g.id}-${i}" data-kpi-index="${i}"></div>
                     ${this._sparkRange(kpi.sparkline)}
                     <div class="mini-chart-stat">${this._fmtValue(kpi,kpi.value)} ${_esc(this._ku(kpi))} · ${_esc(kpi.period || '')}${kpi.method?.approximation ? ` · ${_esc(this.ui.approx)}` : ''}</div>
-                    <span class="kpi-actions">${en ? 'Compare' : 'Compară'} ↓</span></button>
+                    <span class="kpi-actions">${en ? 'Compare' : this.lang === 'hu' ? 'Összehasonlítás' : 'Compară'} ↓</span></button>
                     <div class="kpi-source">${_esc(this.ui.source)}: <a href="${this._sourceUrl(kpi)}">${_esc(kpi.source?.code || '')} ↗</a></div></div>`;
             }).join('');
             return `<section class="theme-section hidden" role="tabpanel" id="theme-${g.id}" aria-labelledby="county-tab-${g.id}">

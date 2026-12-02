@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ValidationError, create_model
 
+from app import langs
 from app.services import generation
 from app.services.tools import messages as M
 from app.services.tools import chart
@@ -203,7 +204,7 @@ def precheck(name: str, arguments) -> dict | None:
     work: an adapter uses it to refuse a bad call before it takes an execution slot."""
     spec = TOOLS.get(name)
     lang = arguments.get("lang") if isinstance(arguments, dict) else None
-    ctx = ToolContext(conn=None, lang=lang if lang in ("ro", "en") else "ro",
+    ctx = ToolContext(conn=None, lang=langs.norm(lang),
                       generation=generation.current(), request_id=uuid.uuid4().hex[:12])
     tool = str(name)[:64]
 
@@ -243,7 +244,7 @@ def call_tool(name: str, arguments, *, conn=None) -> dict:
     request_id = uuid.uuid4().hex[:12]
     gen0 = generation.current()
     lang = arguments.get("lang") if isinstance(arguments, dict) else None
-    ctx = ToolContext(conn=None, lang=lang if lang in ("ro", "en") else "ro",
+    ctx = ToolContext(conn=None, lang=langs.norm(lang),
                       generation=gen0, request_id=request_id)
     tool = str(name)[:64]
     spec = TOOLS.get(name)

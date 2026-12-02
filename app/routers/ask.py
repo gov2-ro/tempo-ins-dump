@@ -113,8 +113,8 @@ class AskRequest(BaseModel):
     api_key: str | None = Field(default=None, max_length=400)
     debug: bool = False   # honoured only when the server runs with TEMPO_ASK_DEBUG
     # The language the site is shown in. It decides only a question that shows no language of its
-    # own (answer_check.resolve_lang); with neither, tool prose stays Romanian. Anything but ro/en is a 422.
-    lang: Literal["ro", "en"] | None = None
+    # own (answer_check.resolve_lang); with neither, tool prose stays Romanian. Anything but ro/en/hu is a 422.
+    lang: Literal["ro", "en", "hu"] | None = None
 
 
 @router.get("/ask/config")

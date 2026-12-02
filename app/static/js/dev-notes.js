@@ -18,7 +18,7 @@ const DevNotes = (() => {
     const lang = () => {
         let l = 'ro';
         try { l = new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro'; } catch (e) { /* ignore */ }
-        return l === 'en' ? 'en' : 'ro';
+        return l === 'en' ? 'en' : 'ro';      // dev notes are ro/en only: hu reads ro
     };
 
     function load() {

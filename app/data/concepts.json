@@ -14,11 +14,13 @@
    },
    "name": {
     "ro": "Populația rezidentă",
-    "en": "Resident population"
+    "en": "Resident population",
+    "hu": "Lakónépesség"
    },
    "note": {
     "ro": "persoanele cu reședința obișnuită în zonă, la 1 ianuarie (statistica oficială, comparabilă european)",
-    "en": "people usually resident in the area, on 1 January (the official, EU-comparable count)"
+    "en": "people usually resident in the area, on 1 January (the official, EU-comparable count)",
+    "hu": "a területen szokásos tartózkodási hellyel rendelkező személyek január 1-jén (hivatalos, európai szinten összehasonlítható statisztika)"
    },
    "aliases": {
     "ro": [
@@ -37,6 +39,15 @@
      "number of inhabitants",
      "inhabitants",
      "how many people live"
+    ],
+    "hu": [
+     "lakonepesseg",
+     "lakonepessege",
+     "lakonepesseget",
+     "lakonepessegenek",
+     "lakosok szama",
+     "lakosainak szama",
+     "hany lakosa van"
     ]
    },
    "generic": {
@@ -48,6 +59,14 @@
     ],
     "en": [
      "population"
+    ],
+    "hu": [
+     "nepesseg",
+     "nepessege",
+     "nepesseget",
+     "nepessegenek",
+     "lakosok",
+     "lakossag"
     ]
    },
    "alternatives": [
@@ -65,11 +84,13 @@
    },
    "name": {
     "ro": "Populația după domiciliu",
-    "en": "Population by domicile"
+    "en": "Population by domicile",
+    "hu": "Lakóhely szerinti népesség"
    },
    "note": {
     "ro": "persoanele cu domiciliul legal (buletin) în zonă, la 1 ianuarie; include plecații în străinătate",
-    "en": "people with their legal address in the area, on 1 January; includes people living abroad"
+    "en": "people with their legal address in the area, on 1 January; includes people living abroad",
+    "hu": "a területen jogi lakóhellyel (személyi igazolvány) rendelkező személyek január 1-jén; beleértve a külföldre távozottakat"
    },
    "aliases": {
     "ro": [
@@ -83,6 +104,12 @@
      "domicile population",
      "registered population",
      "domicile"
+    ],
+    "hu": [
+     "lakohely szerinti nepesseg",
+     "lakohely szerinti nepessege",
+     "allando lakohely szerinti nepesseg",
+     "allando lakosok"
     ]
    },
    "alternatives": [
@@ -105,11 +132,13 @@
    },
    "name": {
     "ro": "Populația rezidentă la 1 iulie",
-    "en": "Resident population on 1 July"
+    "en": "Resident population on 1 July",
+    "hu": "Lakónépesség július 1-jén"
    },
    "note": {
     "ro": "aceeași definiție ca populația rezidentă, la mijlocul anului",
-    "en": "same definition as resident population, at mid-year"
+    "en": "same definition as resident population, at mid-year",
+    "hu": "ugyanaz a definíció, mint a lakónépességé, az év közepén"
    },
    "aliases": {
     "ro": [
@@ -121,6 +150,12 @@
      "resident population on 1 july",
      "mid-year population",
      "population on 1 july"
+    ],
+    "hu": [
+     "lakonepesseg julius 1-jen",
+     "lakonepesseg julius 1",
+     "nepesseg julius 1-jen",
+     "nepesseg az ev kozepen"
     ]
    },
    "alternatives": [
@@ -138,11 +173,13 @@
    },
    "name": {
     "ro": "Câștigul salarial mediu net lunar",
-    "en": "Average net monthly earnings"
+    "en": "Average net monthly earnings",
+    "hu": "Havi nettó átlagkereset"
    },
    "note": {
     "ro": "salariul mediu după impozit și contribuții, în lei nominali (din cercetarea anuală)",
-    "en": "average pay after tax and contributions, nominal lei (annual survey)"
+    "en": "average pay after tax and contributions, nominal lei (annual survey)",
+    "hu": "az adók és járulékok utáni átlagbér, névleges lejben (az éves felmérésből)"
    },
    "aliases": {
     "ro": [
@@ -172,6 +209,14 @@
      "net monthly salary",
      "net monthly earnings",
      "average net wage"
+    ],
+    "hu": [
+     "netto atlagkereset",
+     "netto atlagber",
+     "netto atlagfizetes",
+     "netto kereset",
+     "netto ber",
+     "havi netto atlagkereset"
     ]
    },
    "generic": {
@@ -199,6 +244,15 @@
      "average monthly wage",
      "average monthly salary",
      "average monthly earnings"
+    ],
+    "hu": [
+     "atlagkereset",
+     "atlagber",
+     "atlagfizetes",
+     "kereset",
+     "fizetes",
+     "berek",
+     "fizetesek"
     ]
    },
    "alternatives": [
@@ -216,11 +270,13 @@
    },
    "name": {
     "ro": "Câștigul salarial mediu brut lunar",
-    "en": "Average gross monthly earnings"
+    "en": "Average gross monthly earnings",
+    "hu": "Havi bruttó átlagkereset"
    },
    "note": {
     "ro": "salariul mediu înainte de impozit și contribuțiile salariatului",
-    "en": "average pay before tax and the employee's contributions"
+    "en": "average pay before tax and the employee's contributions",
+    "hu": "az adók és a munkavállalói járulékok előtti átlagbér"
    },
    "aliases": {
     "ro": [
@@ -247,6 +303,13 @@
      "gross monthly earnings",
      "average gross wage",
      "average gross salary"
+    ],
+    "hu": [
+     "brutto atlagkereset",
+     "brutto atlagber",
+     "brutto atlagfizetes",
+     "brutto kereset",
+     "brutto ber"
     ]
    },
    "alternatives": [
@@ -264,11 +327,13 @@
    },
    "name": {
     "ro": "Rata șomajului înregistrat",
-    "en": "Registered unemployment rate"
+    "en": "Registered unemployment rate",
+    "hu": "Regisztrált munkanélküliségi ráta"
    },
    "note": {
     "ro": "șomerii înscriși la agențiile de ocupare (ANOFM), față de populația activă civilă; anual, pe județe",
-    "en": "unemployed people registered with the employment agencies (ANOFM), relative to the civilian active population; annual, by county"
+    "en": "unemployed people registered with the employment agencies (ANOFM), relative to the civilian active population; annual, by county",
+    "hu": "a foglalkoztatási ügynökségeknél (ANOFM) regisztrált munkanélküliek a civil aktív népességhez viszonyítva; éves, megyénként"
    },
    "aliases": {
     "ro": [
@@ -288,6 +353,12 @@
      "unemployment rate by county",
      "unemployment by county",
      "county unemployment"
+    ],
+    "hu": [
+     "regisztralt munkanelkuliseg",
+     "regisztralt munkanelkuliseg merteke",
+     "regisztralt munkanelkuliek",
+     "regisztralt munkanelkuliseg megyek szerint"
     ]
    },
    "generic": {
@@ -304,6 +375,13 @@
      "unemployment rate",
      "unemployment",
      "jobless rate"
+    ],
+    "hu": [
+     "munkanelkuliseg",
+     "munkanelkuliseg merteke",
+     "munkanelkuliseget",
+     "munkanelkuliek",
+     "munkanelkuliseg rataja"
     ]
    },
    "alternatives": [
@@ -320,11 +398,13 @@
    },
    "name": {
     "ro": "Rata șomajului BIM (anchetă)",
-    "en": "ILO unemployment rate (survey)"
+    "en": "ILO unemployment rate (survey)",
+    "hu": "ILO szerinti munkanélküliségi ráta (felmérés)"
    },
    "note": {
     "ro": "estimată din ancheta forței de muncă după definiția Biroului Internațional al Muncii; nu există pe județe",
-    "en": "estimated from the labour force survey on the International Labour Office definition; not available by county"
+    "en": "estimated from the labour force survey on the International Labour Office definition; not available by county",
+    "hu": "a munkaerő-felmérésből becsülve, a Nemzetközi Munkaügyi Hivatal definíciója szerint; megyei bontásban nem létezik"
    },
    "aliases": {
     "ro": [
@@ -338,6 +418,12 @@
      "ilo unemployment",
      "lfs unemployment",
      "survey unemployment"
+    ],
+    "hu": [
+     "ilo munkanelkuliseg",
+     "ilo szerinti munkanelkuliseg",
+     "ilo munkanelkuliseg merteke",
+     "felmeresen alapulo munkanelkuliseg"
     ]
    },
    "alternatives": [
@@ -355,11 +441,13 @@
    },
    "name": {
     "ro": "Înnoptări turistice",
-    "en": "Tourist overnight stays"
+    "en": "Tourist overnight stays",
+    "hu": "Turisztikai vendégéjszakák"
    },
    "note": {
     "ro": "nopți petrecute în structuri de cazare cu cel puțin 5 locuri, de turiști români și străini",
-    "en": "nights spent in accommodation with at least 5 bed-places, by Romanian and foreign tourists"
+    "en": "nights spent in accommodation with at least 5 bed-places, by Romanian and foreign tourists",
+    "hu": "legalább 5 férőhelyes szálláshelyeken román és külföldi turisták által eltöltött éjszakák"
    },
    "aliases": {
     "ro": [
@@ -375,6 +463,13 @@
      "nights spent",
      "tourist nights",
      "tourism nights"
+    ],
+    "hu": [
+     "vendegejszakak",
+     "vendegejszakak szama",
+     "turisztikai vendegejszakak",
+     "eltoltott vendegejszakak",
+     "szallashelyi vendegejszakak"
     ]
    },
    "generic": {
@@ -386,6 +481,11 @@
     "en": [
      "tourism",
      "tourists"
+    ],
+    "hu": [
+     "turizmus",
+     "turistak",
+     "turisztikai"
     ]
    },
    "alternatives": [
@@ -398,11 +498,13 @@
    "recipe": "tourism_intensity",
    "name": {
     "ro": "Intensitatea turistică (înnoptări pe locuitor)",
-    "en": "Tourism intensity (overnight stays per resident)"
+    "en": "Tourism intensity (overnight stays per resident)",
+    "hu": "Turisztikai intenzitás (vendégéjszaka egy lakosra)"
    },
    "note": {
     "ro": "înnoptările turistice din an împărțite la populația rezidentă la 1 ianuarie; pe județe",
-    "en": "a year's overnight stays divided by resident population on 1 January; by county"
+    "en": "a year's overnight stays divided by resident population on 1 January; by county",
+    "hu": "az évi turisztikai vendégéjszakák osztva a január 1-jei lakónépességgel; megyénként"
    },
    "aliases": {
     "ro": [
@@ -421,6 +523,13 @@
      "nights per resident",
      "tourism intensity",
      "tourism per capita"
+    ],
+    "hu": [
+     "vendegejszaka egy lakosra",
+     "vendegejszakak egy lakosra",
+     "turisztikai intenzitas",
+     "turisztikai nyomas",
+     "vendegejszaka lakosonkent"
     ]
    },
    "alternatives": [
@@ -438,11 +547,13 @@
    },
    "name": {
     "ro": "Născuți vii după domiciliu",
-    "en": "Live births by domicile"
+    "en": "Live births by domicile",
+    "hu": "Élveszületések lakóhely szerint"
    },
    "note": {
     "ro": "născuții vii numărați după domiciliu (seria INS veche, anual); diferă cu până la ~10% de seria după reședința obișnuită",
-    "en": "live births counted by domicile (the older INS series, annual); it differs by up to about 10% from the usual-residence series"
+    "en": "live births counted by domicile (the older INS series, annual); it differs by up to about 10% from the usual-residence series",
+    "hu": "lakóhely szerint számolt élveszületések (a régi INS-sorozat, éves); legfeljebb ~10%-kal tér el a szokásos tartózkodási hely szerinti sorozattól"
    },
    "aliases": {
     "ro": [
@@ -455,6 +566,11 @@
      "births by domicile",
      "live births by domicile",
      "domicile births"
+    ],
+    "hu": [
+     "elveszuletesek lakohely szerint",
+     "szuletesek lakohely szerint",
+     "szuletesek szama lakohely szerint"
     ]
    },
    "generic": {
@@ -473,6 +589,12 @@
      "live births",
      "number of births",
      "birth"
+    ],
+    "hu": [
+     "szuletesek",
+     "szuletesek szama",
+     "elveszuletesek",
+     "szuletes"
     ]
    },
    "alternatives": [
@@ -493,11 +615,13 @@
    },
    "name": {
     "ro": "Născuți vii după reședința obișnuită",
-    "en": "Live births by usual residence"
+    "en": "Live births by usual residence",
+    "hu": "Élveszületések szokásos tartózkodási hely szerint"
    },
    "note": {
     "ro": "născuții vii cu reședința obișnuită în România (definiția statistică comparabilă european; anual)",
-    "en": "live births with usual residence in Romania (the EU-comparable statistical definition; annual)"
+    "en": "live births with usual residence in Romania (the EU-comparable statistical definition; annual)",
+    "hu": "a Romániában szokásos tartózkodási hellyel rendelkező élveszületések (európai szinten összehasonlítható statisztikai definíció; éves)"
    },
    "aliases": {
     "ro": [
@@ -512,6 +636,11 @@
      "live births by usual residence",
      "usual residence births",
      "births by residence"
+    ],
+    "hu": [
+     "elveszuletesek szokasos tartozkodasi hely szerint",
+     "szuletesek szokasos tartozkodasi hely szerint",
+     "szuletesek tartozkodasi hely szerint"
     ]
    },
    "alternatives": [
@@ -527,11 +656,13 @@
    "family": "IPC102A",
    "name": {
     "ro": "Indicele prețurilor de consum, față de luna anterioară",
-    "en": "Consumer price index, against the previous month"
+    "en": "Consumer price index, against the previous month",
+    "hu": "Fogyasztói árindex, az előző hónaphoz képest"
    },
    "note": {
     "ro": "indice lunar (luna anterioară = 100): 100,32 înseamnă +0,32% față de luna precedentă; fișierul de date are doar categoriile mari; totalul INS se returnează ca „total publicat de INS” când generația îl conține",
-    "en": "monthly index (previous month = 100): 100.32 means +0.32% on the previous month; the data file has the main categories only; INS's overall Total is returned as \"INS published total\" when the generation holds it"
+    "en": "monthly index (previous month = 100): 100.32 means +0.32% on the previous month; the data file has the main categories only; INS's overall Total is returned as \"INS published total\" when the generation holds it",
+    "hu": "havi index (előző hónap = 100): a 100,32 +0,32%-ot jelent az előző hónaphoz képest; az adatfájl csak a nagy kategóriákat tartalmazza; az INS végösszegét „az INS által közzétett végösszegként” adjuk vissza, ha a generáció tartalmazza"
    },
    "aliases": {
     "ro": [
@@ -547,6 +678,13 @@
      "inflation against the previous month",
      "cpi against the previous month",
      "monthly consumer price index"
+    ],
+    "hu": [
+     "havi inflacio",
+     "inflacio az elozo honaphoz kepest",
+     "fogyasztoi arindex az elozo honaphoz kepest",
+     "havi arvaltozas",
+     "arak alakulasa havonta"
     ]
    },
    "generic": {
@@ -566,6 +704,15 @@
      "cpi",
      "consumer price index",
      "consumer prices"
+    ],
+    "hu": [
+     "inflacio",
+     "inflaciot",
+     "inflacios rata",
+     "inflacio merteke",
+     "fogyasztoi arindex",
+     "fogyasztoi arak",
+     "aremelkedes"
     ]
    },
    "alternatives": [
@@ -581,11 +728,13 @@
    "family": "IPC102B",
    "name": {
     "ro": "Indicele prețurilor de consum, față de decembrie anul precedent",
-    "en": "Consumer price index, against December of the previous year"
+    "en": "Consumer price index, against December of the previous year",
+    "hu": "Fogyasztói árindex, az előző év decemberéhez képest"
    },
    "note": {
     "ro": "indice lunar cumulat (decembrie anul precedent = 100): creșterea prețurilor de la începutul anului; fișierul de date are doar categoriile mari; totalul INS se returnează ca „total publicat de INS” când generația îl conține",
-    "en": "cumulative monthly index (December of the previous year = 100): price growth since the start of the year; the data file has the main categories only; INS's overall Total is returned as \"INS published total\" when the generation holds it"
+    "en": "cumulative monthly index (December of the previous year = 100): price growth since the start of the year; the data file has the main categories only; INS's overall Total is returned as \"INS published total\" when the generation holds it",
+    "hu": "halmozott havi index (előző év decembere = 100): az árak emelkedése az év eleje óta; az adatfájl csak a nagy kategóriákat tartalmazza; az INS végösszegét „az INS által közzétett végösszegként” adjuk vissza, ha a generáció tartalmazza"
    },
    "aliases": {
     "ro": [
@@ -601,6 +750,13 @@
      "year to date inflation",
      "cpi against december",
      "cumulative inflation"
+    ],
+    "hu": [
+     "inflacio decemberhez kepest",
+     "inflacio az ev eleje ota",
+     "fogyasztoi arindex decemberhez kepest",
+     "halmozott inflacio",
+     "kumulalt inflacio"
     ]
    },
    "alternatives": [
@@ -621,11 +777,13 @@
    },
    "name": {
     "ro": "PIB regional pe locuitor",
-    "en": "Regional GDP per inhabitant"
+    "en": "Regional GDP per inhabitant",
+    "hu": "Regionális GDP egy lakosra"
    },
    "note": {
     "ro": "produsul intern brut pe locuitor, în lei, prețuri curente, calculat conform CAEN Rev.2 și SEC 2010; județe, regiuni și macroregiuni, 2000–2023. Seria veche CAEN Rev.1 (CON103B, doar regiuni, 1993–2008) nu este comparabilă cu aceasta",
-    "en": "gross domestic product per inhabitant, in lei, current prices, calculated under NACE Rev.2 and ESA 2010; counties, regions and macroregions, 2000–2023. The older NACE Rev.1 series (CON103B, regions only, 1993–2008) is not comparable with it"
+    "en": "gross domestic product per inhabitant, in lei, current prices, calculated under NACE Rev.2 and ESA 2010; counties, regions and macroregions, 2000–2023. The older NACE Rev.1 series (CON103B, regions only, 1993–2008) is not comparable with it",
+    "hu": "egy lakosra jutó bruttó hazai termék lejben, folyó áron, a CAEN Rev.2 és az ESA 2010 szerint számítva; megyék, régiók és makrorégiók, 2000–2023. A régi CAEN Rev.1 sorozat (CON103B, csak régiók, 1993–2008) nem összehasonlítható ezzel"
    },
    "aliases": {
     "ro": [
@@ -646,6 +804,14 @@
      "regional gdp per inhabitant",
      "gross domestic product per capita",
      "gross domestic product per inhabitant"
+    ],
+    "hu": [
+     "gdp egy lakosra",
+     "egy lakosra juto gdp",
+     "gdp per fo",
+     "regionalis gdp egy lakosra",
+     "egy fore juto gdp",
+     "egy lakosra juto brutto hazai termek"
     ]
    },
    "alternatives": [
@@ -663,11 +829,13 @@
    },
    "name": {
     "ro": "PIB regional total",
-    "en": "Regional GDP, total"
+    "en": "Regional GDP, total",
+    "hu": "Regionális GDP összesen"
    },
    "note": {
     "ro": "produsul intern brut, în milioane lei, prețuri curente, calculat conform CAEN Rev.2 și SEC 2010; județe, regiuni și macroregiuni, 2000–2023. Pe ramuri de activitate: CON103J (până în 2023). Seria veche CAEN Rev.1 (CON103A, CON103C, până în 2008) nu este comparabilă",
-    "en": "gross domestic product, in million lei, current prices, calculated under NACE Rev.2 and ESA 2010; counties, regions and macroregions, 2000–2023. By branch of activity: CON103J (to 2023). The older NACE Rev.1 series (CON103A, CON103C, to 2008) is not comparable"
+    "en": "gross domestic product, in million lei, current prices, calculated under NACE Rev.2 and ESA 2010; counties, regions and macroregions, 2000–2023. By branch of activity: CON103J (to 2023). The older NACE Rev.1 series (CON103A, CON103C, to 2008) is not comparable",
+    "hu": "bruttó hazai termék millió lejben, folyó áron, a CAEN Rev.2 és az ESA 2010 szerint számítva; megyék, régiók és makrorégiók, 2000–2023. Tevékenységi ágak szerint: CON103J (2023-ig). A régi CAEN Rev.1 sorozatok (CON103A, CON103C, 2008-ig) nem összehasonlíthatók"
    },
    "aliases": {
     "ro": [
@@ -689,6 +857,13 @@
      "gdp by region",
      "regional gross domestic product",
      "gross domestic product by county"
+    ],
+    "hu": [
+     "osszes gdp",
+     "regionalis gdp",
+     "regionalis gdp osszesen",
+     "gdp millio lejben",
+     "brutto hazai termek osszesen"
     ]
    },
    "generic": {
@@ -701,6 +876,10 @@
     "en": [
      "gdp",
      "gross domestic product"
+    ],
+    "hu": [
+     "gdp",
+     "brutto hazai termek"
     ]
    },
    "alternatives": [
@@ -718,11 +897,13 @@
    },
    "name": {
     "ro": "Speranța de viață la naștere",
-    "en": "Life expectancy at birth"
+    "en": "Life expectancy at birth",
+    "hu": "Születéskor várható élettartam"
    },
    "note": {
     "ro": "numărul mediu de ani de trăit al unui nou-născut, pe sexe, 2008–2024, pentru județe, regiuni și macroregiuni. Fișierul de date nu conține valoarea INS pentru ambele sexe și nici valoarea națională (o medie a județelor nu este speranța de viață a țării); INS le publică, iar instrumentele le returnează ca „total publicat de INS” când generația le conține. Pe medii de reședință (urban/rural, până în 2025): POP217A; pe vârste, doar regiuni: POP217B",
-    "en": "average years a newborn is expected to live, by sex, 2008–2024, for counties, regions and macroregions. The data file holds neither the INS both-sexes value nor the national value (an average of counties is not the life expectancy of the country). INS publishes them, and the tools return them as \"INS published total\" when the generation holds them. By urban/rural area (to 2025): POP217A; by age, regions only: POP217B"
+    "en": "average years a newborn is expected to live, by sex, 2008–2024, for counties, regions and macroregions. The data file holds neither the INS both-sexes value nor the national value (an average of counties is not the life expectancy of the country). INS publishes them, and the tools return them as \"INS published total\" when the generation holds them. By urban/rural area (to 2025): POP217A; by age, regions only: POP217B",
+    "hu": "az újszülött átlagosan hátralévő évei nemenként, 2008–2024, megyékre, régiókra és makrorégiókra. Az adatfájl nem tartalmazza az INS mindkét nemre vonatkozó értékét, sem az országos értéket (a megyék átlaga nem az ország várható élettartama); az INS közzéteszi őket, az eszközök pedig „az INS által közzétett végösszegként” adják vissza, ha a generáció tartalmazza. Lakókörnyezet szerint (városi/vidéki, 2025-ig): POP217A; korcsoportok szerint, csak régiók: POP217B"
    },
    "aliases": {
     "ro": [
@@ -738,6 +919,12 @@
      "average life expectancy",
      "expected lifespan",
      "average lifespan"
+    ],
+    "hu": [
+     "varhato elettartam",
+     "varhato elettartam szuleteskor",
+     "atlagos elettartam",
+     "szuleteskor varhato elettartam"
     ]
    }
   },
@@ -752,11 +939,13 @@
    },
    "name": {
     "ro": "Rata mortalității infantile",
-    "en": "Infant mortality rate"
+    "en": "Infant mortality rate",
+    "hu": "Csecsemőhalandósági ráta"
    },
    "note": {
     "ro": "decese sub 1 an la 1000 născuți vii, după reședința obișnuită, 2012–2025, pe județe, regiuni și macroregiuni. Fișierul de date are doar urban și rural, fără totalul INS și fără valoarea națională; INS le publică, iar instrumentele le returnează ca „total publicat de INS” când generația le conține. Un clasament pe medii cere fixarea mediului de reședință. Seria după domiciliu (POP209A) începe în 1990",
-    "en": "deaths under 1 year per 1,000 live births, by usual residence, 2012–2025, by county, region and macroregion. The data file has urban and rural only, without the INS total and without the national value. INS publishes them, and the tools return them as \"INS published total\" when the generation holds them. A ranking by area needs one residence area. The domicile series (POP209A) starts in 1990"
+    "en": "deaths under 1 year per 1,000 live births, by usual residence, 2012–2025, by county, region and macroregion. The data file has urban and rural only, without the INS total and without the national value. INS publishes them, and the tools return them as \"INS published total\" when the generation holds them. A ranking by area needs one residence area. The domicile series (POP209A) starts in 1990",
+    "hu": "1 éven aluli halálesetek 1000 élveszületésre, szokásos tartózkodási hely szerint, 2012–2025, megyékre, régiókra és makrorégiókra. Az adatfájlban csak városi és vidéki van, INS-végösszeg és országos érték nélkül; az INS közzéteszi őket, az eszközök pedig „az INS által közzétett végösszegként” adják vissza, ha a generáció tartalmazza. A lakókörnyezet szerinti rangsorhoz rögzíteni kell a lakókörnyezetet. A lakóhely szerinti sorozat (POP209A) 1990-ben kezdődik"
    },
    "aliases": {
     "ro": [
@@ -773,6 +962,13 @@
      "infantile mortality rate",
      "infantile mortality",
      "infant deaths"
+    ],
+    "hu": [
+     "csecsemohalandosag",
+     "csecsemohalandosagi rata",
+     "csecsemohalalozas",
+     "csecsemohalandosag merteke",
+     "1 even aluli halalesetek"
     ]
    },
    "alternatives": [
@@ -790,11 +986,13 @@
    },
    "name": {
     "ro": "Rata mortalității infantile, după domiciliu",
-    "en": "Infant mortality rate, by domicile"
+    "en": "Infant mortality rate, by domicile",
+    "hu": "Csecsemőhalandósági ráta, lakóhely szerint"
    },
    "note": {
     "ro": "decese sub 1 an la 1000 născuți vii, seria mai lungă (1990–2025), pe județe, regiuni și macroregiuni; doar urban și rural în fișierul de date; totalul INS se returnează ca „total publicat de INS” când generația îl conține. Seria după reședința obișnuită (POP209B) începe în 2012",
-    "en": "deaths under 1 year per 1,000 live births, the longer series (1990–2025), by county, region and macroregion; urban and rural only in the data file; the INS total is returned as \"INS published total\" when the generation holds it. The usual-residence series (POP209B) starts in 2012"
+    "en": "deaths under 1 year per 1,000 live births, the longer series (1990–2025), by county, region and macroregion; urban and rural only in the data file; the INS total is returned as \"INS published total\" when the generation holds it. The usual-residence series (POP209B) starts in 2012",
+    "hu": "1 éven aluli halálesetek 1000 élveszületésre, a hosszabb sorozat (1990–2025), megyékre, régiókra és makrorégiókra; az adatfájlban csak városi és vidéki; az INS végösszegét „az INS által közzétett végösszegként” adjuk vissza, ha a generáció tartalmazza. A szokásos tartózkodási hely szerinti sorozat (POP209B) 2012-ben kezdődik"
    },
    "aliases": {
     "ro": [
@@ -808,6 +1006,11 @@
      "infant mortality rate by domicile",
      "infant mortality since 1990",
      "long infant mortality series"
+    ],
+    "hu": [
+     "csecsemohalandosag lakohely szerint",
+     "csecsemohalandosagi rata lakohely szerint",
+     "csecsemohalandosag 1990 ota"
     ]
    },
    "alternatives": [
@@ -825,11 +1028,13 @@
    },
    "name": {
     "ro": "Locuințe terminate",
-    "en": "Dwellings completed"
+    "en": "Dwellings completed",
+    "hu": "Átadott lakások"
    },
    "note": {
     "ro": "locuințe terminate în cursul anului, după sursa de finanțare și mediul de reședință, 1990–2025, pe județe, regiuni și macroregiuni. „Din care: din fondurile populației” face parte din „Din fonduri private”: nu se adună cu ele. Descărcarea nu are totalul INS nici pe surse, nici pe medii, deci fixează o singură sursă (publice sau private) și un singur mediu (urban sau rural)",
-    "en": "dwellings completed in the year, by source of funding and residence area, 1990–2025, by county, region and macroregion. “Of which: from household funds” is part of “From private funds”: never add them together. The download lacks the INS total across sources and across residence areas, so pin one source (public or private) and one area (urban or rural)"
+    "en": "dwellings completed in the year, by source of funding and residence area, 1990–2025, by county, region and macroregion. “Of which: from household funds” is part of “From private funds”: never add them together. The download lacks the INS total across sources and across residence areas, so pin one source (public or private) and one area (urban or rural)",
+    "hu": "az év folyamán átadott lakások finanszírozási forrás és lakókörnyezet szerint, 1990–2025, megyékre, régiókra és makrorégiókra. „Ebből: a lakosság forrásaiból” része a „Magánforrásokból” kategóriának: ne adja össze őket. A letöltés nem tartalmaz INS-végösszeget sem forrás, sem környezet szerint, ezért rögzítsen egyetlen forrást (állami vagy magán) és egyetlen környezetet (városi vagy vidéki)"
    },
    "aliases": {
     "ro": [
@@ -847,6 +1052,14 @@
      "new dwellings",
      "new homes completed",
      "housing completions"
+    ],
+    "hu": [
+     "atadott lakasok",
+     "atadott lakasok szama",
+     "epitett lakasok",
+     "uj lakasok",
+     "elkeszult lakasok",
+     "befejezett lakasok"
     ]
    }
   },
@@ -861,11 +1074,13 @@
    },
    "name": {
     "ro": "Populația școlară pe niveluri de educație",
-    "en": "Enrolled pupils by education level"
+    "en": "Enrolled pupils by education level",
+    "hu": "Tanulók száma oktatási szint szerint"
    },
    "note": {
     "ro": "elevi și studenți înscriși, pe niveluri de educație și sexe, 1990–2025, pe județe, regiuni și macroregiuni. Nivelurile se suprapun: alege unul singur. Fără suprapunere: creșe, grădinițe, învățământ primar și gimnazial, liceal („secundar ciclul 2”), profesional, postliceal și de maiștri, universitar. Totalurile „preuniversitar” și „liceal și profesional” conțin celelalte niveluri",
-    "en": "enrolled pupils and students, by education level and sex, 1990–2025, by county, region and macroregion. The levels overlap: choose exactly one. Without overlap: nurseries, kindergartens, primary and lower secondary, upper secondary general (“liceal”), vocational, post-secondary and foremen, tertiary. The totals “pre-university” and “upper secondary general and vocational” contain the other levels"
+    "en": "enrolled pupils and students, by education level and sex, 1990–2025, by county, region and macroregion. The levels overlap: choose exactly one. Without overlap: nurseries, kindergartens, primary and lower secondary, upper secondary general (“liceal”), vocational, post-secondary and foremen, tertiary. The totals “pre-university” and “upper secondary general and vocational” contain the other levels",
+    "hu": "beiratkozott tanulók és hallgatók oktatási szint és nem szerint, 1990–2025, megyékre, régiókra és makrorégiókra. A szintek átfedik egymást: válasszon egyet. Átfedés nélkül: bölcsődék, óvodák, általános és alsó középfokú oktatás, líceum („középfok 2. ciklus”), szakképzés, posztlíceális és mestervizsga, egyetemi. Az „iskola előtti–egyetem előtti” és a „líceumi és szakképzési” végösszegek a többi szintet is tartalmazzák"
    },
    "aliases": {
     "ro": [
@@ -885,6 +1100,14 @@
      "pupils by education level",
      "pupils enrolled",
      "school enrolment"
+    ],
+    "hu": [
+     "tanulok szama",
+     "tanulok",
+     "beiratkozott tanulok",
+     "tanulok oktatasi szint szerint",
+     "iskolai nepesseg",
+     "hallgatok szama"
     ]
    },
    "generic": {
@@ -901,6 +1124,12 @@
      "students",
      "enrolment",
      "enrollment"
+    ],
+    "hu": [
+     "diakok",
+     "tanulok",
+     "liceumi oktatas",
+     "altalanos iskola"
     ]
    }
   },
@@ -913,11 +1142,13 @@
    },
    "name": {
     "ro": "Exporturi anuale (FOB)",
-    "en": "Annual exports (FOB)"
+    "en": "Annual exports (FOB)",
+    "hu": "Éves export (FOB)"
    },
    "note": {
     "ro": "valoarea exporturilor FOB pe cele 10 secțiuni CSCI Rev.4, în milioane euro, anual, 2006–2025; totalul anual este suma secțiunilor (neverificată față de totalul INS, pe care descărcarea nu îl conține). Același tabel în dolari SUA: EXP101G_milioane_dolari_usd. Lunar, din 2013: EXP101I",
-    "en": "export value (FOB) by the 10 SITC Rev.4 sections, in million euro, yearly, 2006–2025; the yearly total is the sum of the sections (unchecked against the INS total, which the download does not hold). The same table in US dollars: EXP101G_milioane_dolari_usd. Monthly, from 2013: EXP101I"
+    "en": "export value (FOB) by the 10 SITC Rev.4 sections, in million euro, yearly, 2006–2025; the yearly total is the sum of the sections (unchecked against the INS total, which the download does not hold). The same table in US dollars: EXP101G_milioane_dolari_usd. Monthly, from 2013: EXP101I",
+    "hu": "az FOB-export értéke a 10 SITC Rev.4 szakaszra, millió euróban, éves, 2006–2025; az éves végösszeg a szakaszok összege (nincs ellenőrizve az INS végösszegével, amelyet a letöltés nem tartalmaz). Ugyanez a tábla amerikai dollárban: EXP101G_milioane_dolari_usd. Havi, 2013-tól: EXP101I"
    },
    "aliases": {
     "ro": [
@@ -937,6 +1168,15 @@
      "export value",
      "romania exports",
      "exports of romania"
+    ],
+    "hu": [
+     "eves export",
+     "eves exportok",
+     "export osszesen",
+     "osszes export",
+     "az export erteke",
+     "romania exportja",
+     "kivitel"
     ]
    }
   }

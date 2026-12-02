@@ -207,8 +207,8 @@ def dataset_page(code: str, lang: str, filters: dict | None = None, levels: dict
         q["f"] = dumps(filters)
     if levels:                      # the page's `g=`: {column: level_id}
         q["g"] = dumps(levels)
-    if lang == "en":
-        q["lang"] = "en"
+    if lang in ("en", "hu"):
+        q["lang"] = lang
     return public_url("/dataset-v2.html?" + urlencode(q, quote_via=quote))
 
 
@@ -263,6 +263,10 @@ _SCOPE_TEXT = {
            "unknown": "Domain completeness cannot be verified",
            "raw": "Raw observations, not aggregated", "and_over": "{lo} and over"},
 }
+_SCOPE_TEXT["hu"] = {"age": "{covered} évesek", "missing": " (nélkül: {missing})",
+                     "requested": " (explicit kijelölés)", "complete": "Teljes tartomány",
+                     "unknown": "A tartomány teljessége nem ellenőrizhető",
+                     "raw": "Nyers megfigyelések, nem aggregálva", "and_over": "{lo} év és több"}
 
 
 def _ranges(rs) -> str:

@@ -53,7 +53,12 @@ Full rebuild order:
 - Stage 9 never writes NULL. A matrix with no `sdmx_column_map` rows keeps its
   original `*_nom_id`/`value` column shape; it canonicalizes once stage 11 covers it.
 - `12-split-datasets.py` still falls back to `data/parquet-v2/` for v2-sourced splits.
-- **Language:** only fetch scripts (1–7) take `--lang ro|en`; `update-pipeline.py`
+- **Languages:** `ro` (default and fallback), `en`, `hu`, listed once in `app/langs.py` and `app/static/js/langs.js`
+  (a test keeps them equal). INS publishes ro and en; `hu` is machine-translated by `scripts/translate-labels-hu.py`
+  into `*_hu` columns (`label_hu`, `matrix_name_hu`, `definitie_hu`, `context_name_hu`, `display_label_hu`, flagged
+  `hu_source='mt'`; run it on a copy of metadata.duckdb, not the live one). Read `*_hu` with `langs.sql_text`; a
+  missing hu text falls back to Romanian, never English. Codes and enum values never change with `lang`.
+- **Pipeline language:** only fetch scripts (1–7) take `--lang ro|en`; `update-pipeline.py`
   rejects `--lang en`/`TEMPO_LANG=en` (exit 2) until an enrichment-only mode exists.
   Processing scripts read `TEMPO_LANG` (via `duckdb_config.py`) for *inputs* but
   write the same canonical outputs. Neither `--lang en`, `TEMPO_LANG` nor

@@ -43,6 +43,7 @@ const CMP_UI = {
         openTitle: 'Open the dataset dashboard',
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(CMP_UI, window.INSHu?.compare);   // hu: Romanian wherever not translated
 
 function normPeriod(p) {
     return String(p).replace(/anul\s*/i, '').trim();
@@ -69,8 +70,7 @@ class ComparePage {
         const params = new URLSearchParams(window.location.search);
         this.a = params.get('a');
         this.b = params.get('b');
-        this.lang = params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!CMP_UI[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = CMP_UI[this.lang];
         this.charts = [];
         this.recipe = params.get('recipe');
@@ -179,7 +179,7 @@ class ComparePage {
             .concat([...r.years_available].reverse().map(y => `<option value="${y}" ${y === this.recipeYear ? 'selected' : ''}>${y}</option>`)).join('');
         const src = r.sources.map(s => {
             const f = JSON.stringify({ TIME_PERIOD: r.year });
-            return `<li><a href="/dataset/${encodeURIComponent(s.dataset)}?${qs({ f, lang: ro ? null : 'en' })}">${_escHtml(s.dataset)}</a> — ${_escHtml(s.title || '')}
+            return `<li><a href="/dataset/${encodeURIComponent(s.dataset)}?${qs({ f, lang: this.lang === 'ro' ? null : this.lang })}">${_escHtml(s.dataset)}</a> — ${_escHtml(s.title || '')}
                 (${_escHtml(s.reference || '')}; ${_escHtml(s.unit || '')}${s.source_updated ? `; ${ro ? 'actualizat' : 'updated'} ${_escHtml(s.source_updated)}` : ''})</li>`;
         }).join('');
         const excl = r.excluded.length

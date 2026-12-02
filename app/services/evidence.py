@@ -70,7 +70,7 @@ def _attribution(sources: list[dict], lang: str = "ro") -> dict:
     today = datetime.now(timezone.utc).date().isoformat()
     # One licence sentence per INS matrix (split children share their parent's).
     sentences = dict.fromkeys(att.sentence(s["dataset"], s.get("source_updated"), lang) for s in sources)
-    accessed = f"Accessed {today} via INS+." if lang == "en" else f"Accesat {today} prin INS+."
+    accessed = {"en": f"Accessed {today} via INS+.", "hu": f"Elérve: {today}, INS+ útján."}.get(lang, f"Accesat {today} prin INS+.")
     return {
         "sources": [{"dataset": s["dataset"], "title": s.get("title"),
                      "publisher": "Institutul Național de Statistică (INS), TEMPO Online",

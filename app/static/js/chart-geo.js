@@ -365,7 +365,7 @@ function addMapResetButton(chart, container, lang) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'geo-reset-btn';
-    btn.textContent = (lang || document.documentElement.lang) === 'en' ? 'Reset map' : 'Resetează harta';
+    btn.textContent = (lang || document.documentElement.lang) === 'en' ? 'Reset map' : (lang || document.documentElement.lang) === 'hu' ? 'Térkép visszaállítása' : 'Resetează harta';
     btn.style.cssText = 'position:absolute;right:10px;bottom:10px;z-index:3;font-size:12px;padding:2px 10px;'
         + 'border-radius:10px;border:1px solid var(--border, #ccc);background:var(--bg-2, #fff);'
         + 'color:var(--text-1, #333);cursor:pointer;';

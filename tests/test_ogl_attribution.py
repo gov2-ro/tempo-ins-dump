@@ -95,7 +95,7 @@ def test_browser_marks_only_computed_values_and_carries_the_texts(tmp_path):
     marks, line = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
     assert marks == [True, True, True, True, False, False, False, False]
     for lang, full in att.DERIVED_LINE.items():           # the dataset page adds the clause on the table
-        assert full.startswith(line[lang].split(" din datele")[0].split(" from INS data")[0])
+        assert full.startswith(line[lang].split(" din datele")[0].split(" from INS data")[0].split(" az INS adataiból")[0])
 
 
 def test_dataset_page_states_which_numbers_are_ours():

@@ -144,12 +144,12 @@ const API = {
             }
             const info = await resp.json();
             if (btn) {
-                btn.textContent = `${info.matching_rows.toLocaleString()} ${lang === 'en' ? 'rows' : 'rânduri'}`;
+                btn.textContent = `${info.matching_rows.toLocaleString()} ${lang === 'en' ? 'rows' : lang === 'hu' ? 'sor' : 'rânduri'}`;
                 setTimeout(() => { btn.textContent = label; }, 4000);
             }
             window.location.href = `${this.base}/datasets/${code}/download?${qs}`;
         } catch (e) {
-            alert(lang === 'en' ? `Download failed: ${e.message}` : `Descărcarea a eșuat: ${e.message}`);
+            alert(lang === 'en' ? `Download failed: ${e.message}` : lang === 'hu' ? `A letöltés sikertelen: ${e.message}` : `Descărcarea a eșuat: ${e.message}`);
         }
     },
 
@@ -171,7 +171,7 @@ const API = {
             const { api, m } = await this.staticApi();
             const out = await api.exportRows(code, { format: fmt, lang, filters: JSON.stringify(filters || {}) });
             if (btn) {
-                btn.textContent = `${out.total.toLocaleString()} ${lang === 'en' ? 'rows' : 'rânduri'}`;
+                btn.textContent = `${out.total.toLocaleString()} ${lang === 'en' ? 'rows' : lang === 'hu' ? 'sor' : 'rânduri'}`;
                 setTimeout(() => { btn.textContent = label; }, 4000);
             }
             if (fmt === 'csv') {
@@ -187,7 +187,7 @@ const API = {
             this.saveFile(XLSX.write(wb, { type: 'array', bookType: 'xlsx', compression: true }), `${code}.xlsx`,
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         } catch (e) {
-            alert(lang === 'en' ? `Download failed: ${e.message}` : `Descărcarea a eșuat: ${e.message}`);
+            alert(lang === 'en' ? `Download failed: ${e.message}` : lang === 'hu' ? `A letöltés sikertelen: ${e.message}` : `Descărcarea a eșuat: ${e.message}`);
         }
     },
 
@@ -233,7 +233,7 @@ const API = {
     /** Recipe evidence link: the server bundle, or the one recorded at build time
      *  (static: the full-year bundle; an area subset is not applied). */
     recipeEvidenceHref(id, { year, areas, lang }) {
-        if (this.isStatic) return `/rec/recipe/${encodeURIComponent(id)}/${year}.${lang === 'en' ? 'en' : 'ro'}.zip`;
+        if (this.isStatic) return `/rec/recipe/${encodeURIComponent(id)}/${year}.${lang === 'en' || lang === 'hu' ? lang : 'ro'}.zip`;
         const q = new URLSearchParams(Object.entries({ year, areas, lang }).filter(([, v]) => v));
         return `${this.base}/recipes/${encodeURIComponent(id)}/evidence?${q}`;
     },

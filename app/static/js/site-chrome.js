@@ -26,6 +26,7 @@ const BAR_UI = {
         search: 'Search datasets',
     },
 };
+if (window.INSLangs) INSLangs.withFallback(BAR_UI, window.INSHu?.bar);
 
 const BAR_LINKS = [
     ['data', '/', '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>'],
@@ -37,8 +38,7 @@ const BAR_LINKS = [
 ];
 
 function barLang() {
-    const l = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro';
-    return l === 'en' ? 'en' : 'ro';
+    return INSLangs.current();
 }
 
 /** Fill the #topbar placeholder. Runs once, as soon as this script loads. */
@@ -70,7 +70,7 @@ function renderTopbar() {
                 <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </button>
             <button class="toggle-btn lang-toggle" id="lang-toggle" title="${ui.lang}" aria-label="${ui.lang}">
-                <span id="lang-label">${barLang() === 'ro' ? 'EN' : 'RO'}</span>
+                <span id="lang-label">${INSLangs.next(barLang()).toUpperCase()}</span>
             </button>
         </div>`;
     nav.classList.add('tb-compact');
@@ -94,7 +94,8 @@ function setBarLang(lang) {
     }
     nav.setAttribute('aria-label', ui.nav);
     const label = document.getElementById('lang-label');
-    if (label) label.textContent = lang === 'ro' ? 'EN' : 'RO';
+    if (label) label.textContent = INSLangs.next(lang).toUpperCase();
+    document.documentElement.lang = lang;
     const trigger = document.querySelector('#search-trigger span');
     if (trigger) trigger.textContent = CHROME_UI[lang].searchTrigger;
     renderDisclaimer(lang);
@@ -105,6 +106,7 @@ const LICENCE_URL = 'https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf';
 const NOT_OFFICIAL = {
     ro: 'Proiect independent; nu este un site oficial INS',
     en: 'Independent project; not an official INS site',
+    hu: 'Független projekt; nem hivatalos INS-oldal',
 };
 function insTempoUrl(code, lang) {
     return `http://statistici.insse.ro/tempoins/index.jsp?page=tempo3&lang=${lang === 'en' ? 'en' : 'ro'}`
@@ -131,12 +133,15 @@ function insAttributionHtml(code, sourceUpdated, lang) {
 /** OGL-ROU-1.0: say which numbers are ours. `DERIVED_TIP` is the tooltip of a computed figure;
  *  `DERIVED_LINE` the visible line of a page that shows computed figures. A raw INS cell, or a total
  *  INS publishes, gets neither. */
-const DERIVED_TIP = { ro: 'Calculat de INS+ din datele INS', en: 'Computed by INS+ from INS data' };
+const DERIVED_TIP = { ro: 'Calculat de INS+ din datele INS', en: 'Computed by INS+ from INS data', hu: 'Az INS+ számította az INS adataiból' };
 const DERIVED_LINE = {
     ro: 'Totalurile, clasamentele și variațiile sunt calculate de INS+ din datele INS.',
     en: 'INS+ computes the totals, rankings and changes from INS data.',
+    hu: 'A végösszegeket, rangsorokat és változásokat az INS+ számítja az INS adataiból.',
 };
 const derivedTip = lang => DERIVED_TIP[lang] || DERIVED_TIP.ro;
+/** hu metadata is machine-translated: say so once, under the "not official" line. */
+const machineNotice = lang => (INSLangs.MACHINE_TRANSLATED.includes(lang) ? window.INSHu?.machineNotice : '');
 /** A value INS+ computes: an aggregation (`src` is a /data aggregation or a provenance block) that
  *  INS's published total did not confirm. */
 function isComputedValue(src) {
@@ -157,7 +162,7 @@ function renderDisclaimer(lang) {
         node.className = 'site-disclaimer';
         document.body.appendChild(node);
     }
-    node.textContent = `${NOT_OFFICIAL[lang] || NOT_OFFICIAL.ro}.`;
+    node.textContent = `${NOT_OFFICIAL[lang] || NOT_OFFICIAL.ro}.` + (machineNotice(lang) ? ` ${machineNotice(lang)}` : '');
 }
 
 const CHROME_UI = {
@@ -182,12 +187,12 @@ const CHROME_UI = {
         sidebarFilter: 'Filter datasets...',
     },
 };
+if (window.INSLangs) INSLangs.withFallback(CHROME_UI, window.INSHu?.chrome);
 
 class SiteChrome {
     constructor() {
         const params = new URLSearchParams(window.location.search);
-        this.lang = params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!CHROME_UI[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = CHROME_UI[this.lang];
         this.own = new Set((document.getElementById('topbar')?.dataset.own || '').split(/\s+/));
         this.searchIdx = -1;
@@ -244,7 +249,8 @@ class SiteChrome {
         const filter = document.getElementById('sidebar-search-input');
         if (filter) filter.placeholder = this.ui.sidebarFilter;
         const label = document.getElementById('lang-label');
-        if (label) label.textContent = this.lang === 'ro' ? 'EN' : 'RO';
+        if (label) label.textContent = INSLangs.next(this.lang).toUpperCase();
+        document.documentElement.lang = this.lang;
         if (typeof localizeChrome === 'function') localizeChrome(this.lang);
     }
 
@@ -261,10 +267,10 @@ class SiteChrome {
         if (this.own.has('lang')) {
             // The controller switches the language in the page. Relabel the bar after it did.
             document.getElementById('lang-toggle')?.addEventListener('click', () =>
-                setTimeout(() => this.setLang(document.getElementById('lang-label').textContent === 'EN' ? 'ro' : 'en')));
+                setTimeout(() => this.setLang(INSLangs.prev(document.getElementById('lang-label').textContent.toLowerCase()))));
         } else {
             document.getElementById('lang-toggle')?.addEventListener('click', () => {
-                const next = this.lang === 'ro' ? 'en' : 'ro';
+                const next = INSLangs.next(this.lang);
                 localStorage.setItem('lens_lang', next);
                 const url = new URL(window.location);
                 url.searchParams.set('lang', next);
@@ -272,7 +278,7 @@ class SiteChrome {
             });
         }
         if (!this.own.has('about')) document.getElementById('about-btn')?.addEventListener('click', () => {
-            window.location.href = `/?page=about${this.lang === 'en' ? '&lang=en' : ''}`;
+            window.location.href = `/?page=about${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
         });
     }
 

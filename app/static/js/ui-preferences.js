@@ -4,7 +4,8 @@
     const saved = Number(localStorage.getItem('ins-text-size'));
     const initial = sizes.includes(saved) ? saved : 18;   // L unless the reader chose another size
     document.documentElement.style.fontSize = `${initial}px`;
-    const ro = () => (new URLSearchParams(location.search).get('lang') || localStorage.getItem('lens_lang') || 'ro') !== 'en';
+    const TEXT_SIZE = { ro: 'Mărimea textului', en: 'Text size', hu: 'Szövegméret' };
+    const sizeLabel = () => { const l = window.INSLangs ? INSLangs.current() : 'ro'; return TEXT_SIZE[l] || TEXT_SIZE.ro; };
     document.addEventListener('DOMContentLoaded', () => {
         const bar = document.querySelector('.topbar');
         if (bar && window.ResizeObserver) new ResizeObserver(() => {
@@ -14,12 +15,12 @@
         if (!nav) return;
         const host = document.createElement('div');
         host.className = 'reading-control';
-        host.innerHTML = `<button type="button" class="toggle-btn reading-toggle" aria-expanded="false" aria-controls="reading-options" aria-label="${ro() ? 'Mărimea textului' : 'Text size'}">Aa</button>
-            <div id="reading-options" class="reading-options hidden" role="group" aria-label="${ro() ? 'Mărimea textului' : 'Text size'}">
+        host.innerHTML = `<button type="button" class="toggle-btn reading-toggle" aria-expanded="false" aria-controls="reading-options" aria-label="${sizeLabel()}">Aa</button>
+            <div id="reading-options" class="reading-options hidden" role="group" aria-label="${sizeLabel()}">
             ${sizes.map((n, i) => `<button type="button" data-size="${n}" aria-pressed="${n === initial}">${['S', 'M', 'L', 'XL'][i]}</button>`).join('')}</div>`;
         nav.insertBefore(host, nav.querySelector('#about-btn') || nav.querySelector('#theme-toggle'));
         new MutationObserver(() => {
-            const label = ro() ? 'Mărimea textului' : 'Text size';
+            const label = (TEXT_SIZE[document.documentElement.lang] || TEXT_SIZE.ro);
             host.querySelector('.reading-toggle').setAttribute('aria-label', label);
             host.querySelector('.reading-options').setAttribute('aria-label', label);
         }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

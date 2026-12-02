@@ -4,6 +4,37 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Hungarian (`hu`) follow-ups (2026-12-02)
+
+- [ ] **P1 Run the translation.** `scripts/translate-labels-hu.py --db <copy> --dry-run` for the unique-string count and
+  cost, then `--batch`; check the first 200 outputs by hand, then promote the copy through the normal generation
+  process (never write the live corpus). The `--price-in/--price-out` defaults are assumptions.
+- [ ] **P1 Human review of Hungarian terminology.** `scripts/glossary-hu.json`, `services/tools/messages_hu.py`,
+  `static/js/i18n-hu.js`, `insights.T['hu']`, headline config. Reviewed rows get `hu_source = 'reviewed'` and are
+  then never overwritten without `--force`.
+- [ ] **P2 Hungarian UI left on Romanian.** Still Romanian for `hu`: the `compare.js` recipe-panel strings, the
+  `dashboard-v2.js` recipe relation names, `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
+  public, `notes.html` (the developer-notes tool, ro/en only), Hungarian concept aliases beyond the common inflections
+  (Hungarian is agglutinative: add forms as real queries show gaps) and the Hungarian place names of the glossary
+  (reference only).
+- [ ] **P2 SSR / static pages.** `routers/pages.py` and the static build's pre-rendered `dataset/X/{index,en}.html`
+  have no hu variant (no `hreflang="hu"`, no `hu.html`): adding it means translating the SSR labels and doubling the
+  pre-rendered pages. SDMX registry has no `xml:lang="hu"` names.
+- [ ] **P3 Hungarian KPI notes in place_service.** The generated weighting notes (`note_en` strings built in
+  `place_service`) have no `note_hu`; the place page shows the Romanian note.
+- [ ] **P3 Browser smoke of the hu pages** (v1, v2, place, Ask) with Playwright on a corpus-backed server; this
+  environment had no corpus.
+
+- [ ] **P3 Four definitions without a Hungarian text.** After the first full run (scratch copy, generation 34e21403)
+  four `definitie` texts still fail the digit check and fall back to Romanian: the two "Ariile protejate, conform
+  O.U.G nr. 57/2007 ..." texts and the AROPE / severe material deprivation definitions ("Persoanele aflate in ...").
+  Likely numbers written as words or list numbering changed. Translate by hand (set `definitie_hu`, no `hu_source`
+  column on that one) or loosen the check for numbered lists.
+- [ ] **P2 Carry the Hungarian texts into the next generation.** The translations exist only in
+  `/opt/tempo/scratch/hu-20261202/` on the VPS (`hu-cache.jsonl` + a copy of metadata.duckdb). A release needs the
+  branch merged, then `translate-labels-hu.py --apply-only --cache <that cache>` on the candidate generation's DB
+  (no API cost; strings already cached are reused). Keep the cache file: it is the paid-for result.
+
 ## Site audit follow-ups (2026-11-30)
 
 Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). Its item 1.1 (XSS) is fixed and live.

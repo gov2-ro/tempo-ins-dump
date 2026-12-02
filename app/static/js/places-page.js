@@ -26,10 +26,11 @@ const UI = {
         noResults: 'No results.',
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(UI, window.INSHu?.places);   // hu: Romanian wherever not translated
 
 (async function () {
     const root = document.documentElement;
-    const lang = localStorage.getItem('lens_lang') || 'ro';
+    const lang = INSLangs.current();
     let theme = root.getAttribute('data-theme') || 'dark';
     let allPlaces = [];
 
@@ -44,7 +45,7 @@ const UI = {
         document.getElementById('label-region').textContent = t.regions;
         document.getElementById('label-macroregion').textContent = t.macroregions;
         document.getElementById('places-search').placeholder = t.search;
-        document.getElementById('lang-label').textContent = l === 'ro' ? 'EN' : 'RO';
+        document.getElementById('lang-label').textContent = INSLangs.next(l).toUpperCase();
         document.documentElement.setAttribute('lang', l);
     }
 

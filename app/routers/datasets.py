@@ -4,6 +4,7 @@ Thin wrappers around app/services/dataset_search.py and
 app/services/dataset_meta.py — all logic lives in the service layer.
 """
 from fastapi import APIRouter, Query, HTTPException
+from app import langs
 from app.db import get_conn
 from app.config import DEFAULT_PAGE_SIZE
 from app.services.dataset_search import search_datasets, get_related
@@ -24,7 +25,7 @@ def list_datasets(
     has_age: bool = Query(None),
     has_residence: bool = Query(None),
     dim: str = Query(None, description="Filter by dimension label"),
-    lang: str = Query("ro", description="Language: ro|en"),
+    lang: str = Query("ro", description="Language: ro|en|hu"),
     sort: str = Query("updated", description="Sort: updated|name|rows|dims|options"),
     limit: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -44,7 +45,7 @@ def list_datasets(
 @router.get("/search")
 def search(
     q: str = Query(..., min_length=1, max_length=200, description="Question, indicator, place or code"),
-    lang: str = Query("ro", pattern="^(ro|en)$"),
+    lang: str = Query("ro", pattern=langs.LANG_PATTERN),
     limit: int = Query(10, ge=1, le=50),
     offset: int = Query(0, ge=0),
 ):
@@ -62,7 +63,7 @@ def search(
 @router.get("/datasets/{matrix_code}/related")
 def related_datasets(
     matrix_code: str,
-    lang: str = Query("ro", description="Language: ro|en"),
+    lang: str = Query("ro", description="Language: ro|en|hu"),
     limit: int = Query(5, ge=1, le=12),
 ):
     """Related datasets (dataset_relationships + split siblings) and tag chips.
@@ -81,7 +82,7 @@ def related_datasets(
 
 
 @router.get("/datasets/{matrix_code}")
-def get_dataset(matrix_code: str, lang: str = Query("ro", description="Language: ro|en")):
+def get_dataset(matrix_code: str, lang: str = Query("ro", description="Language: ro|en|hu")):
     """Get full dataset metadata, dimensions, options, and chart config."""
     result = get_dataset_meta(matrix_code, lang)
     if result is None:

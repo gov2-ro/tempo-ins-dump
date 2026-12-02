@@ -23,7 +23,7 @@ import json
 import re
 from pathlib import Path
 
-LANGS = ("ro", "en")
+from app.langs import SUPPORTED_LANGS as LANGS
 SHARDS = 64
 
 
@@ -102,8 +102,10 @@ def export_catalog(conn) -> dict:
     by_lang = {lang: {d["matrix_code"]: d for d in
                       search_datasets(None, lang=lang, limit=1_000_000, offset=0, conn=conn)["datasets"]}
                for lang in LANGS}
-    extra = {r[0]: r[1:] for r in conn.execute("""
-        SELECT m.matrix_code, m.matrix_name, m.matrix_name_en, m.ultima_actualizare,
+    from app import langs as _l
+    hu_col = "m.matrix_name_hu" if _l.has_column(conn, "matrices", "matrix_name_hu") else "NULL"
+    extra = {r[0]: r[1:] for r in conn.execute(f"""
+        SELECT m.matrix_code, m.matrix_name, m.matrix_name_en, {hu_col}, m.ultima_actualizare,
                m.ancestor_codes, p.has_gender, p.has_age, p.has_residence, m.mat_max_dim, o.total
         FROM matrices m LEFT JOIN matrix_profiles p ON m.matrix_code = p.matrix_code
         LEFT JOIN (SELECT matrix_code, SUM(option_count) AS total FROM dimensions
@@ -114,10 +116,10 @@ def export_catalog(conn) -> dict:
         dims.setdefault(code, []).append(label)
     rows = []
     for code in sorted(by_lang["ro"]):
-        ro, en = by_lang["ro"][code], by_lang["en"][code]
-        name_ro, name_en, updated, ancestors, g, a, r, max_dim, options = extra[code]
-        rows.append({**ro, "matrix_name": None, "names": {"ro": ro["matrix_name"], "en": en["matrix_name"]},
-                     "_name_ro": name_ro, "_name_en": name_en,
+        ro, en, hu = by_lang["ro"][code], by_lang["en"][code], by_lang["hu"][code]
+        name_ro, name_en, name_hu, updated, ancestors, g, a, r, max_dim, options = extra[code]
+        rows.append({**ro, "matrix_name": None, "names": {"ro": ro["matrix_name"], "en": en["matrix_name"], "hu": hu["matrix_name"]},
+                     "_name_ro": name_ro, "_name_en": name_en, "_name_hu": name_hu,
                      "_updated": str(updated) if updated else None, "_ancestors": list(ancestors or []),
                      "_has_gender": g, "_has_age": a, "_has_residence": r, "_max_dim": max_dim,
                      "_options": options,

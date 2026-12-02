@@ -218,6 +218,7 @@ const UI_STRINGS = {
         droppedTip: p => `Period ${p} was left out: it would have been incomplete.`,
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(UI_STRINGS, window.INSHu?.dashboard);   // hu: Romanian wherever not translated
 
 const PILL_MAX = 6;
 const TABLE_ROW_CAP = 1000;
@@ -260,8 +261,7 @@ class DashboardV2 {
         // Canonical /dataset/{code} or the /dataset-v2.html?code= alias
         this.code = params.get('code')
             || decodeURIComponent((/^\/dataset\/([^/]+)\/?$/.exec(window.location.pathname) || [])[1] || '') || null;
-        this.lang = params.get('lang') || localStorage.getItem('lens_lang') || 'ro';
-        if (!UI_STRINGS[this.lang]) this.lang = 'ro';
+        this.lang = INSLangs.current();
         this.ui = UI_STRINGS[this.lang];
         this.metadata = null;
         this.composition = null;
@@ -1989,7 +1989,7 @@ class DashboardV2 {
         let opt;
         try { opt = inst.getOption(); } catch { return; }
         const axes = opt?.xAxis || [];
-        const label = this.lang === 'en' ? 'break' : 'ruptur\u0103';
+        const label = this.lang === 'en' ? 'break' : this.lang === 'hu' ? 'törés' : 'ruptur\u0103';
         const seen = new Set();
         const byAxis = inst.__breakPos = {};   // x axis index → break positions (tooltip)
         const patch = (opt?.series || []).map(s => {
@@ -2268,7 +2268,7 @@ class DashboardV2 {
                 const labels = tileData.column_labels?.[timeDim] || {};
                 const range = document.createElement('div');
                 range.className = 'chart-range dbv2-chart-range';
-                range.title = this.lang === 'en' ? 'Full period of the displayed data selection' : 'Perioada completă a datelor din selecție';
+                range.title = this.lang === 'en' ? 'Full period of the displayed data selection' : this.lang === 'hu' ? 'A megjelenített adatkijelölés teljes időszaka' : 'Perioada completă a datelor din selecție';
                 for (const period of [periods[0], periods[periods.length - 1]]) {
                     const end = document.createElement('span');
                     end.textContent = labels[String(period)] || String(period);

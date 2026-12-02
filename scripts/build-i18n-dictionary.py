@@ -88,6 +88,14 @@ def build_labels_i18n(conn, dry_run=False):
         log.info(f"  Would create labels_i18n with {len(all_ids)} rows")
         return len(all_ids)
 
+    # Keep the machine-translated Hungarian (scripts/translate-labels-hu.py) across a rebuild
+    hu_keep = []
+    has_hu = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'labels_i18n' "
+                          "AND column_name = 'label_hu'").fetchone()
+    if has_hu:
+        hu_keep = conn.execute("SELECT nom_item_id, label_hu, label_hu_source FROM labels_i18n "
+                               "WHERE label_hu IS NOT NULL").fetchall()
+
     # Create table
     conn.execute("DROP TABLE IF EXISTS labels_i18n")
     conn.execute("""
@@ -107,6 +115,13 @@ def build_labels_i18n(conn, dry_run=False):
     conn.executemany(
         "INSERT INTO labels_i18n VALUES (?, ?, ?, ?)", rows
     )
+
+    if hu_keep:
+        conn.execute("ALTER TABLE labels_i18n ADD COLUMN label_hu VARCHAR")
+        conn.execute("ALTER TABLE labels_i18n ADD COLUMN label_hu_source VARCHAR")
+        conn.executemany("UPDATE labels_i18n SET label_hu = ?, label_hu_source = ? WHERE nom_item_id = ?",
+                         [(hu, src, nid) for nid, hu, src in hu_keep])
+        log.info(f"  Kept {len(hu_keep):,} Hungarian labels")
 
     total = conn.execute("SELECT COUNT(*) FROM labels_i18n").fetchone()[0]
     en_count = conn.execute("SELECT COUNT(*) FROM labels_i18n WHERE label_en IS NOT NULL").fetchone()[0]
@@ -256,6 +271,17 @@ def populate_sdmx_display_label_en(conn, dry_run=False):
             WHERE labels_i18n.nom_item_id = sdmx_codes.nom_item_id
         )
     """)
+
+    # Hungarian (scripts/translate-labels-hu.py): carry labels_i18n.label_hu to the codes
+    hu = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'labels_i18n' "
+                      "AND column_name = 'label_hu'").fetchone()
+    if hu:
+        conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS display_label_hu VARCHAR")
+        conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS hu_source VARCHAR")
+        conn.execute("""
+            UPDATE sdmx_codes SET display_label_hu = l.label_hu, hu_source = l.label_hu_source
+            FROM labels_i18n l WHERE l.nom_item_id = sdmx_codes.nom_item_id AND l.label_hu IS NOT NULL
+        """)
 
     filled = conn.execute(
         "SELECT COUNT(*) FROM sdmx_codes WHERE display_label_en IS NOT NULL"
