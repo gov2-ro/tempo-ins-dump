@@ -219,6 +219,7 @@ def system_prompt(glossary: dict) -> str:
         "- The development regions (" + ", ".join(glossary.get("development_regions", [])) + ") keep their Romanian "
         "names everywhere, also inside longer phrases; only the word 'Regiunea' becomes 'régió' after the name.\n"
         "- In input-output tables 'intrări' means inputs: never 'befektetés' (investment).\n"
+        "- A Hungarian ordinal number takes a dot (2008. év, 3. negyedév).\n"
         "- Long texts (definitions) keep their sentence structure; do not summarise.\n"
         "- Use these fixed renderings when the term occurs:\n"
         f"{terms}\n"

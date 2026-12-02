@@ -110,3 +110,17 @@ def test_usage_line_reports_stop_reason_cache_tokens_and_running_total():
     tl.usage_line(msg, total)
     line = tl.usage_line(msg, total)
     assert "stop_reason=end_turn" in line and "cache_write=5" in line and "total[in=20 cache_write=10 cache_read=0 out=14]" in line
+
+def test_year_labels_are_rendered_by_rule_without_the_model(tmp_path):
+    db, cache = tmp_path / "m.duckdb", tmp_path / "cache.jsonl"
+    c = duckdb.connect(str(db))
+    c.execute("CREATE TABLE labels_i18n (nom_item_id INTEGER, label_ro VARCHAR, label_en VARCHAR)")
+    c.execute("INSERT INTO labels_i18n VALUES (1,'Anul 2008',NULL),(2,' Anul 1990',NULL),(3,'Anul 2008 provizoriu',NULL)")
+    c.close()
+    assert tl.main(["--db", str(db), "--cache", str(cache), "--apply-only"]) == 0
+    rows = [json.loads(line) for line in cache.read_text().splitlines()]
+    assert {(r["src"], r["hu"], r["model"]) for r in rows} == {("Anul 2008", "2008. év", "rule"),
+                                                               ("Anul 1990", "1990. év", "rule")}
+    c = duckdb.connect(str(db))
+    assert c.execute("SELECT nom_item_id, label_hu FROM labels_i18n ORDER BY 1").fetchall() == [
+        (1, "2008. év"), (2, " 1990. év"), (3, None)]

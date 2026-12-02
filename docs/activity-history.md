@@ -12,6 +12,18 @@
 - Translator: rule-translated time labels and development regions (cache `model='rule'`), input-output glossary,
   per-request usage lines, `--retranslate-glossary`.
 
+## 2026-12-02 — Hungarian translation: sample review fixes and first full run
+
+- Why: a 190-string Sonnet 5.5 sample (low effort) showed three systematic errors: development regions translated
+  inconsistently ("Sud-Muntenia" -> "Dél-Muntenia" while "Nord-Vest" stayed), year labels without the Hungarian
+  ordinal dot ("2008 év"), and "Tabelul intrari - iesiri" rendered as an investment table.
+- Fixes: the 8 regions are in `keep_untranslated` (glossary), input-output terms added, the prompt states the ordinal
+  dot, and `Anul YYYY` labels are rendered by a fixed rule (`YYYY. év`, cache model `rule`), never sent to the model.
+  `run_sync` prints each request's stop reason and token usage. Test: `test_year_labels_are_rendered_by_rule_without_the_model`.
+- Measured: the sample used ~12% more output tokens than the script's estimate. The full batch (134 requests) ran on a
+  copy of metadata.duckdb in `/opt/tempo/scratch/hu-20261202/` (VPS), never on the live corpus; 1,301 strings came back
+  rejected (whole chunks, alphabetically adjacent) and are retried synchronously so the stop reason is visible.
+
 ## 2026-12-02 — Hungarian (`hu`) phase 2: full interface
 
 - All 409 `messages.py` keys, the recipe/links/scope text tables, Ask fixed notices, recipe and concept names,
