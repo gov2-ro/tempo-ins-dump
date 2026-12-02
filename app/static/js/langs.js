@@ -18,6 +18,6 @@
     /** A {lang: text} table's text for `lang`; a missing one reads Romanian. */
     const pick = (table, l) => (table && (table[l] ?? table[DEFAULT_LANG]));
     /** A UI table {ro, en, hu?}: `hu` gets Romanian for every key it does not translate. */
-    const withFallback = (table, hu) => { if (hu) table.hu = { ...table.ro, ...hu }; return table; };
+    const withFallback = (table, hu) => { table.hu = { ...table.ro, ...(hu || {}) }; return table; };
     window.INSLangs = { SUPPORTED_LANGS, DEFAULT_LANG, NAMES, MACHINE_TRANSLATED, valid, norm, current, next, prev, pick, withFallback };
 })();

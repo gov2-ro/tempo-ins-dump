@@ -43,7 +43,7 @@ const CMP_UI = {
         openTitle: 'Open the dataset dashboard',
     },
 };
-typeof INSLangs !== 'undefined' && INSLangs.withFallback(CMP_UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(CMP_UI, window.INSHu?.compare);   // hu: Romanian wherever not translated
 
 function normPeriod(p) {
     return String(p).replace(/anul\s*/i, '').trim();

@@ -10,17 +10,17 @@ function alignToYears(seriesData, years) {
 
 // Display metadata for the server's stable theme ids (place_service.PLACE_THEMES).
 const THEMES = [
-  { id: 'demografie',  label: 'Demografie',           label_en: 'Population',         icon: '👥',
+  { id: 'demografie',  label: 'Demografie',           label_en: 'Population', label_hu: 'Demográfia',         icon: '👥',
     kpi_keys: ['resident_population', 'birth_rate', 'death_rate'] },
-  { id: 'munca',       label: 'Forță de muncă',       label_en: 'Labour',             icon: '💼',
+  { id: 'munca',       label: 'Forță de muncă',       label_en: 'Labour', label_hu: 'Munkaerőpiac',             icon: '💼',
     kpi_keys: ['registered_unemployment_rate', 'net_monthly_wage'] },
-  { id: 'economie',    label: 'Economie',             label_en: 'Economy',            icon: '📈', kpi_keys: [] },
-  { id: 'educatie',    label: 'Educație',             label_en: 'Education',          icon: '🎓', kpi_keys: [] },
-  { id: 'sanatate',    label: 'Sănătate',             label_en: 'Health',             icon: '🏥', kpi_keys: [] },
-  { id: 'agricultura', label: 'Agricultură',          label_en: 'Agriculture',        icon: '🌾', kpi_keys: [] },
-  { id: 'industrie',   label: 'Industrie',            label_en: 'Industry',           icon: '🏭', kpi_keys: [] },
-  { id: 'turism',      label: 'Turism',               label_en: 'Tourism',            icon: '🏨', kpi_keys: [] },
-  { id: 'durabila',    label: 'Dezvoltare durabilă',  label_en: 'Sustainable development', icon: '🌱', kpi_keys: [] },
+  { id: 'economie',    label: 'Economie',             label_en: 'Economy', label_hu: 'Gazdaság',            icon: '📈', kpi_keys: [] },
+  { id: 'educatie',    label: 'Educație',             label_en: 'Education', label_hu: 'Oktatás',          icon: '🎓', kpi_keys: [] },
+  { id: 'sanatate',    label: 'Sănătate',             label_en: 'Health', label_hu: 'Egészségügy',             icon: '🏥', kpi_keys: [] },
+  { id: 'agricultura', label: 'Agricultură',          label_en: 'Agriculture', label_hu: 'Mezőgazdaság',        icon: '🌾', kpi_keys: [] },
+  { id: 'industrie',   label: 'Industrie',            label_en: 'Industry', label_hu: 'Ipar',           icon: '🏭', kpi_keys: [] },
+  { id: 'turism',      label: 'Turism',               label_en: 'Tourism', label_hu: 'Turizmus',            icon: '🏨', kpi_keys: [] },
+  { id: 'durabila',    label: 'Dezvoltare durabilă',  label_en: 'Sustainable development', label_hu: 'Fenntartható fejlődés', icon: '🌱', kpi_keys: [] },
 ];
 
 const PLACE_UI = {
@@ -59,7 +59,7 @@ const PLACE_UI = {
               group_missing: 'data missing for one sex' },
           between: 'between', reconstructed: 'reconstructed', reconstructedTitle: 'Reconstructed from weights INS publishes (see the note)', sourceTotalTitle: 'The total INS publishes (see the note)', },
 };
-typeof INSLangs !== 'undefined' && INSLangs.withFallback(PLACE_UI, undefined);   // hu: Romanian wherever not translated
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(PLACE_UI, window.INSHu?.place);   // hu: Romanian wherever not translated
 
 class PlaceProfileApp {
     constructor() {
@@ -286,8 +286,8 @@ class PlaceProfileApp {
     }
 
     // ---- KPI helpers (language-aware labels, dates, units, change) ----
-    _kl(kpi) { return this.lang === 'en' ? (kpi.label_en || kpi.label) : kpi.label; }
-    _ku(kpi) { return this.lang === 'en' ? (kpi.unit_en || kpi.unit) : kpi.unit; }
+    _kl(kpi) { return this.lang === 'en' ? (kpi.label_en || kpi.label) : this.lang === 'hu' ? (kpi.label_hu || kpi.label) : kpi.label; }
+    _ku(kpi) { return this.lang === 'en' ? (kpi.unit_en || kpi.unit) : this.lang === 'hu' ? (kpi.unit_hu || kpi.unit) : kpi.unit; }
     _locale() { return { en: 'en-GB', hu: 'hu-HU' }[this.lang] || 'ro-RO'; }
 
     _fmtValue(kpi, v) {
@@ -329,7 +329,7 @@ class PlaceProfileApp {
 
     _methodNote(kpi) {
         const m = kpi.method || {};
-        return (this.lang === 'en' ? m.note_en : m.note) || '';
+        return (this.lang === 'en' ? m.note_en : this.lang === 'hu' ? (m.note_hu || m.note) : m.note) || '';
     }
 
     _renderKPIs() {
@@ -346,8 +346,8 @@ class PlaceProfileApp {
                 ? `<span class="kpi-badge stale" title="${_esc(t.staleTitle)} ${_esc(kpi.source_latest_period)}">${_esc(t.stale)}</span>` : '';
             const note = this._methodNote(kpi);
             const src = kpi.source || {};
-            const srcTitle = (this.lang === 'en' ? src.title_en : src.title) || '';
-            const def = (this.lang === 'en' ? kpi.definition_en : kpi.definition) || '';
+            const srcTitle = (this.lang === 'en' ? src.title_en : this.lang === 'hu' ? (src.title_hu || src.title) : src.title) || '';
+            const def = (this.lang === 'en' ? kpi.definition_en : this.lang === 'hu' ? (kpi.definition_hu || kpi.definition) : kpi.definition) || '';
             return `
                 <div class="kpi-card ${i === this.activeKpiIndex ? 'active' : ''}"
                      data-kpi-index="${i}" data-kpi-key="${_esc(kpi.key)}"
@@ -374,7 +374,7 @@ class PlaceProfileApp {
         const omEl = document.getElementById('kpi-omitted');
         if (omEl) {
             omEl.innerHTML = om.length
-                ? `${_esc(t.omitted)} ` + om.map(o => `${_esc(this.lang === 'en' ? (o.label_en || o.label) : o.label)}`
+                ? `${_esc(t.omitted)} ` + om.map(o => `${_esc(this.lang === 'en' ? (o.label_en || o.label) : this.lang === 'hu' ? (o.label_hu || o.label) : o.label)}`
                     + ` (${_esc(t.omittedReasons[o.reason] || o.reason)}${o.bounds ? `; ${_esc(t.between)} ${o.bounds[0]}–${o.bounds[1]}` : ''})`).join('; ')
                 : '';
         }
@@ -466,7 +466,7 @@ class PlaceProfileApp {
         for (const theme of THEMES) {
             const list = datasets.filter(d => d.theme === theme.id);
             const kpis = theme.kpi_keys.map(key => this.data.kpis.find(k => k.key === key)).filter(Boolean);
-            if (list.length || kpis.length) groups.push({...theme, label: en ? theme.label_en : theme.label, list, kpis});
+            if (list.length || kpis.length) groups.push({...theme, label: en ? theme.label_en : this.lang === 'hu' ? (theme.label_hu || theme.label) : theme.label, list, kpis});
         }
         const other = new Map();
         for (const d of datasets) {

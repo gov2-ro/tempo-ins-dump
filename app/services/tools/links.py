@@ -118,6 +118,29 @@ _TX = {
         "describe": "Citește coloanele, valorile și subseturile setului de date.",
     },
 }
+_TX["hu"] = {
+    "ok": "{n} hivatkozás ehhez a kijelöléshez, a(z) {gid} generációhoz kötve.",
+    "scope": "Hivatkozások a kijelöléshez; létrehozásukhoz nem kérdeztünk le adatot.",
+    "dataset": "Az adatkészlet oldala ennek a kijelölésnek a szűrőivel (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_dataset": "Ennek a kijelölésnek az API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "csv": "A szűrőknek megfelelő nyers megfigyelések CSV-je (élő újrafuttatás az aktuális adatokon). Nem az aggregált eredmény, és aggregálási rögzítések nem érvényesek rá.",
+    "recipe_page": "A recept összehasonlító oldala erre az évre és ezekre a területekre (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_recipe": "A recepteredmény API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "period_page": "Az adatkészlet oldala ennek a kijelölésnek a szűrőivel (élő nézet a hivatkozás megnyitásakor kiszolgált adatokról).",
+    "live_period": "Az entitásonkénti változások API-ból származó JSON-ja. Élő újrafuttatás a hivatkozás megnyitásakor kiszolgált adatokon; eltérhet az idézett választól, ha a forrást átdolgozták.",
+    "evidence": "Bizonyítékcsomag (ZIP) ehhez a kijelöléshez. A(z) {gid} generációra ellenőrzött pillanatkép: 409 generation_changed hibával elutasítjuk, ha a kiszolgált adatok már nem az a generáció.",
+    "changed": "Az adatok generációja megváltozott: az eredményt a(z) {expected} generáción számítottuk, de a webhely most a(z) {served} generációt szolgálja ki. Hivatkozás nem készült, mert az aktuális adatokat az idézett válaszként mutatná. Futtassa újra a kijelölést az aktuális adatok idézéséhez.",
+    "retry": "Futtassa újra az eredeti lekérdezést az aktuális generáción, majd kérjen hivatkozásokat az eredmény generációazonosítójával.",
+    "too_long": "A kijelölés hivatkozásai {n} bájtot érnek el; a korlát {max}. A szűrőket soha nem rövidítjük és nem hagyjuk el, hogy beférjenek.",
+    "areas_long": "A területlista JSON-ként {n} karakter; a receptútvonalak legfeljebb {max} karaktert fogadnak el. A területeket soha nem hagyjuk el, hogy beférjenek.",
+    "narrow": "Válasszon kevesebb szűrőértéket, oszlopot vagy területet, vagy idézzen több kisebb kijelölést.",
+    "no_time": "A(z) {code} adatkészletnek nincs TIME_PERIOD oszlopa, ezért az időszakok nem hasonlíthatók össze.",
+    "unknown_recipe": "Nincs {id!r} recept. Elérhető receptek: {ids}.",
+    "r_unknown": "Keresse meg a megfelelő receptet fogalom alapján.",
+    "empty": "Az üres értéklistájú szűrők nem jelentenek megszorítást, és kimaradnak a normalizált kijelölésből és a hivatkozásokból.",
+    "empty_areas": "Az üres területlista az összes területet jelenti, és null-ra normalizálódik.",
+    "describe": "Olvassa el az adatkészlet oszlopait, értékeit és részkészleteit.",
+}
 
 
 def _url(path: str, params: list[tuple[str, str]]) -> str:

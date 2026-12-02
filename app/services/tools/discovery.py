@@ -145,6 +145,10 @@ _DOMAIN_TEXT = {
            "unknown": "Domain completeness is not verified (no gap was proven; not every "
                       "dimension is examined)."},
 }
+_DOMAIN_TEXT["hu"] = {
+    "verified": "A korok teljesen lefedettek (ellenőrizve); a többi dimenzió teljessége nem vizsgált.",
+    "unknown": "A tartomány teljessége nem ellenőrzött (hiány nem bizonyosodott be; nem minden dimenzió vizsgált).",
+}
 
 
 def _domain(actx, lang: str) -> dict:

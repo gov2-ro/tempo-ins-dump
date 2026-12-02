@@ -219,6 +219,7 @@ const CHART_TYPE_LABELS = {
           scatter: 'Scatter', radar: 'Radar', bubble: 'Bubbles', small_multiples: 'Small multiples',
           table: 'Table', sunburst: 'Sunburst', slope: 'Slope', bump: 'Rank' },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(CHART_TYPE_LABELS, window.INSHu?.chartTypes);
 function chartTypeLabel(type, lang = 'ro') {
     const t = (CHART_TYPE_LABELS[lang] || CHART_TYPE_LABELS.ro)[type];
     if (t) return t;
@@ -310,6 +311,7 @@ const AGG_I18N = {
                              unweighted_mean: 'unweighted mean', none: '' } },
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(AGG_I18N, window.INSHu?.agg);
 
 function _escHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -387,6 +389,7 @@ const SOURCE_CAVEAT_I18N = {
     en: { source_total_unchecked: ['sum not checked with INS', 'Our sum; not yet compared with the total that INS publishes.'],
           no_source_total: ['INS publishes no total', 'Our sum; INS publishes no total for this breakdown, so we cannot compare it.'] },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(SOURCE_CAVEAT_I18N, window.INSHu?.caveat);
 
 function sourceCaveat(src, lang = 'ro') {
     const code = src?.source_check?.reason
@@ -436,6 +439,7 @@ const SEARCH_I18N = {
         other: 'Other datasets', county: 'county',
     },
 };
+typeof INSLangs !== 'undefined' && INSLangs.withFallback(SEARCH_I18N, window.INSHu?.search);
 
 /** Render /api/search into `container`. Concept items open their dataset with
  *  the parsed selection; family items call `onOpenCode(code)`. Every clickable

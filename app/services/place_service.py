@@ -57,6 +57,12 @@ MACROREGION_REGIONS = {
 _UAT_PATH = Path(__file__).parent.parent / "data" / "county_uats.json"
 
 
+def _hu(spec: dict, field: str, out: str | None = None) -> dict:
+    """The Hungarian twin of a KPI text (`<field>_hu`) as `<out or field>_hu`, only when the config has it."""
+    v = spec.get(f"{field}_hu")
+    return {f"{out or field}_hu": v} if v else {}
+
+
 @lru_cache(maxsize=1)
 def _county_uats() -> dict:
     """{by_siruta: {siruta: item}, by_county: {county_slug: [item, ...]}} from app/data/county_uats.json
@@ -443,13 +449,14 @@ def _change_for(kind: str, series: list[dict]) -> dict:
 def _kpi_identity(spec: dict) -> dict:
     return {
         "key": spec["key"],
-        "label": spec["label"], "label_en": spec.get("label_en", spec["label"]),
+        "label": spec["label"], "label_en": spec.get("label_en", spec["label"]), **_hu(spec, "label"),
         "category": spec.get("category", ""),
-        "unit": spec.get("unit", ""), "unit_en": spec.get("unit_en", spec.get("unit", "")),
+        "unit": spec.get("unit", ""), "unit_en": spec.get("unit_en", spec.get("unit", "")), **_hu(spec, "unit"),
         "unit_kind": spec.get("unit_kind", "count"),
         "source": {"code": spec.get("source_code"), "dataset": Path(spec["parquet"]).stem,
-                   "title": spec.get("source_title"), "title_en": spec.get("source_title_en")},
-        "definition": spec.get("definition"), "definition_en": spec.get("definition_en"),
+                   "title": spec.get("source_title"), "title_en": spec.get("source_title_en"),
+                   **_hu(spec, "source_title", "title")},
+        "definition": spec.get("definition"), "definition_en": spec.get("definition_en"), **_hu(spec, "definition"),
     }
 
 
@@ -620,17 +627,17 @@ def _recipe_method(spec: dict, latest: dict) -> dict:
     if r.get("value_source") == "ins_published":
         return {"code": "source_total", "approximation": False, "outcome": "valid_total",
                 "reason": None, "weights_source": None, "recipe": r["id"],
-                "note": spec.get("published_note"), "note_en": spec.get("published_note_en")}
+                "note": spec.get("published_note"), "note_en": spec.get("published_note_en"), **_hu(spec, "published_note", "note")}
     return {"code": "reconstruction", "approximation": False, "outcome": "valid_total",
             "reason": None, "weights_source": None, "recipe": r["id"],
-            "note": spec.get("method_note"), "note_en": spec.get("method_note_en")}
+            "note": spec.get("method_note"), "note_en": spec.get("method_note_en"), **_hu(spec, "method_note", "note")}
 
 
 def _recipe_kpi(spec: dict, place: dict, ident: dict):
     """(kpi dict, None) or (None, omitted entry) for a recipe-backed KPI."""
     series, excl, last = _recipe_series(spec, place["ref_area_values"][:1], collapse=False)
     if not series:
-        om = {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"),
+        om = {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"), **_hu(spec, "label"),
               "reason": (excl or {}).get("reason", "no_data"), "note": None}
         if excl and excl.get("bounds"):
             om["bounds"] = excl["bounds"]
@@ -675,7 +682,7 @@ def get_place_kpi_report(place_type: str, slug: str, *, conn=None) -> dict:
         ident = _kpi_identity(spec)
         if spec.get("suppress"):
             omitted.append({"key": spec["key"], "label": spec["label"],
-                            "label_en": spec.get("label_en"), "reason": spec["suppress"],
+                            "label_en": spec.get("label_en"), **_hu(spec, "label"), "reason": spec["suppress"],
                             "note": spec.get("suppress_note")})
             continue
         if spec.get("recipe"):
@@ -690,7 +697,7 @@ def get_place_kpi_report(place_type: str, slug: str, *, conn=None) -> dict:
             reason = decision.reason if decision is not None and not decision.available \
                 else "no_data"
             omitted.append({"key": spec["key"], "label": spec["label"],
-                            "label_en": spec.get("label_en"), "reason": reason, "note": None})
+                            "label_en": spec.get("label_en"), **_hu(spec, "label"), "reason": reason, "note": None})
             continue
 
         latest = series[-1]
@@ -848,7 +855,7 @@ def get_kpi_baselines(place_type: str, slug: str, kpi_label: str) -> dict:
         # A country or county total is not a comparable scale for one city.
         return {"national": [], "region": [],
                 "kpi": {"key": spec["key"], "label": spec["label"],
-                        "label_en": spec.get("label_en"), "unit": spec.get("unit"),
+                        "label_en": spec.get("label_en"), **_hu(spec, "label"), "unit": spec.get("unit"),
                         "unit_kind": spec.get("unit_kind"), "matched_legacy_alias": via_alias},
                 "national_meta": {"scope": "national", "areas": None, "period": None,
                                   "unit": spec.get("unit"), "available": False,
@@ -875,7 +882,7 @@ def get_kpi_baselines(place_type: str, slug: str, kpi_label: str) -> dict:
     return {
         "national": national,
         "region": region_series,
-        "kpi": {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"),
+        "kpi": {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"), **_hu(spec, "label"),
                 "unit": spec.get("unit"), "unit_kind": spec.get("unit_kind"),
                 "matched_legacy_alias": via_alias},
         "national_meta": _baseline_meta(spec, n_dec, national, "national", n_areas),
@@ -896,7 +903,7 @@ def _recipe_baselines(spec: dict, place_type: str, slug: str, via_alias: bool) -
     latest = _recipe_run(spec["recipe"])
     method = _recipe_method(spec, latest) if "error" not in latest else \
         {"code": "reconstruction", "approximation": False,
-         "note": spec.get("method_note"), "note_en": spec.get("method_note_en")}
+         "note": spec.get("method_note"), "note_en": spec.get("method_note_en"), **_hu(spec, "method_note", "note")}
     national, _, _ = _recipe_series(spec, None, collapse=True, group="total")
     region, r_count = [], None
     if place_type == "county":
@@ -907,7 +914,7 @@ def _recipe_baselines(spec: dict, place_type: str, slug: str, via_alias: bool) -
                                           group=f"regiunea-{place['parent_slug']}")
             r_count = len(counties)
     return {"national": national, "region": region,
-            "kpi": {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"),
+            "kpi": {"key": spec["key"], "label": spec["label"], "label_en": spec.get("label_en"), **_hu(spec, "label"),
                     "unit": spec.get("unit"), "unit_kind": spec.get("unit_kind"),
                     "matched_legacy_alias": via_alias},
             "national_meta": meta(national, "national", None),

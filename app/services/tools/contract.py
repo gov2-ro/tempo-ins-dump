@@ -263,6 +263,10 @@ _SCOPE_TEXT = {
            "unknown": "Domain completeness cannot be verified",
            "raw": "Raw observations, not aggregated", "and_over": "{lo} and over"},
 }
+_SCOPE_TEXT["hu"] = {"age": "{covered} évesek", "missing": " (nélkül: {missing})",
+                     "requested": " (explicit kijelölés)", "complete": "Teljes tartomány",
+                     "unknown": "A tartomány teljessége nem ellenőrizhető",
+                     "raw": "Nyers megfigyelések, nem aggregálva", "and_over": "{lo} év és több"}
 
 
 def _ranges(rs) -> str:
