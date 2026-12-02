@@ -48,8 +48,8 @@ def test_sql_text_falls_back_to_romanian():
 
 def test_hu_messages_fall_back_per_key_and_keep_placeholders():
     assert M.t("hu", "registry.not_object") == TEXT_HU["registry.not_object"]
-    untranslated = next(k for k in M.TEXT["ro"] if k not in TEXT_HU)
-    assert M.tx("hu")[untranslated] == M.TEXT["ro"][untranslated]
+    assert set(TEXT_HU) == set(M.TEXT["ro"])                  # complete: no key reads Romanian any more
+    assert M.tx("hu")["registry.not_object"] == TEXT_HU["registry.not_object"]
     fields = lambda s: sorted(f for _, f, _, _ in string.Formatter().parse(s) if f)
     for key, text in TEXT_HU.items():
         assert key in M.TEXT["ro"], key
