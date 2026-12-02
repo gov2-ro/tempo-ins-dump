@@ -23,6 +23,7 @@ DERIVED_LINE = {
     "ro": "Totalurile, clasamentele și variațiile sunt calculate de INS+ din datele INS; "
           "valorile din tabel sunt cele publicate de INS.",
     "en": "INS+ computes the totals, rankings and changes; the table values are those that INS publishes.",
+    "hu": "A végösszegeket, rangsorokat és változásokat az INS+ számítja az INS adataiból; a táblázat értékei az INS által közzétett értékek.",
 }
 
 
@@ -45,5 +46,5 @@ def year_of(source_updated) -> str | None:
 
 def sentence(dataset: str, source_updated=None, lang: str = "ro") -> str:
     year = year_of(source_updated)
-    lang = "en" if lang == "en" else "ro"
+    lang = "en" if lang == "en" else "ro"       # the licence wording is official: hu readers get the Romanian text
     return SENTENCE[lang].format(code=ins_code(dataset), year=UPDATED[lang].format(year) if year else "")

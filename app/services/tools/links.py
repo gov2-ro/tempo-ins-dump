@@ -129,8 +129,8 @@ def recipe_page_url(recipe: str, year, areas, lang: str) -> str:
     params = [("recipe", recipe), ("year", year)]
     if areas:
         params.append(("areas", C.dumps(areas)))
-    if lang == "en":
-        params.append(("lang", "en"))
+    if lang in ("en", "hu"):
+        params.append(("lang", lang))
     return _url("/compare.html", params)
 
 
@@ -193,7 +193,7 @@ def _dataset(ctx, sel, gid: str):
         pub = [("value_source", sel.value_source)]
     fj, gj = C.dumps(filters), C.dumps(norm["group_by"])
     code = quote(sel.dataset, safe="")
-    en = [("lang", "en")] if lang == "en" else []
+    en = [("lang", lang)] if lang in ("en", "hu") else []
     links = [
         _link("dataset", C.dataset_page(sel.dataset, lang, filters or None), tx["dataset"],
               "live_rerun"),
@@ -223,8 +223,8 @@ def _period_changes(ctx, sel, gid: str):
               ("metric", sel.metric), ("order", sel.order), ("top_k", str(sel.top_k))]
     if sel.entity_class != "all":           # the default class adds nothing to a link
         params.append(("entity_class", sel.entity_class))
-    if lang == "en":
-        params.append(("lang", "en"))
+    if lang in ("en", "hu"):
+        params.append(("lang", lang))
     links = [
         _link("dataset", C.dataset_page(sel.dataset, lang, filters or None), tx["period_page"],
               "live_rerun"),
@@ -262,7 +262,7 @@ def _recipe(ctx, sel, gid: str):
             "unavailable", "link_too_long",
             tx["areas_long"].format(n=len(aj), max=RECIPE_AREAS_MAX_CHARS),
             recovery=[C.recovery("narrow", tx["narrow"])])
-    base = [("year", sel.year)] + ([("areas", aj)] if aj else []) + ([("lang", "en")] if lang == "en" else [])
+    base = [("year", sel.year)] + ([("areas", aj)] if aj else []) + ([("lang", lang)] if lang in ("en", "hu") else [])
     rid = quote(sel.recipe, safe="")
     links = [
         _link("dataset", recipe_page_url(sel.recipe, sel.year, areas, lang),

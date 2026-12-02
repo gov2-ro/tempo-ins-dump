@@ -90,7 +90,7 @@ def resolve_lang(question: str, site: str | None = None) -> tuple[str, str]:
     sig = lang_signal(question)
     if sig:
         return sig, 'question'
-    if site in ('ro', 'en'):
+    if site in ('ro', 'en', 'hu'):
         return site, 'site'
     return 'ro', 'default'
 
@@ -529,6 +529,7 @@ NOTICES = {
                    'not an official INS rate or statistic.'),
     },
 }
+NOTICES["hu"] = NOTICES["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
 
 
 def approximation_notes(answer: str, tool_trace: list[dict], lang: str) -> list[str]:

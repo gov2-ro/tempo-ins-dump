@@ -1,5 +1,6 @@
 """Category tree and corpus summary API endpoints."""
 from fastapi import APIRouter, Query
+from app import langs
 from app.db import get_conn
 from app.config import PARQUET_DIR
 from app.services.headlines import compute_headlines
@@ -12,11 +13,11 @@ LATEST_UPDATES = 2          # home "latest updates" line: no age window
 
 
 @router.get("/categories")
-def get_categories(lang: str = Query("ro", regex="^(ro|en)$")):
+def get_categories(lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     """Return the full category tree with dataset counts per leaf node."""
     conn = get_conn()
 
-    name_col = "COALESCE(context_name_en, context_name)" if lang == "en" else "context_name"
+    name_col = langs.sql_text(conn, "contexts", "context_name", lang)
 
     # Fetch all contexts
     contexts = conn.execute(f"""
@@ -100,7 +101,7 @@ def get_category_trends():
 
 
 @router.get("/corpus/summary")
-def get_corpus_summary(lang: str = Query("ro", regex="^(ro|en)$")):
+def get_corpus_summary(lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     """Return corpus-level stats, headline indicators, and recently updated datasets."""
     conn = get_conn()
 
@@ -132,8 +133,8 @@ def get_corpus_summary(lang: str = Query("ro", regex="^(ro|en)$")):
     # Recently updated datasets: updated in the last RECENT_DAYS, at most
     # RECENT_PER_SECTION per second-level category (A.1, B.18, ...). Every landing
     # section is a union of such categories, so its own top 3 is always here.
-    name_col = "COALESCE(m.matrix_name_en, m.matrix_name)" if lang == "en" else "m.matrix_name"
-    def_col = "COALESCE(m.definitie_en, m.definitie)" if lang == "en" else "m.definitie"
+    name_col = langs.sql_text(conn, "matrices", "matrix_name", lang, "m")
+    def_col = langs.sql_text(conn, "matrices", "definitie", lang, "m")
     recent_rows = conn.execute(f"""
         SELECT m.matrix_code, {name_col} AS matrix_name,
                m.ultima_actualizare,
@@ -195,7 +196,7 @@ def get_corpus_summary(lang: str = Query("ro", regex="^(ro|en)$")):
 
 
 @router.get("/categories/{code}/summary")
-def get_category_summary(code: str, lang: str = Query("ro", regex="^(ro|en)$")):
+def get_category_summary(code: str, lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     """Return summary stats for a specific category (context code)."""
     conn = get_conn()
 

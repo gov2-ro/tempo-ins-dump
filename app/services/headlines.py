@@ -148,10 +148,10 @@ def resolve_indicator(conn, parquet_dir: str, ind: dict, lang: str = "ro"):
     if change["from_period"] is not None:
         prev_value = next(v for p, v in chrono if p == change["from_period"])
 
-    unit = ind.get(f"unit_{lang}", "")
+    unit = ind.get(f"unit_{lang}") or ind.get("unit_ro", "") if lang == "hu" else ind.get(f"unit_{lang}", "")
     return {
         "code": ind["code"],
-        "label": ind.get(f"label_{lang}", ind["code"]),
+        "label": (ind.get("label_hu") or ind.get("label_ro", ind["code"])) if lang == "hu" else ind.get(f"label_{lang}", ind["code"]),
         "period": latest_period,
         "value": latest_value,
         "prev_value": prev_value,
@@ -187,7 +187,7 @@ def compute_headlines(conn, parquet_dir: str, lang: str = "ro") -> list:
     for theme_cfg in HEADLINE_CONFIG:
         theme = {
             "theme": theme_cfg["theme"],
-            "theme_label": theme_cfg.get(theme_key, theme_cfg["theme"]),
+            "theme_label": theme_cfg.get(theme_key) or theme_cfg.get("theme_ro", theme_cfg["theme"]) if lang == "hu" else theme_cfg.get(theme_key, theme_cfg["theme"]),
             "context_code": theme_cfg.get("context_code"),
             "icon": theme_cfg.get("icon"),
             "indicators": [],

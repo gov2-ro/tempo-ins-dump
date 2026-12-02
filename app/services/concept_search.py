@@ -180,7 +180,7 @@ def match_concepts(text: str, lang: str = "ro") -> list[dict]:
     for c in load_concepts():
         best = None
         for kind in ("aliases", "generic"):
-            for lg in ("ro", "en"):
+            for lg in ("ro", "en"):   # hu has no aliases: it matches the Romanian ones
                 for a in (c.get(kind) or {}).get(lg, []):
                     fa = fold(a)
                     if _has(text, fa):
@@ -264,7 +264,7 @@ def _href(code: str, lang: str, filters: dict | None = None) -> str:
     h = f"/dataset-v2.html?code={quote(code)}"
     if filters:
         h += "&f=" + quote(json.dumps(filters, ensure_ascii=False, separators=(",", ":")))
-    return h + ("&lang=en" if lang == "en" else "")
+    return h + (f"&lang={lang}" if lang in ("en", "hu") else "")
 
 
 def recipe_card(conn, concept: dict, parsed: dict, lang: str, alias=None, generic=False) -> dict | None:
@@ -289,8 +289,8 @@ def recipe_card(conn, concept: dict, parsed: dict, lang: str, alias=None, generi
             params["year"] = str(year)
         else:
             notes.append("period_unavailable")
-    if lang == "en":
-        params["lang"] = "en"
+    if lang in ("en", "hu"):
+        params["lang"] = lang
     from urllib.parse import urlencode
     pick = lambda d: d.get(lang) or d["ro"]
     return {"id": concept["id"], "question": concept.get("question"), "name": pick(concept["name"]),

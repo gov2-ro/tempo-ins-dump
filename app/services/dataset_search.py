@@ -13,6 +13,7 @@ import logging
 import os
 import threading
 
+from app import langs
 from app.db import get_conn
 from app.config import DEFAULT_PAGE_SIZE, CORPUS_DIR, DEBUG
 
@@ -173,7 +174,7 @@ def search_datasets(
     where = ["m.is_canonical = TRUE"]
     params: list = []
 
-    name_col = "m.matrix_name_en" if lang == "en" else "m.matrix_name"
+    name_col = langs.sql_text(conn, "matrices", "matrix_name", lang, "m") if lang == "hu" else ("m.matrix_name_en" if lang == "en" else "m.matrix_name")
 
     # FTS-first search: try sidecar, fallback to LIKE
     _used_fts = False
@@ -252,7 +253,7 @@ def search_datasets(
     """
     total = conn.execute(count_sql, params).fetchone()[0]
 
-    display_name = "COALESCE(m.matrix_name_en, m.matrix_name)" if lang == "en" else "m.matrix_name"
+    display_name = langs.sql_text(conn, "matrices", "matrix_name", lang, "m")
     data_sql = f"""
         SELECT
             m.matrix_code,
@@ -377,8 +378,7 @@ def get_related(matrix_code: str, lang: str = 'ro', limit: int = 5,
             })
 
     lookup = parent_code or matrix_code
-    name_col = "COALESCE(m.matrix_name_en, m.matrix_name)" \
-        if lang == 'en' else "m.matrix_name"
+    name_col = langs.sql_text(conn, "matrices", "matrix_name", lang, "m")
     rows = conn.execute(f"""
         WITH rel AS (
             SELECT matrix_b AS other, similarity_score, relationship_type,
@@ -424,7 +424,7 @@ def get_related(matrix_code: str, lang: str = 'ro', limit: int = 5,
         })
 
     # Romanian tags are complete; English is partial — only en falls back.
-    tag_col = "COALESCE(tag_en, tag_ro)" if lang == 'en' else "tag_ro"
+    tag_col = "COALESCE(tag_en, tag_ro)" if lang == 'en' else "tag_ro"   # hu: Romanian tags
     tag_rows = conn.execute(f"""
         SELECT {tag_col} AS tag, MAX(weight) AS w
         FROM dataset_tags

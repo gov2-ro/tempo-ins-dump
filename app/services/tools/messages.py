@@ -25,8 +25,9 @@ def tx(lang: str) -> dict:
 
 
 def t(lang: str, key: str, **values) -> str:
-    """The text `key` in `lang`, with `values` filled in (KeyError for an unknown key)."""
-    text = tx(lang)[key]
+    """The text `key` in `lang`, with `values` filled in (KeyError for an unknown key).
+    A language that lacks the key (`hu` is partial) reads the Romanian text."""
+    text = tx(lang).get(key) or TEXT["ro"][key]
     return text.format(**values) if values else text
 
 
@@ -1624,3 +1625,8 @@ TEXT = {
         "chart.link_recipe": "Pagina de comparare a rețetei pentru {year}, cu aceleași zone.",
     },
 }
+
+
+from app.services.tools.messages_hu import TEXT_HU  # noqa: E402
+
+TEXT["hu"] = {**TEXT["ro"], **TEXT_HU}      # partial: every key not translated yet reads Romanian

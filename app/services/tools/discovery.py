@@ -201,7 +201,7 @@ def _base_query(query: str, matched: str | None) -> str:
 
 def _concept_aliases(cdef: dict, lang: str) -> list:
     al = cdef.get("aliases") or {}
-    other = "en" if lang == "ro" else "ro"
+    other = "en" if lang == "ro" else "ro"      # hu reads the Romanian aliases second
     return list(al.get(lang) or []) + list(al.get(other) or [])
 
 
@@ -1459,7 +1459,7 @@ def discover_indicators(args, ctx):
             raise C.ToolFailure("unavailable", "unsupported_operation", M.t(lang, "policy.no_density"),
                                 recovery=[C.recovery("tool_call", M.t(lang, "discover.no_density_population"),
                                                      "discover_indicators",
-                                                     {"query": "populația județelor" if lang == "ro" else "population by county",
+                                                     {"query": "populația județelor" if lang != "en" else "population by county",
                                                       "lang": lang})])
     close = not families or bool(cards) or _close_family(conn, parsed.get("fts") or "", families)
     if not close:

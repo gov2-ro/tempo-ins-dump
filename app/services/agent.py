@@ -72,7 +72,7 @@ DATA_TOOLS = ask_present.DATA_TOOLS
 
 SYSTEM_PROMPT = """Assistant for the Romanian National Institute of Statistics (INS) TEMPO Online explorer. Access to ~3,600 datasets covering demographics, economy, labor, health, education, agriculture, geography, from the 1990s onward.
 
-Reply in the user's language (RO or EN). Dataset names in the catalog are Romanian — search in Romanian first, translating key terms via the vocabulary below.
+Reply in the user's language (RO, EN or HU). Dataset names in the catalog are Romanian — search in Romanian first, translating key terms via the vocabulary below.
 
 ## Tools (read-only). Each returns an envelope: status, reason, message, data, provenance (sources, selection, scope), limits, warnings, recovery.
 - discover_indicators: start here when the dataset is not known. Reviewed concepts with definition, unit, actual coverage and candidate datasets, or `needs_clarification` with choices.
@@ -91,7 +91,7 @@ Reply in the user's language (RO or EN). Dataset names in the catalog are Romani
 4. Use group_by for aggregates (trends, comparisons). Do not pull raw rows when a grouped summary suffices.
 5. Never ask "would you like me to fetch X?". Fetch it and caveat in the answer.
 6. Never substitute county for city, counts for per-capita values, or domicile for explicitly requested resident population. If the requested definition/level/operation is unavailable, explain what is missing. Report any default assumption returned by discovery.
-7. Pass `lang` as the user's language (`ro` or `en`) so tool messages and warnings come back in it.
+7. Pass `lang` as the user's language (`ro`, `en` or `hu`) so tool messages and warnings come back in it.
 
 ## Vocabulary
 - șomaj / rata șomajului → unemployment / rate; pe județe → by county (REF_AREA, 42); pe regiuni → by region (8 NUTS-2)
@@ -115,7 +115,7 @@ Plain-language summary in the user's language with the unit, period and place, a
 # guesses it, and the page's warnings would be in one language and its answer in another.
 LANG_NOTE = ("\n## Language\nThe question does not show its language; the user reads the site in "
              "{name}. Answer in {name} and pass `lang` \"{code}\" to the tools.\n")
-LANG_NAME = {"ro": "Romanian", "en": "English"}
+LANG_NAME = {"ro": "Romanian", "en": "English", "hu": "Hungarian"}
 
 FINAL_NOTE = """
 ## This is your final turn: tools are disabled
@@ -153,6 +153,7 @@ _NOTICE = {
         "provider": "The model provider {why}. {partial}Try again or choose another model.",
     },
 }
+_NOTICE["hu"] = _NOTICE["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
 
 # What stopped the turn when the provider failed after tools had run (stable codes only).
 _PROVIDER_WHY = {
@@ -161,6 +162,7 @@ _PROVIDER_WHY = {
     "en": {"provider_timeout": "did not answer in time", "provider_rate_limited": "rate-limited the request",
            "provider_unavailable": "was unavailable"},
 }
+_PROVIDER_WHY["hu"] = _PROVIDER_WHY["ro"]      # Hungarian answers carry the Romanian fixed notices until translated
 
 # ---------------------------------------------------------------------------
 # Agent result
@@ -700,7 +702,7 @@ class _Run:
             table = None
             outcome, reason = "partial", "ranking_unverified"
             answer = ("Nu am obținut un clasament verificat pentru întreaga selecție. "
-                      "Rezultatul disponibil este doar o interogare fără clasare." if self.lang == "ro" else
+                      "Rezultatul disponibil este doar o interogare fără clasare." if self.lang != "en" else
                       "I could not obtain a verified ranking over the full selection. "
                       "The available result is an unranked query.")
             self._warn(M.t(self.lang, "agent.ranking_hidden"), "ranking_hidden")
@@ -823,7 +825,7 @@ class _Run:
             if contradictions:
                 ver["status"] = "claim_mismatch"
                 answer = ("Am retras explicația deoarece unitatea sau perioada nu corespund datelor. "
-                          "Consultați tabelul și sursele pentru selecția verificată." if lang == "ro" else
+                          "Consultați tabelul și sursele pentru selecția verificată." if lang != "en" else
                           "I withheld the explanation because its unit or period contradicts the data. "
                           "See the table and sources for the validated selection.")
                 warns.append(("claim_withheld", M.t(lang, "agent.claim_withheld")))

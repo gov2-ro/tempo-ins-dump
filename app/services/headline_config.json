@@ -3,6 +3,7 @@
     "theme": "labour",
     "theme_ro": "Forța de muncă",
     "theme_en": "Labour",
+    "theme_hu": "Munkaerőpiac",
     "context_code": "15",
     "icon": "briefcase",
     "indicators": [
@@ -10,9 +11,11 @@
         "code": "FOM106F",
         "label_ro": "Salariul mediu net",
         "label_en": "Avg. net salary",
+        "label_hu": "Nettó átlagkereset",
         "format": "currency",
         "unit_ro": "lei/lună",
         "unit_en": "RON/month",
+        "unit_hu": "lej/hó",
         "measure": "average",
         "method": "aggregate_row",
         "slice": {
@@ -41,9 +44,11 @@
         "code": "AMG130M",
         "label_ro": "Șomeri BIM",
         "label_en": "ILO unemployed",
+        "label_hu": "ILO szerinti munkanélküliek",
         "format": "number",
         "unit_ro": "persoane",
         "unit_en": "people",
+        "unit_hu": "fő",
         "measure": "additive",
         "method": "sum_partition",
         "slice": {
@@ -63,9 +68,11 @@
         "code": "AMG157G",
         "label_ro": "Rata șomajului BIM",
         "label_en": "ILO unemployment rate",
+        "label_hu": "ILO szerinti munkanélküliségi ráta",
         "format": "percent",
         "unit_ro": "% (15–74 ani)",
         "unit_en": "% (15–74 yrs)",
+        "unit_hu": "% (15–74 évesek)",
         "omitted": "Unemployment rate is published only by sex (F/M); there is no total-sex series and no aligned labour-force weights, so an unweighted mean would be a misleading national rate (was 6.15 for 2026-06 as the mean of F and M)."
       }
     ]
@@ -74,6 +81,7 @@
     "theme": "economy",
     "theme_ro": "Economie",
     "theme_en": "Economy",
+    "theme_hu": "Gazdaság",
     "context_code": "35",
     "icon": "trending-up",
     "indicators": [
@@ -81,9 +89,11 @@
         "code": "CON104S",
         "label_ro": "PIB trimestrial",
         "label_en": "Quarterly GDP",
+        "label_hu": "Negyedéves GDP",
         "format": "percent",
         "unit_ro": "% față de trim. ant.",
         "unit_en": "% vs prev. quarter",
+        "unit_hu": "% az előző negyedévhez képest",
         "measure": "rate",
         "method": "aggregate_row",
         "slice": {
@@ -102,9 +112,11 @@
         "code": "IPC102A",
         "label_ro": "Prețuri de consum",
         "label_en": "Consumer prices",
+        "label_hu": "Fogyasztói árak",
         "format": "percent",
         "unit_ro": "% față de luna ant.",
         "unit_en": "% vs prev. month",
+        "unit_hu": "% az előző hónaphoz képest",
         "omitted": "Only three unweighted category indices (food, non-food, services) and no CPI aggregate or basket weights; averaging them is not a consumer-price index. Omitted rather than inventing weights."
       }
     ]
@@ -113,6 +125,7 @@
     "theme": "demography",
     "theme_ro": "Demografie",
     "theme_en": "Demography",
+    "theme_hu": "Demográfia",
     "context_code": "11",
     "icon": "users",
     "indicators": [
@@ -120,9 +133,11 @@
         "code": "POP201A_judete",
         "label_ro": "Născuți vii",
         "label_en": "Live births",
+        "label_hu": "Élveszületések",
         "format": "number",
         "unit_ro": "persoane",
         "unit_en": "people",
+        "unit_hu": "fő",
         "measure": "additive",
         "method": "sum_partition",
         "sum_over": [
@@ -138,6 +153,7 @@
     "theme": "tourism",
     "theme_ro": "Turism",
     "theme_en": "Tourism",
+    "theme_hu": "Turizmus",
     "context_code": "63",
     "icon": "compass",
     "indicators": [
@@ -145,9 +161,11 @@
         "code": "TUR104G",
         "label_ro": "Sosiri turiști",
         "label_en": "Tourist arrivals",
+        "label_hu": "Turistaérkezések",
         "format": "number",
         "unit_ro": "persoane/lună",
         "unit_en": "people/month",
+        "unit_hu": "fő/hó",
         "measure": "additive",
         "method": "sum_partition",
         "sum_over": [
@@ -161,9 +179,11 @@
         "code": "TUR105F",
         "label_ro": "Înnoptări",
         "label_en": "Overnight stays",
+        "label_hu": "Vendégéjszakák",
         "format": "number",
         "unit_ro": "înnoptări/lună",
         "unit_en": "nights/month",
+        "unit_hu": "vendégéjszaka/hó",
         "measure": "additive",
         "method": "sum_partition",
         "sum_over": [
@@ -179,6 +199,7 @@
     "theme": "health",
     "theme_ro": "Sănătate",
     "theme_en": "Health",
+    "theme_hu": "Egészségügy",
     "context_code": "30",
     "icon": "heart",
     "indicators": [
@@ -186,9 +207,11 @@
         "code": "SAN102A",
         "label_ro": "Paturi de spital",
         "label_en": "Hospital beds",
+        "label_hu": "Kórházi ágyak",
         "format": "number",
         "unit_ro": "paturi",
         "unit_en": "beds",
+        "unit_hu": "ágy",
         "measure": "additive",
         "method": "aggregate_row",
         "slice": {
@@ -204,6 +227,7 @@
     "theme": "education",
     "theme_ro": "Educație",
     "theme_en": "Education",
+    "theme_hu": "Oktatás",
     "context_code": "25",
     "icon": "book",
     "indicators": [
@@ -211,9 +235,11 @@
         "code": "SCL103A",
         "label_ro": "Elevi (primar–postliceal)",
         "label_en": "Pupils (primary to post-secondary)",
+        "label_hu": "Tanulók (általános–posztlíceális)",
         "format": "number",
         "unit_ro": "elevi",
         "unit_en": "pupils",
+        "unit_hu": "tanuló",
         "measure": "additive",
         "method": "sum_partition",
         "slice": {
@@ -231,9 +257,11 @@
         "code": "SCL103A",
         "label_ro": "Studenți licență",
         "label_en": "University students",
+        "label_hu": "Alapképzéses hallgatók",
         "format": "number",
         "unit_ro": "studenți",
         "unit_en": "students",
+        "unit_hu": "hallgató",
         "measure": "additive",
         "method": "sum_partition",
         "slice": {
@@ -253,6 +281,7 @@
     "theme": "agriculture",
     "theme_ro": "Agricultură",
     "theme_en": "Agriculture",
+    "theme_hu": "Mezőgazdaság",
     "context_code": "45",
     "icon": "leaf",
     "indicators": [
@@ -260,18 +289,22 @@
         "code": "AGR209C_mii_tone",
         "label_ro": "Producție cereale",
         "label_en": "Cereal production",
+        "label_hu": "Gabonatermelés",
         "format": "number",
         "unit_ro": "mii tone",
         "unit_en": "thousand tons",
+        "unit_hu": "ezer tonna",
         "omitted": "Dataset is unit-value statistics (marketed quantities) for 31 heterogeneous products (milk, eggs, apples, wheat, wool); summing them was not 'cereal production' and the series ends in 2022."
       },
       {
         "code": "AGR201E",
         "label_ro": "Bovine",
         "label_en": "Cattle",
+        "label_hu": "Szarvasmarha",
         "format": "number",
         "unit_ro": "capete",
         "unit_en": "head",
+        "unit_hu": "db",
         "measure": "additive",
         "method": "aggregate_row",
         "slice": {
@@ -290,6 +323,7 @@
     "theme": "industry",
     "theme_ro": "Industrie",
     "theme_en": "Industry",
+    "theme_hu": "Ipar",
     "context_code": "50",
     "icon": "factory",
     "indicators": [
@@ -297,9 +331,11 @@
         "code": "IND101M",
         "label_ro": "Cifra de afaceri externă, ind. prelucrătoare",
         "label_en": "Manufacturing export turnover index",
+        "label_hu": "Külső forgalom, feldolgozóipar",
         "format": "number",
         "unit_ro": "indice (2021=100)",
         "unit_en": "index (2021=100)",
+        "unit_hu": "index (2021=100)",
         "measure": "index",
         "method": "aggregate_row",
         "slice": {
@@ -316,9 +352,11 @@
         "code": "IND118A",
         "label_ro": "Producție electricitate",
         "label_en": "Electricity production",
+        "label_hu": "Villamosenergia-termelés",
         "format": "number",
         "unit_ro": "mil. kWh",
         "unit_en": "M kWh",
+        "unit_hu": "millió kWh",
         "measure": "additive",
         "method": "aggregate_row",
         "slice": {

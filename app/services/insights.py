@@ -78,6 +78,28 @@ T = {
         's_caveat': {'source_total_unchecked': 'sum not checked with INS',
                      'no_source_total': 'INS publishes no total'},
     },
+    'hu': {
+        'latest': 'Legutóbbi érték',
+        'latest_by': 'Legutóbbi érték, {dim} szerint',
+        'yoy': 'Az előző időszakhoz képest',
+        'yoy_year': 'Az előző évhez képest',
+        'overall': 'Teljes változás',
+        'trend': 'Tendencia',
+        'coverage': 'Lefedettség',
+        'trend_badge': {'increasing': 'növekvő', 'decreasing': 'csökkenő',
+                        'flat': 'stabil', 'volatile': 'ingadozó'},
+        's_up': '{pct}%-kal nőtt {prev} óta.',
+        's_down': '{pct}%-kal csökkent {prev} óta.',
+        's_overall_up': '{first} és {last} között az érték {pct}%-kal nőtt.',
+        's_overall_down': '{first} és {last} között az érték {pct}%-kal csökkent.',
+        's_geo': '{top} értéke a legmagasabb ({top_val}); {bottom} értéke a legalacsonyabb ({bottom_val}).',
+        's_break': 'Tendenciaváltás: {years}.',
+        's_break_many': 'Tendenciaváltások: {years}.',
+        's_top_cat': '„{top}" értéke a legmagasabb ({top_val}).',
+        's_pinned': '„{pins}" esetében: {sentence}',
+        's_caveat': {'source_total_unchecked': 'az összeget az INS nem erősítette meg',
+                     'no_source_total': 'az INS nem közöl végösszeget'},
+    },
 }
 
 
@@ -91,6 +113,8 @@ def _fmt(v, lang='ro'):
         s = f"{v:,.1f}"
     if lang == 'ro':
         s = s.replace(',', '§').replace('.', ',').replace('§', '.')
+    elif lang == 'hu':      # 1 234 567,8 (no-break space, decimal comma)
+        s = s.replace(',', '\u00a0').replace('.', ',')
     return s
 
 
@@ -400,7 +424,7 @@ def compute_insights(matrix_code: str, lang: str = 'ro') -> dict | None:
         parts = [f"{y0}–{y1}"]
         geo_n = (coverage_row or {}).get('geo_county_count')
         if geo_n:
-            parts.append(f"{geo_n} {'județe' if lang == 'ro' else 'counties'}")
+            parts.append(f"{geo_n} {({'ro': 'județe', 'hu': 'megye'}).get(lang, 'counties')}")
         kpis.append({'key': 'coverage', 'label': tr['coverage'],
                      'value': ' · '.join(parts),
                      'fill_rate': (coverage_row or {}).get('fill_rate')})

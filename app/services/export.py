@@ -27,6 +27,7 @@ import re
 import tempfile
 import threading
 
+from app import langs
 import app.config as cfg
 
 log = logging.getLogger(__name__)
@@ -87,13 +88,15 @@ def xlsx_row_limit() -> int:
     return min(cfg.EXPORT_XLSX_MAX_ROWS, EXCEL_MAX_SHEET_ROWS - 1)
 
 
-def load_value_maps(conn, matrix_code: str, dimensions) -> dict:
-    """RO label -> EN label maps per dimension column (lang=en)."""
+def load_value_maps(conn, matrix_code: str, dimensions, lang: str = "en") -> dict:
+    """RO label -> EN (or HU) label maps per dimension column; a missing HU label stays Romanian."""
+    label_col = "display_label_hu" if lang == "hu" and langs.has_column(conn, "sdmx_codes", "display_label_hu") \
+        else "display_label_en"
     value_maps: dict = {}
     for d in dimensions:
         col = d['dim_column_name']
-        mapping = conn.execute("""
-            SELECT dopt.option_label, COALESCE(sc.display_label_en, dopt.option_label)
+        mapping = conn.execute(f"""
+            SELECT dopt.option_label, COALESCE(sc.{label_col}, dopt.option_label)
             FROM dimension_options dopt
             JOIN dimensions dim ON dim.dimension_id = dopt.dimension_id
             LEFT JOIN sdmx_codes sc ON sc.nom_item_id = dopt.nom_item_id

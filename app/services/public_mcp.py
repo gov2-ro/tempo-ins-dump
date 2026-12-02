@@ -49,6 +49,7 @@ from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
 from app import config
+from app import langs
 from app.services import ask_guard, attribution, generation, recipes
 from app.services.tools import contract as C
 from app.services.tools import messages as M
@@ -74,7 +75,7 @@ INSTRUCTIONS = (
     "compare_periods (changes between exact years), rank_entities (one-year value rankings) or run_recipe. Every result states "
     "its source, definition, unit, period, scope and data generation. A refusal means no safe value "
     "exists for that request: follow its recovery suggestion; do not total or rank raw rows yourself. "
-    "Messages and warnings follow each call's `lang` (ro default, or en): pass the user's language. "
+    "Messages and warnings follow each call's `lang` (ro default, or en or hu): pass the user's language. "
     "The server never calls a model. "
     "When you quote a number, cite its source with this licence sentence, once per INS matrix code (the "
     "dataset code before any `_` suffix), with the year of source_updated (omit the year when unknown): "
@@ -391,7 +392,7 @@ class ScanEstimator:
 
 def _lang(arguments) -> str:
     lang = arguments.get("lang") if isinstance(arguments, dict) else None
-    return lang if lang in ("ro", "en") else "ro"
+    return langs.norm(lang)
 
 
 def _gate_envelope(name: str, arguments, status: str, reason: str, message: str, recovery=()) -> dict:

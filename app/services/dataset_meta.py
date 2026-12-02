@@ -11,6 +11,7 @@ from pathlib import Path
 import duckdb
 
 from app.config import PARQUET_DIR
+from app import langs
 from app.db import get_conn
 from app.services.chart_selector import (
     build_signature, select_charts, assign_roles, decide_pair, TOTAL_RE)
@@ -191,7 +192,8 @@ def load_dimensions(conn, matrix_code: str, lang: str = "ro",
     for dim_code, dim_label, dim_col_raw, opt_count, dim_id in dims_raw:
         dim_col = col_map.get(dim_col_raw, dim_col_raw) if dim_col_raw.endswith('_nom_id') else dim_col_raw
         # Get options with parsed fields
-        options = conn.execute("""
+        hu_label = "sc.display_label_hu" if langs.has_column(conn, "sdmx_codes", "display_label_hu") else "NULL"
+        options = conn.execute(f"""
             SELECT
                 o.nom_item_id,
                 o.option_label,
@@ -210,7 +212,8 @@ def load_dimensions(conn, matrix_code: str, lang: str = "ro",
                 p.unit_scale,
                 p.parse_confidence,
                 sc.sdmx_value,
-                sc.display_label_en
+                sc.display_label_en,
+                {hu_label}
             FROM dimension_options o
             LEFT JOIN dimension_options_parsed p ON o.nom_item_id = p.nom_item_id
             LEFT JOIN sdmx_codes sc ON o.nom_item_id = sc.nom_item_id
@@ -222,12 +225,12 @@ def load_dimensions(conn, matrix_code: str, lang: str = "ro",
         type_counts = {}
         option_list = []
         for opt in options:
-            nom_id, label, offset, parent_id, dt, year, q, mo, geo_lvl, geo_name, gender, age_min, age_max, unit_type, unit_scale, conf, sdmx_val, label_en = opt
+            nom_id, label, offset, parent_id, dt, year, q, mo, geo_lvl, geo_name, gender, age_min, age_max, unit_type, unit_scale, conf, sdmx_val, label_en, label_hu = opt
             if dt:
                 type_counts[dt] = type_counts.get(dt, 0) + 1
 
             # Use EN label from sdmx_codes when available
-            display_label = (label_en or label) if lang == "en" else label
+            display_label = (label_en or label) if lang == "en" else (label_hu or label) if lang == "hu" else label
 
             parsed = {}
             if dt == 'time':
@@ -288,11 +291,13 @@ def get_dataset_meta(matrix_code: str, lang: str = "ro", *, conn=None) -> dict |
     en_meta = _load_en_meta(matrix_code) if lang == "en" else {}
 
     # Fetch matrix info
-    m = conn.execute("""
+    name_hu = "matrix_name_hu" if langs.has_column(conn, "matrices", "matrix_name_hu") else "NULL"
+    def_hu = "definitie_hu" if langs.has_column(conn, "matrices", "definitie_hu") else "NULL"
+    m = conn.execute(f"""
         SELECT matrix_code, matrix_name, context_code, ancestor_codes,
                definitie, metodologie, ultima_actualizare, observatii,
                row_count, mat_max_dim, is_split, parent_matrix_code,
-               matrix_name_en
+               matrix_name_en, {name_hu}, {def_hu}
         FROM matrices
         WHERE matrix_code = ?
     """, [matrix_code]).fetchone()
@@ -325,7 +330,7 @@ def get_dataset_meta(matrix_code: str, lang: str = "ro", *, conn=None) -> dict |
     context_path = []
     if ancestor_codes_raw:
         ancestor_codes = ancestor_codes_raw if isinstance(ancestor_codes_raw, list) else []
-        ctx_name_col = "COALESCE(context_name_en, context_name)" if lang == "en" else "context_name"
+        ctx_name_col = langs.sql_text(conn, "contexts", "context_name", lang)
         for ac in ancestor_codes:
             r = conn.execute(
                 f"SELECT {ctx_name_col} FROM contexts WHERE context_code = ?", [str(ac)]
@@ -452,7 +457,7 @@ def get_dataset_meta(matrix_code: str, lang: str = "ro", *, conn=None) -> dict |
     }
 
     matrix_name_en = m[12]
-    display_name = (matrix_name_en or m[1]) if lang == 'en' else m[1]
+    display_name = (matrix_name_en or m[1]) if lang == 'en' else (m[13] or m[1]) if lang == 'hu' else m[1]
 
     # Use English text fields from JSON file when available
     if lang == 'en' and en_meta:
@@ -460,13 +465,14 @@ def get_dataset_meta(matrix_code: str, lang: str = "ro", *, conn=None) -> dict |
         metodologie = en_meta.get('metodologie') or m[5]
         observatii  = en_meta.get('observatii') or m[7]
     else:
-        definitie, metodologie, observatii = m[4], m[5], m[7]
+        definitie, metodologie, observatii = (m[14] if lang == 'hu' and m[14] else m[4]), m[5], m[7]
 
     if lang == "ro":
         _remember_context(matrix_code, dimensions, actual_values, struct,
                           measure, unit_type)
 
     return {
+        **({'machine_translated': bool(m[13] or m[14])} if lang in langs.MACHINE_TRANSLATED else {}),
         'matrix_code': m[0],
         'matrix_name': display_name,
         'matrix_name_ro': m[1],

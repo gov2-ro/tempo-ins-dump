@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
+from app import langs
 from app.db import get_conn
 from app.services import generation
 from app.services.request_validation import MISSING, InvalidRequest, parse_json_param
@@ -148,7 +149,7 @@ def period_changes_evidence(
     except ValidationError as e:
         from app.services.tools.registry import _validation_message
         raise HTTPException(400, {"reason": "invalid_input",
-                                  "message": _validation_message(e, lang if lang in ("ro", "en") else "ro")})
+                                  "message": _validation_message(e, langs.norm(lang))})
     err = generation.precondition(expected_generation)
     if err:
         raise HTTPException(409, err)

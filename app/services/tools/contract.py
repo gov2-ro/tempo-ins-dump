@@ -207,8 +207,8 @@ def dataset_page(code: str, lang: str, filters: dict | None = None, levels: dict
         q["f"] = dumps(filters)
     if levels:                      # the page's `g=`: {column: level_id}
         q["g"] = dumps(levels)
-    if lang == "en":
-        q["lang"] = "en"
+    if lang in ("en", "hu"):
+        q["lang"] = lang
     return public_url("/dataset-v2.html?" + urlencode(q, quote_via=quote))
 
 

@@ -6,6 +6,7 @@ import logging
 import os
 from fastapi import APIRouter, Query, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
+from app import langs
 from app.db import get_conn
 from app.config import MAX_DATA_ROWS, PARQUET_DIR
 
@@ -45,7 +46,7 @@ def _published_result(conn, code: str, f, g, limit: int) -> dict:
 @router.get("/datasets/{matrix_code}/insights")
 def get_dataset_insights(
     matrix_code: str,
-    lang: str = Query("ro", pattern="^(ro|en)$"),
+    lang: str = Query("ro", pattern=langs.LANG_PATTERN),
 ):
     """KPI headline values + template-based insight sentences (cached)."""
     from app.services.insights import compute_insights
@@ -184,7 +185,7 @@ def get_dataset_evidence(
     filters: str = Query("{}", description="JSON object: {column_name: [scalar, ...]}"),
     group_by: str = Query("", description="JSON array, as for /data"),
     approximate: int = Query(0, ge=0, le=1),
-    lang: str = Query("ro", pattern="^(ro|en)$"),
+    lang: str = Query("ro", pattern=langs.LANG_PATTERN),
     expected_generation: str = Query(
         None, max_length=128, pattern=r"^[A-Za-z0-9._-]+$",
         description="Refuse (409 generation_changed) unless the served data generation is "
@@ -239,7 +240,7 @@ def download_dataset(
     matrix_code: str,
     format: str = Query("csv", pattern="^(csv|xlsx)$"),
     filters: str = Query("{}", description="JSON object: {column_name: [scalar, ...]}"),
-    lang: str = Query("ro", pattern="^(ro|en)$"),
+    lang: str = Query("ro", pattern=langs.LANG_PATTERN),
     safe: int = Query(1, ge=0, le=1, description="1 = neutralise formula-like labels in CSV"),
     preflight: int = Query(0, ge=0, le=1, description="1 = return JSON counts/policy, no file"),
 ):
@@ -350,7 +351,7 @@ def _stream_file(conn, matrix_code, format, lang, safe, dimensions,
     from app.services import export as ex
 
     col_names = [d['dim_column_name'] for d in dimensions] + ['OBS_VALUE']
-    value_maps = ex.load_value_maps(conn, matrix_code, dimensions) if lang == "en" else {}
+    value_maps = ex.load_value_maps(conn, matrix_code, dimensions, lang) if lang in ("en", "hu") else {}
     transform = ex.make_row_transform(col_names, value_maps, safe, format == "csv")
 
     sql, params = build_export_query_params(
