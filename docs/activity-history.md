@@ -1,5 +1,28 @@
 # Activity History
 
+## 2026-12-02 — Hungarian (`hu`) as a third language
+
+- Why: the owner wants a Hungarian interface next to ro (default) and en. INS publishes no Hungarian, so `hu`
+  metadata is machine-translated; the Hungarian reader in Romania reads Romanian where `hu` is missing (never English).
+- Registry: `app/langs.py` (`SUPPORTED_LANGS`, `norm`, `pick`, `sql_text`) and `app/static/js/langs.js`
+  (`INSLangs`); `tests/test_hu_lang.py` keeps the two lists equal. The language toggle cycles ro -> en -> hu and shows
+  the code of the language it switches to (the existing label convention). `<html lang>` follows the choice.
+- Serving: `*_hu` columns are read through `langs.sql_text`, which falls back to the Romanian column and also when
+  the corpus has no `*_hu` column yet (an unmigrated corpus keeps working). hu responses carry `machine_translated`
+  (dataset detail) and the page footer shows a short automatic-translation notice in hu.
+- Texts: `app/static/js/i18n-hu.js` (bar, chrome, core dashboard strings), insight sentence templates, number
+  format (1 234 567,8), headline config, 45 tool messages in `services/tools/messages_hu.py`. Every untranslated
+  key reads Romanian (`INSLangs.withFallback`, `messages.tx`). Codes and enum values never change with `lang`.
+- Storage and script: `scripts/translate-labels-hu.py` (+ `scripts/glossary-hu.json`) fills `labels_i18n.label_hu`,
+  `sdmx_codes.display_label_hu`, `matrices.matrix_name_hu/definitie_hu`, `contexts.context_name_hu`, with
+  `label_hu_source`/`hu_source = 'mt'`. It works on a copy of metadata.duckdb, caches by sha1 of the stripped string
+  (`data/i18n/hu-cache.jsonl`), re-applies leading indentation from the source, validates digits and ids. Not run
+  here. `build-i18n-dictionary.py` now keeps existing `label_hu` across its rebuild of `labels_i18n`.
+- Decisions: attribution/licence wording stays Romanian for hu (official text); the TEMPO link stays ro/en; the
+  static docs pages (api, mcp-connect, notes) stay ro/en and show Romanian to hu readers; Ask internal notices for hu
+  are the Romanian ones, the model answers in Hungarian; SSR pre-rendered pages and the static build's `/en.html`
+  have no hu variant yet (see BACKLOG).
+
 ## 2026-12-01 — Static site: dataset-v2.html?code=X serves the pre-rendered page
 
 - Why: the owner saw a curated note on localhost that ins.gov2.ro did not show (TUR105E_localitate, "Cuprinde doar

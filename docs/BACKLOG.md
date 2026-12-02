@@ -4,6 +4,27 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Hungarian (`hu`) follow-ups (2026-12-02)
+
+- [ ] **P1 Run the translation.** `scripts/translate-labels-hu.py --db <copy> --dry-run` for the unique-string count and
+  cost, then `--batch`; check the first 200 outputs by hand, then promote the copy through the normal generation
+  process (never write the live corpus). The `--price-in/--price-out` defaults are assumptions.
+- [ ] **P1 Human review of Hungarian terminology.** `scripts/glossary-hu.json`, `services/tools/messages_hu.py`,
+  `static/js/i18n-hu.js`, `insights.T['hu']`, headline config. Reviewed rows get `hu_source = 'reviewed'` and are
+  then never overwritten without `--force`.
+- [ ] **P2 Untranslated UI.** Only the chrome, core dashboard strings, insight templates and 45 tool messages are
+  Hungarian; the rest of `explore-app.js`, `dashboard-v2.js`, `place-page.js`, `compare.js`, `number-page.js`,
+  `places-page.js`, `dims-explorer.js`, `ask.js`, `utils.js` dictionaries and ~360 `messages.py` keys read Romanian.
+  HTML static text (index about page, places, ask) too.
+- [ ] **P2 SSR / static pages.** `routers/pages.py` and the static build's pre-rendered `dataset/X/{index,en}.html`
+  have no hu variant (no `hreflang="hu"`, no `hu.html`); `api.html`, `mcp-connect.html`, `notes.html` are ro/en.
+- [ ] **P2 Place profiles, recipes, concepts.** `place_service` labels (`label_en` fields), recipe names and concept
+  aliases have no hu text; they read Romanian. SDMX registry has no `xml:lang="hu"` names.
+- [ ] **P3 Ask in hu.** Fixed notices (`agent._NOTICE`, `answer_check.NOTICES`) are Romanian for hu; the language
+  detector (`lang_signal`) knows only ro/en, so a Hungarian question is read as "no signal" and follows the site language.
+- [ ] **P3 Browser smoke of the hu pages** (v1, v2, place, Ask) with Playwright on a corpus-backed server; this
+  environment had no corpus.
+
 ## Site audit follow-ups (2026-11-30)
 
 Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). Its item 1.1 (XSS) is fixed and live.
