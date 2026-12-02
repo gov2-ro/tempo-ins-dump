@@ -232,10 +232,10 @@ def get_place_children(place_type: str, slug: str, *, conn=None) -> list[dict]:
 
 
 _COLLAPSE_NAMES = {
-    "SEX": ("sexe", "sexes"),
-    "RESIDENCE": ("medii de rezidență", "residence areas"),
-    "AGE": ("grupe de vârstă", "age groups"),
-    "REF_AREA": ("unități teritoriale", "areas"),
+    "SEX": ("sexe", "sexes", "nemek"),
+    "RESIDENCE": ("medii de rezidență", "residence areas", "lakókörnyezetek"),
+    "AGE": ("grupe de vârstă", "age groups", "korcsoportok"),
+    "REF_AREA": ("unități teritoriale", "areas", "területi egységek"),
 }
 _DIM_TYPES = {"SEX": "gender", "RESIDENCE": "residence", "AGE": "age",
               "UNIT_MEASURE": "unit", "REF_AREA": "geo", "TIME_PERIOD": "time"}
@@ -413,8 +413,10 @@ def _method_info(spec: dict, decision) -> dict:
             if d.get("treatment") in ("partition", "level", "explicit_set")]
     ro = ", ".join(_COLLAPSE_NAMES.get(c, (c, c))[0] for c in cols)
     en = ", ".join(_COLLAPSE_NAMES.get(c, (c, c))[1] for c in cols)
+    hu = ", ".join(_COLLAPSE_NAMES.get(c, (c, c, c))[2] for c in cols)
     m = decision.method
     src = spec.get("weights", {}).get("source_code") if decision.weights_source else None
+    note_hu = None
     if decision.outcome == agg.UNAVAILABLE:
         note_ro = note_en = None
     elif m == "weighted_mean":
@@ -422,21 +424,28 @@ def _method_info(spec: dict, decision) -> dict:
                    f"folosită ca aproximare a populației de la 1 iulie; pe an.")
         note_en = (f"Mean over {en} weighted by the 1 January resident population ({src}), "
                    f"used as a proxy for the 1 July population; per year.")
+        note_hu = (f"Súlyozott átlag ({hu}) a január 1-jei lakónépességgel ({src}), "
+                   f"a július 1-jei népesség közelítéseként; évenként.")
     elif m == "unweighted_mean":
         note_ro = (f"APROXIMARE: medie simplă a valorilor pe {ro}; nu sunt disponibile "
                    f"ponderi, deci nu este rata oficială pentru total.")
         note_en = (f"APPROXIMATION: unweighted mean of values across {en}; no weights are "
                    f"available, so this is not the official rate for the total.")
+        note_hu = (f"KÖZELÍTÉS: az értékek egyszerű átlaga ({hu}); súlyok nem állnak rendelkezésre, "
+                   f"ezért ez nem a hivatalos ráta az összesre.")
     elif m == "sum_partition":
         note_ro = f"Sumă pe {ro}." if ro else "Sumă."
         note_en = f"Sum over {en}." if en else "Sum."
+        note_hu = f"Összeg ({hu})." if hu else "Összeg."
     else:
         note_ro = note_en = "Valoare publicată." if m != "none" else None
         if note_ro:
             note_en = "Published value."
+            note_hu = "Közzétett érték."
     return {"code": m, "approximation": decision.approximation,
             "outcome": decision.outcome, "reason": decision.reason,
-            "weights_source": src, "note": note_ro, "note_en": note_en}
+            "weights_source": src, "note": note_ro, "note_en": note_en,
+            **({"note_hu": note_hu} if note_hu else {})}
 
 
 def _change_for(kind: str, series: list[dict]) -> dict:
