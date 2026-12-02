@@ -370,8 +370,12 @@ def apply(conn, cache: dict, force: bool, matrices) -> dict:
     if has_col(conn, "sdmx_codes", "nom_item_id") and has_col(conn, "labels_i18n", "label_hu"):
         conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS display_label_hu VARCHAR")
         conn.execute("ALTER TABLE sdmx_codes ADD COLUMN IF NOT EXISTS hu_source VARCHAR")
+        # Copy only where both rows carry the same Romanian text: some codes show a label that differs from the
+        # labels_i18n row of the same nom_item_id ("Societati financiare" vs "Institutii financiare"); those keep
+        # the translation of their own label, written in place above.
         conn.execute("UPDATE sdmx_codes SET display_label_hu = l.label_hu, hu_source = l.label_hu_source "
-                     "FROM labels_i18n l WHERE l.nom_item_id = sdmx_codes.nom_item_id AND l.label_hu IS NOT NULL")
+                     "FROM labels_i18n l WHERE l.nom_item_id = sdmx_codes.nom_item_id AND l.label_hu IS NOT NULL "
+                     "AND l.label_ro = sdmx_codes.display_label_ro")
         counts["sdmx_codes.display_label_hu"] = conn.execute(
             "SELECT COUNT(*) FROM sdmx_codes WHERE display_label_hu IS NOT NULL").fetchone()[0]
     return counts

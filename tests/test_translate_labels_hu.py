@@ -140,3 +140,16 @@ def test_valid_accepts_hungarian_number_separators_but_not_changed_digits():
     assert tl.valid("grosime de peste 0.2mm", "0,2 mm-nél vastagabb")
     assert not tl.valid("Anul 2008", "2009. év")
     assert not tl.valid("25-34 ani", "25 év")
+
+
+def test_sdmx_code_whose_label_differs_from_labels_i18n_keeps_its_own_translation():
+    c = duckdb.connect()
+    c.execute("CREATE TABLE labels_i18n (nom_item_id INTEGER, label_ro VARCHAR, label_en VARCHAR)")
+    c.execute("INSERT INTO labels_i18n VALUES (1,'Institutii financiare',NULL),(2,'Masculin',NULL)")
+    c.execute("CREATE TABLE sdmx_codes (nom_item_id INTEGER, display_label_ro VARCHAR)")
+    c.execute("INSERT INTO sdmx_codes VALUES (1,'Societati financiare'),(2,'Masculin')")
+    cache = {tl.key("Institutii financiare"): "Pénzügyi intézmények", tl.key("Societati financiare"): "Pénzügyi vállalatok",
+             tl.key("Masculin"): "Férfi"}
+    tl.apply(c, cache, False, None)
+    assert c.execute("SELECT nom_item_id, display_label_hu FROM sdmx_codes ORDER BY 1").fetchall() == [
+        (1, "Pénzügyi vállalatok"), (2, "Férfi")]
