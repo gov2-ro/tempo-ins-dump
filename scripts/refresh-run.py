@@ -534,6 +534,16 @@ def run(args) -> int:
         else:
             status["kpi_checks"] = "no touched codes"
 
+        # ---- Hungarian texts from the translation cache (no API call; the cache is the paid-for result).
+        # Without the cache, hu readers see Romanian, as on an unmigrated corpus.
+        hu_cache = Path(os.environ.get("TEMPO_HU_CACHE") or base / "i18n/hu-cache.jsonl")
+        if hu_cache.is_file():
+            runner.step("hu-apply", [py, CODE / "scripts/translate-labels-hu.py", "--db",
+                                     rdata / "corpus/metadata.duckdb", "--cache", hu_cache, "--apply-only"],
+                        env_extra=penv, required=False)
+        else:
+            status["notes"].append(f"no Hungarian cache at {hu_cache}: Hungarian pages read Romanian")
+
         # ---- compact the DB
         db = rdata / "corpus/metadata.duckdb"
         compact = run_dir / "metadata.compact.duckdb"

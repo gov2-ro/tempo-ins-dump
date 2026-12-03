@@ -261,3 +261,23 @@ def test_dry_run_without_a_summary_file_is_unchanged(tmp_path):
     with _HeldLock(base):
         r = _promote(base)
     assert "Refresh candidate" not in r.stdout and "holds" in r.stderr
+
+
+# ------------------------------------------------------------------ Hungarian texts from the translation cache
+def test_run_applies_the_hungarian_cache_without_api_calls(rr, tmp_path, monkeypatch):
+    cache = tmp_path / "hu-cache.jsonl"
+    cache.write_text("")
+    monkeypatch.setenv("TEMPO_HU_CACHE", str(cache))
+    st, _, seen = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")
+    cmd = seen["hu-apply"]
+    assert cmd[1].endswith("translate-labels-hu.py") and "--apply-only" in cmd
+    assert cmd[cmd.index("--cache") + 1] == str(cache) and cmd[cmd.index("--db") + 1].endswith("corpus/metadata.duckdb")
+    names = [s["name"] for s in st["steps"]]
+    assert names.index("hu-apply") < names.index("compact")       # in the DB before the manifest hashes it
+
+
+def test_run_without_a_hungarian_cache_notes_it_and_goes_on(rr, tmp_path, monkeypatch):
+    monkeypatch.delenv("TEMPO_HU_CACHE", raising=False)
+    st, _, seen = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")
+    assert "hu-apply" not in seen and st["outcome"] == "candidate"
+    assert any("no Hungarian cache" in n for n in st["notes"])

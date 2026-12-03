@@ -1,5 +1,14 @@
 # Activity History
 
+## 2026-12-03 — The refresh run carries the Hungarian texts (hu-apply step)
+
+- Why: the owner wants Hungarian live now, not after a weekly run. The translations exist only as a cache on the VPS
+  (backlog P2 "Carry the Hungarian texts into the next generation").
+- `scripts/refresh-run.py` runs `translate-labels-hu.py --apply-only` on the candidate DB before `compact`, so the
+  generation manifest hashes the Hungarian columns. The cache path is `TEMPO_HU_CACHE`, or `BASE/i18n/hu-cache.jsonl` by
+  default. The step makes no API calls and is not required. Without a cache the run notes it and Hungarian reads
+  Romanian. Tests: two faked runs in `tests/test_hz5_promote_guard.py`.
+
 ## 2026-12-02 — Hungarian (`hu`) phase 3: remaining gaps
 
 - Concept aliases in Hungarian (`concepts.json` `aliases.hu`/`generic.hu`, folded, common inflections) plus Hungarian
