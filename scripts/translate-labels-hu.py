@@ -82,8 +82,10 @@ def load_cache(path: Path) -> dict:
         for line in path.read_text(encoding="utf-8").splitlines():
             try:
                 r = json.loads(line)
+                if damaged(r.get("src") or "", r["hu"]):
+                    continue        # never applied; the next translation run retries it
                 cache[r["h"]] = r["hu"]
-            except (ValueError, KeyError):
+            except (ValueError, KeyError, TypeError):
                 continue
     return cache
 
@@ -95,9 +97,15 @@ def append_cache(path: Path, rows: list[tuple[str, str, str, str]]) -> None:
             f.write(json.dumps({"h": h, "src": src, "hu": hu, "model": model}, ensure_ascii=False) + "\n")
 
 
+def damaged(src: str, hu: str) -> bool:
+    """A replacement character (U+FFFD) the source does not have: the reply was decoded lossily."""
+    return "\ufffd" in hu and "\ufffd" not in src
+
+
 def valid(src: str, hu) -> bool:
-    """A usable translation: non-empty text whose digits match the source's."""
-    return isinstance(hu, str) and bool(hu.strip()) and sorted(_NUM.findall(src)) == sorted(_NUM.findall(hu))
+    """A usable translation: non-empty, undamaged text whose digits match the source's."""
+    return (isinstance(hu, str) and bool(hu.strip()) and not damaged(src, hu)
+            and sorted(_NUM.findall(src)) == sorted(_NUM.findall(hu)))
 
 
 def has_col(conn, table, col) -> bool:

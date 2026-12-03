@@ -160,3 +160,14 @@ def test_siruta_labels_are_kept_verbatim():
     assert tl.apply_rules("22834 GLAVANESTI") == "22834 GLAVANESTI"
     assert tl.apply_rules("1000 lei si peste") is None and tl.apply_rules("2008") is None
     assert "never add or remove diacritics" in tl.system_prompt(GLOSSARY)
+
+
+def test_a_reply_with_a_replacement_character_is_rejected_and_never_applied(tmp_path):
+    # VPS 2026-12-04: one cached reply read "políroz\ufffd\ufffdshoz"; the generation audit refused it (damaged_text).
+    assert not tl.valid("Pietre de moara pentru polizat", "políroz\ufffd\ufffdshoz")
+    assert tl.valid("Text \ufffd deja stricat la INS", "\ufffd már sérült szöveg")      # the source has it too
+    cache = tmp_path / "c.jsonl"
+    cache.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [
+        {"h": "a", "src": "Pietre", "hu": "políroz\ufffd\ufffdshoz"},
+        {"h": "b", "src": "Anul", "hu": "Év"}]) + "\n", encoding="utf-8")
+    assert tl.load_cache(cache) == {"b": "Év"}

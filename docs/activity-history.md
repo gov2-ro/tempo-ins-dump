@@ -15,6 +15,12 @@
   "20261203-…" sorted before "fulltest-…". With `--keep-runs 2` it would have deleted `runs/fulltest-20261129`, the
   build behind the live release. It now sorts by mtime and always keeps the last promoted run (newest `PROMOTED`).
   That run used `--keep-runs 5` as a workaround.
+- Run 20261203-2347 failed at release-check-local: the generation audit found `damaged_text` in `label_hu` and
+  `display_label_hu`. One cached reply (HS 6804, "políroz\ufffd\ufffdshoz") had been decoded lossily; it was the only
+  U+FFFD in 20,712 lines. The VPS session corrected that line in its cache copy (backup
+  `hu-cache.before-fffd-fix-20261204.jsonl`) and re-ran (20261204-0004). Code: `translate-labels-hu.py` now rejects a
+  reply with a U+FFFD that the source lacks, and `load_cache` skips such a line, so `--apply-only` never writes it
+  and the next translation run retries it. No local copy of the cache exists on the Mac.
 
 ## 2026-12-03 — The refresh run carries the Hungarian texts (hu-apply step)
 
