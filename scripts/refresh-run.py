@@ -25,7 +25,11 @@ Schedule: cron runs it every day at 03:00. A run is due on Sunday, or on a later
 previous due run is still pending (INS did not answer, or a step failed). It gives up after
 --max-retry-days days with a notification. `--force` ignores the schedule.
 
-  python scripts/refresh-run.py --base BASE [--since DD.MM.YYYY] [--matrix A,B] [--force]
+`--code-only` releases new code on the served data, so a code change never waits for INS. It does
+not contact INS: no probe, feed, sweep, cleanup or KPI checks. It rebuilds the rest (Hungarian
+texts, DB, static site, gates) and keeps a pending data refresh pending.
+
+  python scripts/refresh-run.py --base BASE [--since DD.MM.YYYY] [--matrix A,B] [--force] [--code-only]
          [--static-codes A,B] [--simulate-probe-failure] [--dry-run]
 Environment: TEMPO_NOTIFY_URL (a webhook; POST of a short text; unset: stdout only).
 """
@@ -370,7 +374,7 @@ def run(args) -> int:
         log("another run holds the lock; exiting")
         return 0
 
-    due, why = is_due(today, prev, args.max_retry_days, args.force)
+    due, why = is_due(today, prev, args.max_retry_days, args.force or args.code_only)
     if not due:
         log(f"not due: {why}")
         if prev.get("pending_since") and "gave up" in why:
@@ -387,7 +391,7 @@ def run(args) -> int:
               "outcome": "running", "steps": [], "notes": [], "pending_since": prev.get("pending_since"),
               "last_sweep": prev.get("last_sweep"), "last_success": prev.get("last_success"),
               "last_candidate_run_id": prev.get("last_candidate_run_id"), "args": vars(args).copy(),
-              "kind": "test" if args.matrix or args.static_codes else "weekly"}
+              "kind": "test" if args.matrix or args.static_codes else ("code" if args.code_only else "weekly")}
     status["code_commit"], status["code_dirty"] = git_commit(CODE)
     peak_disk = {"free_before_gb": round(free_gb(base), 2)}
     started_iso = status["started"]
@@ -422,7 +426,9 @@ def run(args) -> int:
         log("dry run: stopping before any copy")
         shutil.rmtree(run_dir, ignore_errors=True)
         return 0
-    if runner.step("probe", probe_cmd, required=False) != 0:
+    if args.code_only:
+        status["notes"].append("code-only release: INS was not contacted; the data is the served generation's")
+    elif runner.step("probe", probe_cmd, required=False) != 0:
         first = prev.get("pending_since") is None
         status["pending_since"] = status["pending_since"] or today.isoformat()
         day = (today - date.fromisoformat(status["pending_since"])).days + 1
@@ -455,8 +461,13 @@ def run(args) -> int:
             feed += ["--matrix", args.matrix]
         else:
             feed += ["--refetch-news"] + (["--since", args.since] if args.since else [])
-        rc = runner.step("feed", feed, env_extra=penv, ok_codes=(0, 1, FEED_ABORTED))   # 4: checked below
+        # --code-only: the served data rebuilt with the current code (Hungarian texts, policies, static
+        # pages). No feed, sweep, cleanup or INS checks; the owed data refresh stays pending.
+        rc = 0 if args.code_only else runner.step("feed", feed, env_extra=penv, ok_codes=(0, 1, FEED_ABORTED))
         state = read_json(rdata / "logs" / "update-pipeline-state.json", {})
+        if args.code_only:
+            state = {"retry": state.get("retry", {}), "watermark": state.get("watermark"),
+                     "last_run": {"started": started_iso, "processed": 0}}
         lr = state.get("last_run", {})
         why_aborted = feed_aborted(rc, lr, started_iso)
         if why_aborted:
@@ -467,8 +478,8 @@ def run(args) -> int:
                           "stale": {k: len(v) for k, v in state.get("stale", {}).items() if v}}
 
         # ---- monthly sweep: codes the feed window missed
-        sweep_due = args.sweep == "yes" or (args.sweep == "auto" and (
-            not prev.get("last_sweep") or (today - date.fromisoformat(prev["last_sweep"])).days >= SWEEP_EVERY_DAYS))
+        sweep_due = not args.code_only and (args.sweep == "yes" or (args.sweep == "auto" and (
+            not prev.get("last_sweep") or (today - date.fromisoformat(prev["last_sweep"])).days >= SWEEP_EVERY_DAYS)))
         if sweep_due:
             sdir = run_dir / "sweep"
             runner.step("sweep", [py, CODE / "scripts/utils/meta-sweep.py", sdir, rdata / "corpus/metadata.duckdb"], env_extra=penv)
@@ -486,9 +497,9 @@ def run(args) -> int:
             status["last_sweep"] = today.isoformat()
         shutil.rmtree(rdata / "4-datasets", ignore_errors=True)   # nothing may stay behind
 
-        touched = touched_codes(rdata, started_iso)
+        touched = [] if args.code_only else touched_codes(rdata, started_iso)
         status["touched"] = {"count": len(touched), "codes": touched[:200]}
-        if not touched:
+        if not touched and not args.code_only:
             # Nothing was refreshed: a candidate would only repackage the working generation.
             failed = status["feed"]["failed"]
             if failed:
@@ -503,8 +514,9 @@ def run(args) -> int:
             return rc
 
         # ---- retired children
-        runner.step("cleanup-retired", [py, CODE / "scripts/cleanup-retired-children.py", "--data-dir", rdata,
-                                        "--json-out", run_dir / "cleanup.json"], env_extra=penv)
+        if not args.code_only:
+            runner.step("cleanup-retired", [py, CODE / "scripts/cleanup-retired-children.py", "--data-dir", rdata,
+                                            "--json-out", run_dir / "cleanup.json"], env_extra=penv)
         status["cleanup"] = {k: (len(v) if isinstance(v, (list, dict)) else v)
                              for k, v in read_json(run_dir / "cleanup.json", {}).items()}
 
@@ -609,9 +621,10 @@ def run(args) -> int:
         peak_disk["run_dir_bytes"] = dir_bytes(run_dir)
         failed = status["feed"]["failed"]
         outcome = "candidate_with_failures" if failed or status["feed"]["optional_failed"] else "candidate"
-        status["last_success"] = today.isoformat()
         status["last_candidate_run_id"] = run_id
-        status["pending_since"] = None
+        if not args.code_only:              # a code release refreshes no data: a pending refresh stays due
+            status["last_success"] = today.isoformat()
+            status["pending_since"] = None
         status["promote"] = promote_command(run_id, status["static_scope"])
         _prune(base, keep=args.keep_runs, protect=run_id)
         msg = (f"TEMPO refresh {run_id}: {outcome}. Generation {status['generation'][:8]}, "
@@ -666,6 +679,9 @@ def main(argv=None) -> int:
     ap.add_argument("--matrix", help="CODE[,CODE]: process exactly these (rehearsals); no watermark change")
     ap.add_argument("--sweep", choices=("auto", "yes", "no"), default="auto")
     ap.add_argument("--force", action="store_true", help="run even when the schedule says not due")
+    ap.add_argument("--code-only", action="store_true",
+                    help="release the current code on the served data: no INS probe, feed, sweep or KPI checks "
+                         "(implies --force; a pending data refresh stays pending)")
     ap.add_argument("--max-retry-days", type=int, default=7)
     ap.add_argument("--keep-runs", type=int, default=2)
     ap.add_argument("--min-free-gb", type=float, default=MIN_FREE_GB)

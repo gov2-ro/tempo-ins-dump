@@ -33,7 +33,7 @@ def read_json(path: Path, default):
 
 # --------------------------------------------------------------------------- the verdict (status.json only)
 def kind_of(status: dict) -> str:
-    if status.get("kind") in ("test", "weekly"):
+    if status.get("kind") in ("test", "weekly", "code"):
         return status["kind"]
     args = status.get("args") or {}
     return "test" if args.get("matrix") or args.get("static_codes") else "weekly"
@@ -49,7 +49,7 @@ def verdict_of(status: dict) -> tuple[bool, str]:
         n = len(status.get("static_codes") or [])
         reason = (f"the static site holds only {n} datasets" if status.get("static_scope") == "subset"
                   else "the static site scope is not recorded")
-    elif not (status.get("touched") or {}).get("count"):
+    elif not (status.get("touched") or {}).get("count") and kind_of(status) != "code":
         reason = "no dataset changed"
     else:
         bad = [s["name"] for s in status.get("steps", [])
@@ -264,7 +264,7 @@ def build_summary(run_dir: Path, served_dir: Path, served_code: Path | None, rep
               "db_bytes_after": cand["db_bytes"], "seconds": status.get("seconds"),
               "slowest_step": {"name": slow["name"], "seconds": slow["seconds"]} if slow else None}
     kind = kind_of(status)
-    return {"run_id": footer["run_id"], "kind": kind, "kind_line": "TEST RUN" if kind == "test" else "WEEKLY RUN",
+    return {"run_id": footer["run_id"], "kind": kind, "kind_line": {"test": "TEST RUN", "code": "CODE RELEASE (same data, new code)"}.get(kind, "WEEKLY RUN"),
             "ready": ready, "verdict": verdict, "changes": ch["groups"], "added": ch["added"],
             "removed": ch["removed"], "kpi": kpi, "failed": failed, "code": code, "footer": footer,
             "dataset_lines": notification_lines(ch["groups"])}

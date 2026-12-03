@@ -191,6 +191,8 @@ def test_code_changes_come_from_git_between_the_served_and_candidate_commits(cs,
      "Do not publish: the static site holds only 3 datasets."),
     ({"static_scope": None}, False, "Do not publish: the static site scope is not recorded."),
     ({"touched": {"count": 0, "codes": []}}, False, "Do not publish: no dataset changed."),
+    # a code release keeps the served data on purpose
+    ({"touched": {"count": 0, "codes": []}, "kind": "code"}, True, "Ready to publish."),
     ({"steps": [{"name": "feed", "rc": 1}, {"name": "audit", "rc": 2}]}, False, "Do not publish: a check failed: audit."),
     ({"steps": [{"name": "feed", "rc": 1}]}, True, "Ready to publish."),                   # feed exit 1 is tolerated
     ({"api_parity": "SKIPPED (node missing)"}, False,

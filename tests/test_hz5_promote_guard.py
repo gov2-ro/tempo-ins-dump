@@ -281,3 +281,18 @@ def test_run_without_a_hungarian_cache_notes_it_and_goes_on(rr, tmp_path, monkey
     st, _, seen = _candidate_run(rr, tmp_path, monkeypatch, "--no-api-parity")
     assert "hu-apply" not in seen and st["outcome"] == "candidate"
     assert any("no Hungarian cache" in n for n in st["notes"])
+
+
+# ------------------------------------------------------------------ code-only release (INS down, code ready)
+def test_code_only_run_skips_ins_and_keeps_the_data_refresh_pending(rr, tmp_path, monkeypatch):
+    cache = tmp_path / "hu-cache.jsonl"
+    cache.write_text("")
+    monkeypatch.setenv("TEMPO_HU_CACHE", str(cache))
+    (tmp_path / "base").mkdir()
+    (tmp_path / "base" / "status.json").write_text(json.dumps({"pending_since": "2026-12-03", "probe_failures": 1}))
+    st, msgs, seen = _candidate_run(rr, tmp_path, monkeypatch, "--code-only", "--no-api-parity")
+    assert not {"probe", "feed", "sweep", "cleanup-retired", "kpi-collect", "kpi-check"} & set(seen)
+    assert {"hu-apply", "compact", "manifest", "static-build", "release-check-static"} <= set(seen)
+    assert st["outcome"] == "candidate" and st["kind"] == "code" and st["touched"]["count"] == 0
+    assert st["pending_since"] == "2026-12-03"            # the owed data refresh stays due for the cron
+    assert st["last_candidate_run_id"] == "r1" and st["promote"] == "bash scripts/deploy/hetzner/promote.sh --apply r1"

@@ -1,5 +1,17 @@
 # Activity History
 
+## 2026-12-03 — Code-only release mode (`refresh-run.py --code-only`)
+
+- Why: the forced run for Hungarian + KS-1 (run 20261203-2328) stopped at the INS probe. INS's data query timed out
+  (120 s); its metadata endpoint answered. Before this change a code release depended on INS being up, because
+  the only path to a new generation was a data refresh. The owner wants tested code live at once.
+- `--code-only` copies the served data and skips the probe, feed, sweep, retired-children cleanup and INS KPI checks.
+  It runs the rest unchanged: hu-apply, compact, manifest, audit, stage, strict local check, full static build, API
+  parity, static gate. It implies `--force`. The outcome is `candidate` with `kind: code`. It keeps `pending_since`
+  and `last_success`, so the cron still retries the owed data refresh.
+- `candidate-summary.py`: a `code` run with no touched datasets is "Ready to publish" (headline "CODE RELEASE").
+  Tests: one faked run in `test_hz5_promote_guard.py`, one verdict case in `test_hz5c_summary.py`.
+
 ## 2026-12-03 — The refresh run carries the Hungarian texts (hu-apply step)
 
 - Why: the owner wants Hungarian live now, not after a weekly run. The translations exist only as a cache on the VPS
