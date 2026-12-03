@@ -5,8 +5,8 @@
  "population": {
   "definitions": {
    "resident_population": {"terms": ["rezident*", "resident"]},
-   "domicile_population": {"terms": ["domiciliu", "domicile"]},
-   "resident_population_july": {"terms": ["iulie", "july"]}
+   "domicile_population": {"terms": ["domiciliu", "domicile", "lakohely*"]},
+   "resident_population_july": {"terms": ["iulie", "july", "julius"]}
   },
   "default": {"concept": "resident_population", "phrase": "populatia rezidenta"},
   "cities": {
@@ -27,8 +27,8 @@
   {
    "topic": "unemployment",
    "definitions": {
-    "registered_unemployment_rate": {"terms": ["inregistrat*", "registered", "anofm"], "phrase": "rata somajului inregistrat"},
-    "ilo_unemployment_rate": {"terms": ["bim", "ilo", "amigo", "lfs", "survey"], "phrase": "rata somajului bim"}
+    "registered_unemployment_rate": {"terms": ["inregistrat*", "registered", "anofm", "regisztralt*"], "phrase": "rata somajului inregistrat"},
+    "ilo_unemployment_rate": {"terms": ["bim", "ilo", "amigo", "lfs", "survey", "felmeres*"], "phrase": "rata somajului bim"}
    },
    "levels": {"county": "registered_unemployment_rate"},
    "no_level": "clarify"

@@ -8,6 +8,11 @@
   generation manifest hashes the Hungarian columns. The cache path is `TEMPO_HU_CACHE`, or `BASE/i18n/hu-cache.jsonl` by
   default. The step makes no API calls and is not required. Without a cache the run notes it and Hungarian reads
   Romanian. Tests: two faked runs in `tests/test_hz5_promote_guard.py`.
+- Full suite on main after PR #3 (Hungarian) + KS-1: 3057 passed, 2 failed, both from the Hungarian merge. (1) The
+  Hungarian concept aliases named a definition that `discovery_defaults.json` could not see: added `regisztralt*`
+  (registered), `felmeres*` (survey/ILO), `lakohely*` (domicile) and `julius` (July population) to the definition
+  terms. (2) `test_pa01_frontend` loaded `ask.js` without `langs.js`/`i18n-hu.js`, which `utils.js` now needs first, as
+  every page loads them. Related tests: 486 passed. Offline Ask replay: 134/134, unchanged.
 
 ## 2026-12-02 — Hungarian (`hu`) phase 3: remaining gaps
 

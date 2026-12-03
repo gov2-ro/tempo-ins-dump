@@ -22,7 +22,7 @@ def page():
             pytest.skip(f"chromium unavailable: {type(e).__name__}")
         pg = browser.new_page()
         pg.set_content("<html><body></body></html>")
-        for name in ("ask.js", "compare.js"):
+        for name in ("langs.js", "i18n-hu.js", "ask.js", "compare.js"):
             pg.add_script_tag(content=(JS / name).read_text(encoding="utf-8"))
         yield pg
         browser.close()
