@@ -11,6 +11,10 @@
   and `last_success`, so the cron still retries the owed data refresh.
 - `candidate-summary.py`: a `code` run with no touched datasets is "Ready to publish" (headline "CODE RELEASE").
   Tests: one faked run in `test_hz5_promote_guard.py`, one verdict case in `test_hz5c_summary.py`.
+- Run pruning (found by the VPS session before run 20261203-2347): `_prune` sorted run folders by name, so
+  "20261203-…" sorted before "fulltest-…". With `--keep-runs 2` it would have deleted `runs/fulltest-20261129`, the
+  build behind the live release. It now sorts by mtime and always keeps the last promoted run (newest `PROMOTED`).
+  That run used `--keep-runs 5` as a workaround.
 
 ## 2026-12-03 — The refresh run carries the Hungarian texts (hu-apply step)
 

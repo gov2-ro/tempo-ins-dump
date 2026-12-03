@@ -393,10 +393,15 @@ def test_live_tree_guard_catches_an_in_place_parquet_write_and_not_a_replace(rr,
     assert rr.changed_files(before, rr.snapshot(src)) == ["corpus/parquet/B.parquet"]
 
 
+def _runs(base, *names):
+    for i, n in enumerate(names):                     # oldest first, one second apart
+        (base / "runs" / n).mkdir(parents=True)
+        os.utime(base / "runs" / n, (1_700_000_000 + i, 1_700_000_000 + i))
+
+
 def test_prune_keeps_the_newest_runs_and_the_protected_one(rr, tmp_path):
     base = tmp_path / "b"
-    for n in ("20261101-0300", "20261108-0300", "20261115-0300", "20261122-0300"):
-        (base / "runs" / n).mkdir(parents=True)
+    _runs(base, "20261101-0300", "20261108-0300", "20261115-0300", "20261122-0300")
     rr._prune(base, keep=2, protect="20261108-0300")
     assert sorted(p.name for p in (base / "runs").iterdir()) == ["20261108-0300", "20261115-0300", "20261122-0300"]
 
@@ -682,3 +687,16 @@ def test_matrix_run_does_not_fetch_the_news_page(rr, tmp_path, monkeypatch):
     assert "--refetch-news" not in feed_cmd and feed_cmd[feed_cmd.index("--matrix") + 1] == "AAA1"
     rr.main(["--base", str(base), "--force", "--sweep", "no", "--run-id", "r2"])
     assert "--refetch-news" in [c for n, c in seen if n == "feed"][-1]
+
+
+def test_prune_orders_by_age_and_keeps_the_last_promoted_run(rr, tmp_path):
+    # VPS 2026-12-03: by name, "20261203-..." sorted before "fulltest-...", and keep=2 would have deleted
+    # the hand-named run behind the live release while keeping two rehearsals.
+    base = tmp_path / "b"
+    _runs(base, "fulltest-20261120", "fulltest-20261129", "rehearsal-a", "rehearsal-b", "20261203-2347")
+    (base / "runs/fulltest-20261120/PROMOTED").write_text("2026-11-21T10:00:00Z")
+    (base / "runs/fulltest-20261129/PROMOTED").write_text("2026-11-30T10:00:00Z")
+    for n in ("fulltest-20261120", "fulltest-20261129"):          # writing PROMOTED touched the mtime
+        os.utime(base / "runs" / n, (1_700_000_000, 1_700_000_000))
+    rr._prune(base, keep=2, protect="20261203-2347")
+    assert sorted(p.name for p in (base / "runs").iterdir()) == ["20261203-2347", "fulltest-20261129", "rehearsal-b"]

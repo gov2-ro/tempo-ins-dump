@@ -665,9 +665,14 @@ def run(args) -> int:
 
 
 def _prune(base: Path, keep: int, protect: str) -> None:
-    runs = sorted(p for p in (base / "runs").iterdir() if p.is_dir())
+    """Keep the newest `keep` runs, the protected one and the last promoted one (it holds the build behind
+    the live release; promote.sh writes its PROMOTED file). Newest by mtime, not by name: hand-named
+    folders such as fulltest-* sort after every dated run id."""
+    runs = sorted((p for p in (base / "runs").iterdir() if p.is_dir()), key=lambda p: (p.stat().st_mtime, p.name))
+    promoted = [p for p in runs if (p / "PROMOTED").is_file()]
+    live = max(promoted, key=lambda p: (p / "PROMOTED").read_text().strip(), default=None)
     for p in runs[:-keep] if keep else runs:
-        if p.name != protect:
+        if p.name != protect and p != live:
             shutil.rmtree(p, ignore_errors=True)
 
 
