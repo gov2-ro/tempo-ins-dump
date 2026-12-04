@@ -223,6 +223,8 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 
 ## VPS weekly refresh (2026-11-25)
 
+- [ ] **P2 VPS root disk at 91%** (2026-12-04): `/dev/sda1` has 3.4 GB free. The pipeline lives on `/dev/sdb` (13 GB free), but logs, the venv or apt caches on root can fill it. Find what grows (`du -xh / --max-depth=2`) and add a free-space check to the refresh notification.
+
 - [ ] **P1 — HZ-5b: install the weekly refresh on the VPS.** HZ-5a is on `main` (`scripts/refresh-run.py`,
   `scripts/deploy/hetzner/promote.sh`, `lib.sh`; record `docs/plans/hz-5-record.md`, install steps in section 7).
   Before the install: run one monthly sweep run on the Mac (untested: does a new matrix get its context row?), and
