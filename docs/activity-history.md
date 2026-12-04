@@ -1,5 +1,16 @@
 # Activity History
 
+## 2026-12-04 — Hungarian catalog query failed on a DB with Hungarian columns
+
+- Run 20261204-0004 (code-only) failed at static-build after 2 h 15 min: `search_datasets` selected
+  `COALESCE(m.matrix_name_hu, m.matrix_name)` but grouped by `matrix_name, matrix_name_en` only (DuckDB BinderException).
+  Every hu `/api/datasets` and `/api/search` call would fail the same way once the API serves a DB with
+  `matrix_name_hu`. The Hungarian tests used ro-only DBs, so the path never ran; release-check --local runs no hu search.
+- Fix: the GROUP BY includes the display-name expression. Test: `test_fix05_fts.py` adds `matrix_name_hu` to the
+  synthetic catalog (fails before the fix). Checked by hand on a scratch copy of the local DB with the `*_hu` columns
+  added: every `/api` GET route with `lang=hu` (3 errors before, 0 after), and a 3-dataset static build (passes).
+- The 03:00 cron of 12-04 failed the INS probe again (day 2); the data refresh stays pending.
+
 ## 2026-12-03 — Code-only release mode (`refresh-run.py --code-only`)
 
 - Why: the forced run for Hungarian + KS-1 (run 20261203-2328) stopped at the INS probe. INS's data query timed out

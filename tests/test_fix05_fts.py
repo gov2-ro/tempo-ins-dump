@@ -130,3 +130,13 @@ def test_health_endpoint_reports_fts_mode(catalog, monkeypatch):
     body = client.get("/api/health").json()
     assert body["status"] == "degraded" and body["search"]["mode"] == "fallback"
     assert "path" not in body["search"]
+
+
+def test_hungarian_catalog_reads_the_hu_title_on_a_db_with_hu_columns(catalog):
+    # VPS 2026-12-04: on a DB with matrix_name_hu the hu catalog failed (column not in GROUP BY), so the static
+    # build and every hu /api/datasets and /api/search call failed. The ro-only fixtures never ran that path.
+    catalog.execute("ALTER TABLE matrices ADD COLUMN matrix_name_hu VARCHAR")
+    catalog.execute("UPDATE matrices SET matrix_name_hu = 'Lakónépesség' WHERE matrix_code = 'AAA001'")
+    names = {d["matrix_code"]: d["matrix_name"] for d in ds.search_datasets(conn=catalog, lang="hu")["datasets"]}
+    assert names["AAA001"] == "Lakónépesség" and names["AAA002"] == "Populatia la 1 iulie"   # missing hu: Romanian
+    assert codes(ds.search_datasets("demography", conn=catalog, lang="hu")) == ["AAA001", "AAA002"]

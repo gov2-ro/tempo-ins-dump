@@ -281,7 +281,7 @@ def search_datasets(
             FROM dimensions GROUP BY matrix_code
         ) opt_totals ON m.matrix_code = opt_totals.matrix_code
         WHERE {where_sql}
-        GROUP BY m.matrix_code, m.matrix_name, m.matrix_name_en, m.context_code,
+        GROUP BY m.matrix_code, m.matrix_name, m.matrix_name_en, {display_name}, m.context_code,
                  m.ultima_actualizare, m.row_count, m.mat_max_dim, p.archetype,
                  p.has_time, p.has_geo, p.time_year_min, p.time_year_max,
                  p.primary_unit_type, p.time_granularity, m.is_split, m.parent_matrix_code,
