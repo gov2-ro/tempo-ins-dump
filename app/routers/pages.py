@@ -77,6 +77,32 @@ def _facts(code: str, lang: str) -> dict | None:
             "coverage": None, "source_updated": str(row[3]) if row[3] else None}
 
 
+_OG_LOCALE = {"ro": "ro_RO", "en": "en_GB", "hu": "hu_HU"}
+
+
+def _lang_url(url: str, lang: str) -> str:
+    """The URL of one language version: ro has no lang= (it is the default)."""
+    return url if lang == langs.DEFAULT_LANG else f"{url}?lang={lang}"
+
+
+def _share_tags(base: str, url: str, lang: str) -> list[str]:
+    """Language links and the share preview of one page. Each language version is its own canonical,
+    so a shared or indexed hu/en link keeps its language. ro is the x-default."""
+    e = html.escape
+    lang = langs.norm(lang)
+    return ([f'<link rel="canonical" href="{e(_lang_url(url, lang))}">']
+            + [f'<link rel="alternate" hreflang="{l}" href="{e(_lang_url(url, l))}">' for l in langs.SUPPORTED_LANGS]
+            + [f'<link rel="alternate" hreflang="x-default" href="{e(url)}">',
+               f'<meta property="og:url" content="{e(_lang_url(url, lang))}">',
+               f'<meta property="og:image" content="{e(base)}/img/og-{lang}.png">',
+               '<meta property="og:image:width" content="2400">',
+               '<meta property="og:image:height" content="1260">',
+               f'<meta property="og:locale" content="{_OG_LOCALE[lang]}">',
+               '<meta property="og:site_name" content="INS+">',
+               '<meta name="twitter:card" content="summary_large_image">',
+               f'<meta name="twitter:image" content="{e(base)}/img/og-{lang}.png">'])
+
+
 def _head(base: str, code: str, facts: dict, lang: str, indexable: bool, static: bool = False) -> str:
     canonical = f"{base}/dataset/{quote(code)}"
     e = html.escape
@@ -88,7 +114,7 @@ def _head(base: str, code: str, facts: dict, lang: str, indexable: bool, static:
         "@context": "https://schema.org", "@type": "Dataset",
         "name": f"{facts['title']} ({code})",
         "description": desc if len(desc) >= 50 else f"{facts['title']}. INS TEMPO dataset {code}.",
-        "identifier": code, "url": canonical, "inLanguage": lang,
+        "identifier": code, "url": _lang_url(canonical, langs.norm(lang)), "inLanguage": lang,
         "isAccessibleForFree": True,
         "creator": {"@type": "Organization", "name": "Institutul Național de Statistică (INS)",
                     "url": "https://insse.ro"},
@@ -111,13 +137,9 @@ def _head(base: str, code: str, facts: dict, lang: str, indexable: bool, static:
         f"<title>{e(title)}</title>",
         f'<meta name="robots" content="{"index, follow" if indexable else "noindex, follow"}">',
         f'<meta name="description" content="{e(short)}">',
-        f'<link rel="canonical" href="{e(canonical)}">',
-        f'<link rel="alternate" hreflang="ro" href="{e(canonical)}">',
-        f'<link rel="alternate" hreflang="en" href="{e(canonical)}?lang=en">',
-        f'<link rel="alternate" hreflang="hu" href="{e(canonical)}?lang=hu">',
+        *_share_tags(base, canonical, lang),
         f'<meta property="og:title" content="{e(title)}">',
         f'<meta property="og:description" content="{e(short)}">',
-        f'<meta property="og:url" content="{e(canonical)}">',
         '<meta property="og:type" content="website">',
         f'<script type="application/ld+json">{ld_json}</script>',
     ])
@@ -216,6 +238,48 @@ def dataset_page_html(code: str, lang: str, base: str, indexable: bool,
                         '<header class="dash-header" id="dbv2-header"></header>\n        '
                         + _summary(code, facts, lang, static), 1)
     return page
+
+
+# Home page title and description per language (the share preview of `/`, `/?lang=en`, `/?lang=hu`).
+_HOME = {
+    "ro": ("INS+ — Date statistice România",
+           "Statistica oficială a României, mai ușor de explorat: seturile de date INS TEMPO Online, "
+           "cu grafice, cifre-cheie, profiluri de județ și descărcări."),
+    "en": ("INS+ — Romania's official statistics",
+           "Romania's official statistics, easier to explore: the INS TEMPO Online datasets with charts, "
+           "key figures, county profiles and downloads."),
+    "hu": ("INS+ — Románia hivatalos statisztikái",
+           "Románia hivatalos statisztikái, könnyebben felfedezhetően: az INS TEMPO Online adatkészletei "
+           "grafikonokkal, kulcsszámokkal, megyei profilokkal és letöltésekkel."),
+}
+_HOME_HEAD_RE = re.compile(r"<title>.*?<meta name=\"twitter:image\"[^>]*>", re.S)
+
+
+def home_page_html(lang: str, base: str) -> str:
+    """index.html with the title, description and share preview of one language. The page body is the same."""
+    lang = langs.norm(lang)
+    e = html.escape
+    title, desc = _HOME[lang]
+    head = "\n    ".join([
+        f"<title>{e(title)}</title>",
+        f'<meta name="description" content="{e(desc)}">',
+        f'<meta property="og:title" content="{e(title)}">',
+        f'<meta property="og:description" content="{e(desc)}">',
+        '<meta property="og:type" content="website">',
+        f'<meta name="twitter:title" content="{e(title)}">',
+        f'<meta name="twitter:description" content="{e(desc)}">',
+        *_share_tags(base, f"{base}/", lang),      # ends with twitter:image, the end of the replaced block
+    ])
+    page = (_STATIC / "index.html").read_text(encoding="utf-8")
+    page, n = _HOME_HEAD_RE.subn(lambda _m: head, page, count=1)
+    if n != 1:
+        raise RuntimeError("index.html: the <title> ... twitter:image block was not found")
+    return page.replace('<html lang="ro">', f'<html lang="{lang}">', 1)
+
+
+@router.get("/", include_in_schema=False)
+def home_page(request: Request):
+    return HTMLResponse(home_page_html(request.query_params.get("lang"), str(request.base_url).rstrip("/")))
 
 
 def render_dataset_page(request: Request, code: str, *, canonical_route: bool) -> Response:

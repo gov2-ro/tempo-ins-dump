@@ -61,6 +61,15 @@ function barLang() {
     return INSLangs.current();
 }
 
+/** Keep the page language in the URL (no lang= for ro), so a copied or shared link opens in that language. */
+function syncUrlLang(lang) {
+    const url = new URL(window.location);
+    if ((url.searchParams.get('lang') || INSLangs.DEFAULT_LANG) === lang) return;
+    if (lang === INSLangs.DEFAULT_LANG) url.searchParams.delete('lang');
+    else url.searchParams.set('lang', lang);
+    window.history.replaceState(window.history.state, '', url);   // window.: ask.js has its own `history`
+}
+
 /** Fill the #topbar placeholder. Runs once, as soon as this script loads. */
 function renderTopbar() {
     const nav = document.getElementById('topbar');
@@ -249,6 +258,8 @@ class SiteChrome {
     }
 
     init() {
+        // A language from storage goes into the URL. An existing lang= stays as it is (an unknown one reads as ro).
+        if (!new URLSearchParams(window.location.search).has('lang')) syncUrlLang(this.lang);
         this.applyLang();
         this.bindTopbar();
         if (!this.own.has('search')) {
@@ -262,6 +273,7 @@ class SiteChrome {
         this.lang = lang;
         this.ui = CHROME_UI[lang];
         setBarLang(lang);
+        syncUrlLang(lang);
     }
 
     /** Pages without their own search overlay get this one. */

@@ -152,8 +152,11 @@ def open_page(server, width, lang, query=""):
 
 
 def set_site_lang(pg, lang):
-    """What the language switcher does to storage; no reload (the next submit must read it afresh)."""
-    pg.evaluate(f"localStorage.setItem('lens_lang', '{lang}')")
+    """What the language switcher does to storage and to the URL (site-chrome keeps `lang=` in it, none for ro);
+    no reload (the next submit must read it afresh)."""
+    pg.evaluate(f"""localStorage.setItem('lens_lang', '{lang}');
+        const u = new URL(location); if ('{lang}' === 'ro') u.searchParams.delete('lang'); else u.searchParams.set('lang', '{lang}');
+        window.history.replaceState(null, '', u);""")   # window.: ask.js has its own `history`
 
 
 def shown(msg):

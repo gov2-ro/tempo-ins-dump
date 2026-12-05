@@ -52,9 +52,16 @@ see also [charting-ideas.md](charting-ideas.md)
   public, `notes.html` (the developer-notes tool, ro/en only), Hungarian concept aliases beyond the common inflections
   (Hungarian is agglutinative: add forms as real queries show gaps) and the Hungarian place names of the glossary
   (reference only).
-- [ ] **P2 SSR / static pages.** `routers/pages.py` and the static build's pre-rendered `dataset/X/{index,en}.html`
-  have no hu variant (no `hreflang="hu"`, no `hu.html`): adding it means translating the SSR labels and doubling the
-  pre-rendered pages. SDMX registry has no `xml:lang="hu"` names.
+- [x] **P2 SSR / static pages.** Done 2026-12-05: `hu.html` per dataset, and the home per language
+  (`index.{en,hu}.html`). Still open: the SDMX registry has no `xml:lang="hu"` names.
+- [ ] **P2 Sitemap lists only the Romanian URLs.** Since 2026-12-05 each language version is its own canonical
+  (`?lang=en`, `?lang=hu`). Add the en/hu URLs, or `xhtml:link` alternates, to `/sitemap.xml`, so that search engines
+  find them without following the `hreflang` links.
+- [ ] **P3 Hungarian starter questions on the home.** `theme-overviews.js` has ro/en questions only, so `?lang=hu`
+  shows Romanian questions. The OG image `og-hu.png` hides that column for this reason. Translate them after the hu
+  terminology review, and check that Ask and search accept the Hungarian wording.
+- [ ] **P3 Share previews for places, Ask, compare and the other standalone pages.** They have one Romanian head (or
+  none) for every language. Only the home and the dataset pages are pre-rendered per language.
 - [ ] **P3 Hungarian KPI notes in place_service.** The generated weighting notes (`note_en` strings built in
   `place_service`) have no `note_hu`; the place page shows the Romanian note.
 - [ ] **P3 Browser smoke of the hu pages** (v1, v2, place, Ask) with Playwright on a corpus-backed server; this
@@ -71,6 +78,10 @@ see also [charting-ideas.md](charting-ideas.md)
   (no API cost; strings already cached are reused). Keep the cache file: it is the paid-for result.
 
 ## Site audit follow-ups (2026-11-30)
+
+- [ ] **P2 Intermittent Cloudflare 525 on ins.gov2.ro** (2026-12-05). One of about 10 page loads failed with
+  "SSL handshake failed" between Cloudflare and DreamHost, and one load timed out after 30 s. The 6 `curl` probes
+  that followed answered 200. Check the DreamHost certificate (renewal, chain) and the Cloudflare SSL mode.
 
 Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). Its item 1.1 (XSS) is fixed and live.
 - [ ] **P1 Summed KPIs that double count (audit 1.2).** At least 9 live headline KPIs add a total to its own parts
@@ -548,11 +559,8 @@ DNS cutover done; [journal](plans/hosting-hetzner-journal.md)).
 ## Homepage refresh follow-ups — 2026-11-18
 
 Branch `feat/homepage-refresh` (hero, county tile map, feature band).
-- [ ] **Regenerate the Open Graph image** `app/static/img/landing.png`: it shows the old homepage
-  (no hero, no county map). Referenced by `og:image` and `twitter:image` in `index.html`.
-- [ ] **Stale corpus count in the meta tags**: `index.html` `description`, `og:description` and
-  `twitter:description` say "peste 1900 de seturi"; `/api/corpus/summary` now reports about 3,400
-  datasets (split children included). Decide which count to state, or drop the number.
+- [x] **Regenerate the Open Graph image** (2026-12-05): `img/og-{ro,en,hu}.png` replace `landing.png`.
+- [x] **Stale corpus count in the meta tags** (2026-12-05): the home descriptions state no count.
 - [ ] **Other pages still load `ui-rhythm.css?v=4`**: only `index.html` moved to `v=5`. Harmless now
   (the changes are home-only), but bump them the next time a shared rule changes.
 
@@ -1324,7 +1332,7 @@ open below; it does not take precedence over these correctness blockers.
 - [x] add llms.txt
 - [x] Dynamic page title + meta/og:description per dataset — set from matrix_name, time range, updated date on dashboard load; reset to defaults on browse/about
 - [x] description, title, og:info should follow language — all three cases (home, category, dataset) now language-aware in `_updatePageMeta()`
-- [ ] **OG images per dataset** — pre-generate a chart screenshot or branded card per dataset code, cache in `app/static/og/` (e.g. `IPC102A.png`). Set `og:image` dynamically to `https://ins.gov2.ro/og/{code}.png` when available, fall back to default `landing.png`. Could be generated headlessly via Playwright during pipeline runs.
+- [ ] **OG images per dataset** — pre-generate a chart screenshot or branded card per dataset code, cache in `app/static/og/` (e.g. `IPC102A.png`). Set `og:image` dynamically to `https://ins.gov2.ro/og/{code}.png` when available, fall back to the default `img/og-{lang}.png`. Could be generated headlessly via Playwright during pipeline runs.
 - [ ] **Clean dataset URLs** — serve datasets at `/{dataset-id}/` (e.g. `/IPC102A/`) instead of `?code={dataset}` for better SEO and shareability. Requires either a catch-all route in FastAPI returning `index.html` + JS routing via `location.pathname`, or static pre-rendering. Current `?code=` param can stay as alias for backwards-compat.
 - [ ] how to deal with parent columns, like judete and localitati - SOM101E
 - [ ] older datasets like sustainable development 2020 should be archived?

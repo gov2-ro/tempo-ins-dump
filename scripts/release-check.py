@@ -434,7 +434,8 @@ def check_static(site: Path, rep: Report, source: Path | None = None, cases: Pat
     (rep.ok if not missing and n_ds == build.get("datasets") else rep.fail)(
         f"{n_ds} datasets complete (data, policy, metadata ro/en, insights, pages ro/en/hu)"
         + (f"; missing {missing[:4]}" if missing else ""))
-    for rel in (".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "index.html", "dataset-v2.html",
+    for rel in (".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "index.html", "index.en.html",
+                "index.hu.html", "img/og-ro.png", "img/og-en.png", "img/og-hu.png", "dataset-v2.html",
                 "rec/catalog.json.gz", "search/concepts.json.gz", "search/index.json.gz"):
         (rep.ok if rel in files else rep.fail)(f"{rel} present")
     idx = json.loads(gzip.decompress((site / "search" / "index.json.gz").read_bytes())) \

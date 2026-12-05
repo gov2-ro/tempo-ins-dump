@@ -1,5 +1,30 @@
 # Activity History
 
+## 2026-12-05 — Share previews per language; language kept in the URL
+
+- **OG images:** `img/og-ro.png`, `og-en.png`, `og-hu.png` (2400×1260, about 250 KB each) replace `landing.png`.
+  These are screenshots of the live home in light mode, with the alpha banner dismissed. In all three images the
+  starter-question column is hidden by injected CSS: on `hu` those questions are Romanian (backlog).
+- **Each language version is its own canonical.** Before, the en/hu dataset pages pointed `canonical` and
+  `og:url` at the Romanian URL. So Facebook and LinkedIn shared a Hungarian link as the Romanian page, and search
+  engines treated en/hu as duplicates. Now `pages._share_tags` writes a self canonical (`?lang=xx`), `og:url`,
+  `og:image`, `og:locale`, the hreflang links and `x-default` (ro).
+- **Home per language:** `pages.home_page_html(lang)` swaps the head of `index.html` (title, description, share tags).
+  The app serves it at `/`. The static build writes `index.en.html` and `index.hu.html`, and `.htaccess` and
+  `serve.py` route `/?lang=en|hu` to them. The committed `index.html` equals the generated ro head (a test checks this).
+- **Language in the URL:** `site-chrome.js` writes `lang=` into the URL when the page language comes from the stored
+  choice, and on an in-place switch (no `lang=` for ro). So a copied link keeps its language. Before, a reader who
+  had chosen hu once saw hu pages under bare URLs, and the links that reader shared opened in Romanian.
+  An existing `lang=` stays at load (`?lang=fr` reads as ro, and Ask must agree with the page).
+- **Wrong turn:** `ask.js` declares a top-level `const history = []`. Classic scripts share one global scope, so a
+  bare `history.replaceState` in `site-chrome.js` broke the Ask page. The Ask browser tests caught it; the code uses
+  `window.history`. `test_aqlang_browser.set_site_lang` now also writes the URL, as the switcher does.
+- **Decided against path prefixes** (`/hu/dataset/X`). `?lang=` is already a stable permalink, and Google accepts
+  parameter URLs in `hreflang`. Path prefixes would double the rewrite rules, the sitemap and the redirects, with
+  no gain in sharing.
+- Not deployed. Smoke on a local app (:8091): heads for ro/en/hu, the URL sync on dataset, home, places and place
+  pages, no console errors.
+
 ## 2026-12-05 — Pre-rendered Hungarian dataset pages
 
 - Owner decision: the static site pre-renders `dataset/<code>/hu.html` next to `index.html` (ro) and `en.html`.

@@ -98,6 +98,14 @@ RewriteCond %{ENV:V2_CODE} .
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/index.html -f
 RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/index.html [L]
 
+# The home page, pre-rendered per language (title, description and share preview).
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/index.en.html -f
+RewriteRule ^(index\.html)?$ index.en.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/index.hu.html -f
+RewriteRule ^(index\.html)?$ index.hu.html [L]
+
 # Canonical dataset pages, pre-rendered in Romanian, English and Hungarian.
 RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/en.html [L]

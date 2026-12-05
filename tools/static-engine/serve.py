@@ -5,6 +5,7 @@ makes (dev and tests only; no Python app, no /api).
   python tools/static-engine/serve.py _static [--port 8090]
 
   /dataset/{code}        -> dataset/{code}/index.html (en.html / hu.html with lang=en / lang=hu)
+  /?lang=en, /?lang=hu   -> index.en.html, index.hu.html (pre-rendered home), if built
   /place/{type}/{slug}   -> place.html          /places -> places.html
   /dataset.html?…        -> 301 /dataset-v2.html?…
   /dataset/X_judet, /dataset-v2.html?code=X_judet
@@ -62,6 +63,14 @@ def v2_page(path: str, query: str, root: Path) -> str | None:
     return page if (root / page.lstrip("/")).is_file() else None
 
 
+def home_page(path: str, query: str, root: Path) -> str | None:
+    """/?lang=en|hu -> the pre-rendered index.en.html / index.hu.html, if built. None: index.html serves it."""
+    lang = _lang(query)
+    if path in ("/", "/index.html") and lang and (root / f"index.{lang}.html").is_file():
+        return f"/index.{lang}.html"
+    return None
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
@@ -96,6 +105,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not (Path(self.directory) / page.lstrip("/")).exists():
                 page = "/dataset-v2.html"          # partial builds: no pre-rendered page
             self.path = page + (f"?{query}" if query else "")
+        elif home_page(path, query, Path(self.directory)):
+            self.path = home_page(path, query, Path(self.directory)) + f"?{query}"
         elif re.fullmatch(r"/place/[a-z]+/[a-z0-9-]+/?", path):
             self.path = "/place.html" + (f"?{query}" if query else "")
         elif path in ("/places", "/places/"):

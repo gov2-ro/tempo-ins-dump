@@ -47,3 +47,24 @@ def test_htaccess_has_the_rule_after_the_judet_redirects():
     assert "RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/hu.html [L]" in text
     assert "RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/hu.html [L]" in text
     assert alias > text.rindex("DP09_BASE")             # an old X_judet code still redirects first
+
+
+@pytest.mark.parametrize("path, query, page", [
+    ("/", "lang=hu", "/index.hu.html"),
+    ("/", "page=about&lang=en", "/index.en.html"),
+    ("/index.html", "lang=hu", "/index.hu.html"),
+    ("/", "", None),
+    ("/", "lang=ro", None),
+    ("/", "lang=de", None),
+    ("/places.html", "lang=hu", None),
+])
+def test_home_page_rule(site, path, query, page):
+    (site / "index.en.html").write_text("home en")
+    (site / "index.hu.html").write_text("home hu")
+    assert _serve_module().home_page(path, query, site) == page
+
+
+def test_htaccess_serves_the_home_per_language():
+    text = (ROOT / "deploy" / "static" / ".htaccess").read_text()
+    assert "RewriteRule ^(index\\.html)?$ index.en.html [L]" in text
+    assert "RewriteRule ^(index\\.html)?$ index.hu.html [L]" in text

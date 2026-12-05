@@ -87,3 +87,38 @@ def test_sitemap_lists_canonical_urls_only(client):
 def test_robots_points_to_sitemap(client):
     t = client.get("/robots.txt").text
     assert "Sitemap: http://testserver/sitemap.xml" in t and "Disallow: /api/" in t
+
+
+@pytest.mark.parametrize("lang, url", [("ro", "http://testserver/dataset/INCX"),
+                                       ("en", "http://testserver/dataset/INCX?lang=en"),
+                                       ("hu", "http://testserver/dataset/INCX?lang=hu")])
+def test_each_language_page_is_its_own_canonical_and_share_url(client, lang, url):
+    """A shared or indexed en/hu link keeps its language: canonical and og:url name that version."""
+    h = client.get("/dataset/INCX" + ("" if lang == "ro" else f"?lang={lang}")).text
+    assert f'<link rel="canonical" href="{url}">' in h
+    assert f'<meta property="og:url" content="{url}">' in h
+    assert f'<meta property="og:image" content="http://testserver/img/og-{lang}.png">' in h
+    assert '<link rel="alternate" hreflang="x-default" href="http://testserver/dataset/INCX">' in h
+    assert h.count('rel="canonical"') == 1 and h.count('property="og:url"') == 1
+
+
+@pytest.mark.parametrize("lang, title", [("ro", "INS+ — Date statistice România"),
+                                         ("en", "INS+ — Romania&#x27;s official statistics"),
+                                         ("hu", "INS+ — Románia hivatalos statisztikái")])
+def test_home_page_per_language(client, lang, title):
+    h = client.get("/" + ("" if lang == "ro" else f"?lang={lang}")).text
+    url = "http://testserver/" + ("" if lang == "ro" else f"?lang={lang}")
+    assert f'<html lang="{lang}">' in h and f"<title>{title}</title>" in h
+    assert f'<link rel="canonical" href="{url}">' in h and f'<meta property="og:url" content="{url}">' in h
+    assert f'<meta name="twitter:image" content="http://testserver/img/og-{lang}.png">' in h
+    assert h.count("<title>") == 1 and h.count('name="twitter:title"') == 1
+
+
+def test_committed_index_html_has_the_romanian_head():
+    """index.html is served as-is by the app's /index.html; keep its head equal to the generated one."""
+    from pathlib import Path
+    from app.routers.pages import home_page_html
+    index = Path(__file__).resolve().parent.parent / "app" / "static" / "index.html"
+    assert index.read_text(encoding="utf-8") == home_page_html("ro", "https://ins.gov2.ro")
+    for lang in ("ro", "en", "hu"):
+        assert (index.parent / "img" / f"og-{lang}.png").is_file()
