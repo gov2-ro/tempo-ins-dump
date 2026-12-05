@@ -4,6 +4,27 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Release speed (2026-12-05)
+
+- [ ] **Fast front-end-only release mode in `refresh-run.py`.** A navbar-only commit (1c89ed1, run 20261205-1112)
+  costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
+  dataset pages and records their API answers again), manifest 7.6 min, audit 7.3 min, api-cases +
+  release-check-static 4 min, everything else about 2 min. Target: 10–20 min.
+  - Condition: the base generation is the same as the served release's, and the diff from the served release's
+    commit touches only `app/static/` (and docs).
+  - Reuse from the last promoted run: the recorded API answers (`rec/`, `search/`), `data/`, `policy/`, the
+    generation manifest and the audit. Rebuild only the page assets (`assemble_site`) and the pre-rendered pages
+    (`export_pages`), then write `static-manifest.json` again. Still run release-check-static and the api parity.
+  - Checked 2026-12-05: the pre-rendered pages (`dataset/<code>/index.html`, `en.html`) come from
+    `app/routers/pages.dataset_page_html`, which fills the `dataset-v2.html` template. So they embed the
+    template's `?v=` asset versions and must be rendered again, but this needs only metadata, not recording.
+    `build-static.py --no-record` today skips the pages and the manifest too, so it is not this mode yet: add a
+    flag such as `--pages-only --reuse FROM_RELEASE` that copies the unchanged parts and rebuilds the pages.
+  - Do not hand-patch the live static release: that skips the parity check, and the release no longer matches
+    its recorded file hashes.
+  - Related: the static site pre-renders only `ro` and `en` dataset pages; `hu` readers get the ro page plus
+    client-side hu text. Decide whether `hu.html` pages are wanted (SEO for Hungarian).
+
 ## Hungarian (`hu`) follow-ups (2026-12-02)
 
 - [ ] **P2 Romanian text left on hu dataset pages** (2026-12-05, seen on POP107D): the definition when `definitie_hu`
