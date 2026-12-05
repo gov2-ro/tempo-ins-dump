@@ -6,6 +6,11 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Hungarian (`hu`) follow-ups (2026-12-02)
 
+- [ ] **P2 Romanian text left on hu dataset pages** (2026-12-05, seen on POP107D): the definition when `definitie_hu`
+  is missing, the unit ("Numar persoane"), tags, dimension names and level chips ("grupe de 5 ani"), the source/licence
+  line, the alpha banner on the home page, and the dataset notes (ro/en only). Decide per item: translate, or keep the
+  Romanian on purpose.
+
 - [ ] **P1 Run the translation.** `scripts/translate-labels-hu.py --db <copy> --dry-run` for the unique-string count and
   cost, then `--batch`; check the first 200 outputs by hand, then promote the copy through the normal generation
   process (never write the live corpus). The `--price-in/--price-out` defaults are assumptions.
@@ -222,6 +227,10 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
   - [ ] Part 1 (option A): profiler rule for totals inside a label, after HZ-5b; the curated list is its test cases.
 
 ## VPS weekly refresh (2026-11-25)
+
+- [ ] **P2 promote.sh: retry the static step on a DreamHost process limit** (2026-12-05): the `current` swap failed
+  with fork EAGAIN / "exec request failed on channel 0", and the site stayed in a mixed state (API new, static old) for
+  about 25 min. Retry with a backoff for these errors, and report a mixed state in the notification.
 
 - [ ] **P2 VPS root disk at 91%** (2026-12-04): `/dev/sda1` has 3.4 GB free. The pipeline lives on `/dev/sdb` (13 GB free), but logs, the venv or apt caches on root can fill it. Find what grows (`du -xh / --max-depth=2`) and add a free-space check to the refresh notification.
 

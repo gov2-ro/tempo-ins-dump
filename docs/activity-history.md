@@ -1,5 +1,18 @@
 # Activity History
 
+## 2026-12-05 — Hungarian and the hidden unchecked totals are live (generation fa879c38, code a87bb6f)
+
+- Code-only run 20261204-2321 on the VPS (ins-vps-0412): every gate passed; promoted at about 02:10 under the owner's
+  pre-approval in that session. API: generation fa879c38. Static: `releases/fa879c383593-a87bb6fee477`, live at 02:39.
+  The static `current` swap failed for about 25 min: the DreamHost account was at its process limit (fork EAGAIN,
+  "exec request failed on channel 0"). A retry loop (`promote.sh --apply --static-only`) got through after it recovered.
+- Browser check (Playwright, 02:45): POP107D and TUR105E_localitate with `lang=hu` render Hungarian titles,
+  breadcrumbs, KPI labels and the topbar. No console errors. The TUR105E note is still there. The ro page shows the
+  KS-1 line "INS nu publică un total pentru această dimensiune."
+- Still Romanian on hu pages (backlog): the definition when `definitie_hu` is missing, the unit, tags, dimension
+  names and level chips, the source line, the alpha banner, the dataset notes.
+- The data refresh is still pending (the INS data query timed out on 12-03 and 12-04); the cron retries daily.
+
 ## 2026-12-04 — Hungarian catalog query failed on a DB with Hungarian columns
 
 - Run 20261204-0004 (code-only) failed at static-build after 2 h 15 min: `search_datasets` selected
