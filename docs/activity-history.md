@@ -1,5 +1,20 @@
 # Activity History
 
+## 2026-12-05 — Top bar: flag language choices, content width, narrow-screen menu
+
+- The bar shows the two languages the page is not in, each with an SVG flag (emoji flags do not render on
+  Windows). It replaced the one-button ro → en → hu cycle, which never showed `hu` as a choice.
+- The page controllers keep their old contract: they bind the hidden `#lang-toggle` and read `#lang-label`.
+  `site-chrome.js` sets the target there and clicks it; `INSLangs.chosen()` reads it. Pages that do not own
+  `lang` reload through the choice's `?lang=` link.
+- The bar's contents line up with `--content-width` (ui-rhythm.css); `notes.html` does not load ui-rhythm, so its
+  bar stays full width.
+- Below 900px the links and the languages move into a dropdown under a kebab (⋮) button. The left hamburger
+  stays the dataset quick-nav. Theme, About and the reading-size control stay in the bar.
+- `mcp-connect.html` did not load `langs.js`, so `site-chrome.js` threw there; it loads it now.
+- The dev server on :8080 had run since 2026-11-29 without `--reload`, so it rejected `lang=hu` with 422.
+  Restart it after pulling.
+
 ## 2026-12-05 — Hungarian and the hidden unchecked totals are live (generation fa879c38, code a87bb6f)
 
 - Code-only run 20261204-2321 on the VPS (ins-vps-0412): every gate passed; promoted at about 02:10 under the owner's

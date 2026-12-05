@@ -243,22 +243,39 @@ kbd {
     .topbar.tb-compact .about-btn { min-width: 1.4rem; width: 1.4rem; min-height: 1.4rem; }
 }
 
-.lang-toggle {
-    width: auto;
-    padding: 0 8px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-.lang-flag {
-    width: 20px;
-    height: 14px;
-    border-radius: 2px;
-    object-fit: cover;
-    display: block;
+/* Language choices (js/site-chrome.js): the bar shows the two languages the page is not in. */
+#lang-toggle[hidden] { display: none !important; }      /* the page controllers' hidden contract */
+.lang-choices { display: flex; align-items: center; gap: 2px; }
+.topbar .lang-opt { width: auto; padding: 0 7px; gap: 5px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; text-decoration: none; }
+.lang-flag-svg svg { display: block; width: 18px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px var(--border-hover); }
+
+/* Bar order: links, the page's own controls, About, theme, languages, menu button.
+   .tb-menu is transparent to layout on wide screens, so its children take part in this order. */
+.tb-menu { display: contents; }
+.topbar-right > * { order: 2; }
+.topbar-right .tb-link { order: 1; }
+.topbar-right #about-btn { order: 3; }
+.topbar-right #theme-toggle { order: 4; }
+.topbar-right .lang-choices { order: 5; }
+.topbar-right .tb-menu-btn { order: 6; display: none; }
+
+/* Narrow screens: the links and the languages move into a dropdown under the menu (kebab) button.
+   The left hamburger stays the dataset quick-nav. */
+@media (max-width: 900px) {
+    .topbar-right .tb-menu-btn { display: flex; }
+    .tb-menu { display: none; }
+    .tb-menu.open {
+        display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+        position: absolute; top: 100%; right: var(--page-gutter, 12px); z-index: 150;
+        min-width: 12rem; padding: 6px; margin-top: 4px;
+        background: var(--bg-1); border: 1px solid var(--border-hover); border-radius: var(--radius-sm);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .topbar .tb-menu .tb-link { justify-content: flex-start; width: auto; height: 2.5rem; padding: 0 .75rem !important; font-size: .9rem; }
+    .topbar .tb-menu .tb-link .tb-label { display: inline; }
+    .topbar .tb-menu .tb-link[aria-current="page"] { background: var(--bg-3); }
+    .tb-menu .lang-choices { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
+    .topbar .tb-menu .lang-opt { flex: 1; height: 2.5rem; justify-content: center; }
 }
 
 /* --- Search Overlay --- */
@@ -2110,8 +2127,6 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     .tb-compact .toggle-btn { width: 30px; }
     .tb-compact .toggle-btn[href] { padding: 0 !important; }
     .tb-compact .toggle-btn .tb-label { display: none; }
-    .tb-compact .lang-toggle { width: auto; padding: 0 6px; }
-    .tb-compact .lang-flag { display: none; }
     .tb-compact .about-btn { width: 20px; height: 20px; }
     .tb-compact .back-btn { max-width: 26px; overflow: hidden; white-space: nowrap; padding: 4px; }
     .dashboard-view, .dbv2-main { padding-left: 12px; padding-right: 12px; }

@@ -137,7 +137,7 @@ function bindLang() {
     const btn = document.getElementById('lang-toggle');
     updateLangBtn();
     btn.addEventListener('click', () => {
-        lang = INSLangs.next(lang);
+        lang = INSLangs.chosen(lang);
         localStorage.setItem('lens_lang', lang);
         updateLangBtn();
         applyLabels();

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/explore.css?v=51">
+    <link rel="stylesheet" href="/css/explore.css?v=52">
     <script>
         (function(){
             var t=localStorage.getItem('lens_theme')||(window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
@@ -59,7 +59,7 @@
         .toc-side a:hover { color: var(--text-0); }
         .toc-side a.active { color: var(--accent); border-left-color: var(--accent); }
     </style>
-    <link rel="stylesheet" href="/css/ui-rhythm.css?v=5">
+    <link rel="stylesheet" href="/css/ui-rhythm.css?v=9">
     <script src="/js/ui-preferences.js?v=5" defer></script>
 </head>
 <body>
@@ -316,11 +316,11 @@ GET /sdmx/2.1/dataflow/INS/{kód}/1.0</code></pre>
 </div>
 
 <script src="/js/config.js?v=1"></script>
-<script src="/js/langs.js?v=2"></script>
+<script src="/js/langs.js?v=3"></script>
 <script src="/js/i18n-hu.js?v=3"></script>
 <script src="/js/utils.js?v=37"></script>
 <script src="/js/api.js?v=34"></script>
-<script src="/js/site-chrome.js?v=12"></script>
+<script src="/js/site-chrome.js?v=13"></script>
 <script>
 (function () {
     var root = document.documentElement;
@@ -366,7 +366,7 @@ GET /sdmx/2.1/dataflow/INS/{kód}/1.0</code></pre>
         icons();
     });
     document.getElementById('lang-toggle').addEventListener('click', function () {
-        var l = INSLangs.next(root.getAttribute('lang'));
+        var l = INSLangs.chosen(root.getAttribute('lang'));
         try { localStorage.setItem('lens_lang', l); } catch (_) {}
         setLang(l);
     });

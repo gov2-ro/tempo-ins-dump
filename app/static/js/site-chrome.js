@@ -18,12 +18,12 @@ const BAR_UI = {
     ro: {
         nav: 'Navigare principală', data: 'Date', places: 'Locuri', ask: 'Ask', api: 'API', mcp: 'MCP',
         about: 'Despre', theme: 'Schimbă tema luminoasă/întunecată', lang: 'Schimbă limba',
-        search: 'Caută seturi de date',
+        search: 'Caută seturi de date', menu: 'Meniu',
     },
     en: {
         nav: 'Main navigation', data: 'Data', places: 'Places', ask: 'Ask', api: 'API', mcp: 'MCP',
         about: 'About', theme: 'Toggle light/dark theme', lang: 'Switch language',
-        search: 'Search datasets',
+        search: 'Search datasets', menu: 'Menu',
     },
 };
 if (window.INSLangs) INSLangs.withFallback(BAR_UI, window.INSHu?.bar);
@@ -36,6 +36,26 @@ const BAR_LINKS = [
     // MCP: the robot icon; the per-client connector setup page
     ['mcp', '/mcp-connect.html', '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>'],
 ];
+
+/** Small flags for the language choices (SVG: emoji flags do not render on Windows). */
+const LANG_FLAGS = {
+    ro: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><path fill="#002B7F" d="M0 0h1v2H0z"/><path fill="#FCD116" d="M1 0h1v2H1z"/><path fill="#CE1126" d="M2 0h1v2H2z"/></svg>',
+    hu: '<svg viewBox="0 0 3 2" preserveAspectRatio="none"><path fill="#CE2939" d="M0 0h3v.67H0z"/><path fill="#fff" d="M0 .67h3v.66H0z"/><path fill="#477050" d="M0 1.33h3V2H0z"/></svg>',
+    en: '<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><clipPath id="uk-t"><path d="M30 15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>'
+        + '<path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30m0-30L0 30"/>'
+        + '<path stroke="#C8102E" stroke-width="4" clip-path="url(#uk-t)" d="M0 0l60 30m0-30L0 30"/>'
+        + '<path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg>',
+};
+
+/** The bar shows the languages the page is not in, each with its flag. */
+function langChoicesHtml(lang) {
+    return INSLangs.SUPPORTED_LANGS.filter(l => l !== lang).map(l => {
+        const url = new URL(window.location);
+        url.searchParams.set('lang', l);
+        return `<a href="${url.pathname}${url.search}${url.hash}" class="toggle-btn lang-opt" data-lang="${l}" hreflang="${l}" lang="${l}"
+            title="${INSLangs.NAMES[l]}" aria-label="${INSLangs.NAMES[l]}"><span class="lang-flag-svg" aria-hidden="true">${LANG_FLAGS[l]}</span><span class="lang-code">${l.toUpperCase()}</span></a>`;
+    }).join('');
+}
 
 function barLang() {
     return INSLangs.current();
@@ -63,21 +83,40 @@ function renderTopbar() {
             <span>${CHROME_UI[barLang()].searchTrigger}</span>
             <kbd>&hairsp;/&hairsp;</kbd>
         </button>
-        <div class="topbar-right">${links}
+        <div class="topbar-right">
+            <div class="tb-menu" id="tb-menu">${links}
+                <span class="lang-choices" id="lang-choices" role="group" aria-label="${ui.lang}">${langChoicesHtml(barLang())}</span>
+            </div>
             <button class="toggle-btn about-btn" id="about-btn" title="${ui.about}" aria-label="${ui.about}">?</button>
             <button class="toggle-btn" id="theme-toggle" title="${ui.theme}" aria-label="${ui.theme}">
                 <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                 <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </button>
-            <button class="toggle-btn lang-toggle" id="lang-toggle" title="${ui.lang}" aria-label="${ui.lang}">
-                <span id="lang-label">${INSLangs.next(barLang()).toUpperCase()}</span>
+            <button class="toggle-btn tb-menu-btn" id="tb-menu-btn" aria-expanded="false" aria-controls="tb-menu" title="${ui.menu}" aria-label="${ui.menu}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
             </button>
+            <!-- The page controllers' language contract: they bind #lang-toggle and read #lang-label.
+                 The visible choices are the .lang-opt links above; this button stays hidden. -->
+            <button class="lang-toggle" id="lang-toggle" hidden tabindex="-1" aria-hidden="true"><span id="lang-label">${INSLangs.next(barLang()).toUpperCase()}</span></button>
         </div>`;
     nav.classList.add('tb-compact');
     nav.setAttribute('aria-label', ui.nav);
     nav.querySelector('.topbar-left').append(...slots.left);
-    for (const el of slots.right) nav.querySelector('.topbar-right').insertBefore(el, nav.querySelector('#about-btn'));
+    for (const el of slots.right) nav.querySelector('.topbar-right').insertBefore(el, nav.querySelector('#tb-menu'));
+    bindBarMenu(nav);
     nav.dataset.rendered = '1';
+}
+
+/** The overflow menu: below 900px the links and the languages move into a dropdown. */
+function bindBarMenu(nav) {
+    const btn = nav.querySelector('#tb-menu-btn');
+    const menu = nav.querySelector('#tb-menu');
+    const set = open => { menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', e => { e.stopPropagation(); set(!menu.classList.contains('open')); });
+    document.addEventListener('click', e => { if (!menu.contains(e.target)) set(false); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && menu.classList.contains('open')) { set(false); btn.focus(); }
+    });
 }
 
 /** Relabel the bar for a language (the lang toggle changed it without a reload). */
@@ -86,7 +125,7 @@ function setBarLang(lang) {
     if (!nav) return;
     const ui = BAR_UI[lang] || BAR_UI.ro;
     for (const a of nav.querySelectorAll('[data-bar]')) a.querySelector('.tb-label').textContent = ui[a.dataset.bar];
-    for (const [id, key] of [['about-btn', 'about'], ['theme-toggle', 'theme'], ['lang-toggle', 'lang'], ['search-trigger', 'search']]) {
+    for (const [id, key] of [['about-btn', 'about'], ['theme-toggle', 'theme'], ['tb-menu-btn', 'menu'], ['search-trigger', 'search']]) {
         const node = document.getElementById(id);
         if (!node) continue;
         node.setAttribute('aria-label', ui[key]);
@@ -95,6 +134,11 @@ function setBarLang(lang) {
     nav.setAttribute('aria-label', ui.nav);
     const label = document.getElementById('lang-label');
     if (label) label.textContent = INSLangs.next(lang).toUpperCase();
+    const choices = document.getElementById('lang-choices');
+    if (choices) {
+        choices.innerHTML = langChoicesHtml(lang);
+        choices.setAttribute('aria-label', ui.lang);
+    }
     document.documentElement.lang = lang;
     const trigger = document.querySelector('#search-trigger span');
     if (trigger) trigger.textContent = CHROME_UI[lang].searchTrigger;
@@ -264,19 +308,23 @@ class SiteChrome {
             localStorage.setItem('lens_theme', next);
             window.dispatchEvent(new CustomEvent('themechange'));
         });
-        if (this.own.has('lang')) {
-            // The controller switches the language in the page. Relabel the bar after it did.
-            document.getElementById('lang-toggle')?.addEventListener('click', () =>
-                setTimeout(() => this.setLang(INSLangs.prev(document.getElementById('lang-label').textContent.toLowerCase()))));
-        } else {
-            document.getElementById('lang-toggle')?.addEventListener('click', () => {
-                const next = INSLangs.next(this.lang);
-                localStorage.setItem('lens_lang', next);
-                const url = new URL(window.location);
-                url.searchParams.set('lang', next);
-                window.location.href = url.toString();
-            });
-        }
+        document.getElementById('lang-choices')?.addEventListener('click', e => {
+            const opt = e.target.closest('.lang-opt');
+            if (!opt) return;
+            const lang = opt.dataset.lang;
+            try { localStorage.setItem('lens_lang', lang); } catch (_) { /* storage blocked */ }
+            document.getElementById('tb-menu')?.classList.remove('open');
+            if (!this.own.has('lang')) return;           // the link reloads the page in that language
+            // The page's controller switches in place. It binds #lang-toggle and reads either
+            // #lang-label (the target) or INSLangs.chosen() (data-target), so set both and click it.
+            e.preventDefault();
+            const toggle = document.getElementById('lang-toggle');
+            document.getElementById('lang-label').textContent = lang.toUpperCase();
+            toggle.dataset.target = lang;
+            toggle.click();
+            delete toggle.dataset.target;
+            this.setLang(lang);
+        });
         if (!this.own.has('about')) document.getElementById('about-btn')?.addEventListener('click', () => {
             window.location.href = `/?page=about${this.lang !== 'ro' ? `&lang=${this.lang}` : ''}`;
         });

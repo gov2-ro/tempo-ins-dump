@@ -5,6 +5,8 @@
 body { line-height: 1.45; }
 button, select, input { font-family: inherit; }
 .topbar { min-height: 3.5rem; height: auto; gap: .75rem; padding: .5rem var(--page-gutter); }
+/* The bar's contents line up with the page content (--content-width), not the window edge. */
+.topbar { padding-inline: max(var(--page-gutter), calc((100% - var(--content-width)) / 2 + var(--page-gutter))); }
 .topbar .toggle-btn { min-width: 2.25rem; min-height: 2.25rem; width: auto; font-size: .8rem; }
 .topbar .search-trigger { min-width: 12rem; font-size: .85rem; height: 2.5rem; flex: 1; max-width: 30rem; }
 .reading-control { position: relative; flex-shrink: 0; }

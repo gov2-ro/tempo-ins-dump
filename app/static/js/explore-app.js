@@ -453,7 +453,7 @@ class LensApp {
         });
 
         document.getElementById('lang-toggle').addEventListener('click', () => {
-            this.lang = INSLangs.next(this.lang);
+            this.lang = INSLangs.chosen(this.lang);
             localStorage.setItem('lens_lang', this.lang);
             const url = new URL(location.href);
             if (this.lang !== 'ro') url.searchParams.set('lang', this.lang);

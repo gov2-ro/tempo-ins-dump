@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/explore.css?v=51">
+    <link rel="stylesheet" href="css/explore.css?v=52">
     <script>
         (function(){
             var t=localStorage.getItem('lens_theme')||(window.matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
@@ -88,7 +88,7 @@
         .btn { display: inline-block; font-size: .8rem; padding: .3rem .7rem; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; }
         .foot { margin-top: 2rem; font-size: .8rem; color: var(--text-2); }
     </style>
-    <link rel="stylesheet" href="css/ui-rhythm.css?v=5">
+    <link rel="stylesheet" href="css/ui-rhythm.css?v=9">
     <script src="js/ui-preferences.js?v=5" defer></script>
 </head>
 <body>
@@ -361,7 +361,8 @@ await client.close();</code></pre><button type="button" class="copy">copy</butto
 <script src="js/config.js?v=1"></script>
 <script src="js/utils.js?v=37"></script>
 <script src="js/api.js?v=34"></script>
-<script src="js/site-chrome.js?v=12"></script>
+<script src="js/langs.js?v=3"></script>
+<script src="js/site-chrome.js?v=13"></script>
 <script src="js/mcp-connect.js?v=7"></script>
 <script>
 (function () {
@@ -386,7 +387,7 @@ await client.close();</code></pre><button type="button" class="copy">copy</butto
         icons();
     });
     if ($('lang-toggle')) $('lang-toggle').addEventListener('click', function () {
-        var l = { ro: 'en', en: 'hu', hu: 'ro' }[root.getAttribute('lang')] || 'ro';
+        var l = INSLangs.chosen(root.getAttribute('lang'));
         try { localStorage.setItem('lens_lang', l); } catch (_) {}
         setLang(l);
     });
