@@ -6,7 +6,7 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
-- [ ] **Fast front-end-only release mode in `refresh-run.py`.** A navbar-only commit (1c89ed1, run 20261205-1112)
+- [ ] **Fast front-end-only release mode in `refresh-run.py`.** Brief: [fast-pages-release.md](plans/fast-pages-release.md) (Sonnet, 2026-12-06). A navbar-only commit (1c89ed1, run 20261205-1112)
   costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
   dataset pages and records their API answers again), manifest 7.6 min, audit 7.3 min, api-cases +
   release-check-static 4 min, everything else about 2 min. Target: 10–20 min.
