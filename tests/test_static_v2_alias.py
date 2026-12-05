@@ -21,6 +21,7 @@ def site(tmp_path):
     (tmp_path / "dataset" / "A").mkdir(parents=True)
     (tmp_path / "dataset" / "A" / "index.html").write_text("A ro")
     (tmp_path / "dataset" / "A" / "en.html").write_text("A en")
+    (tmp_path / "dataset" / "A" / "hu.html").write_text("A hu")
     (tmp_path / "dataset-v2.html").write_text("dataset-v2")
     return tmp_path
 
@@ -28,6 +29,7 @@ def site(tmp_path):
 @pytest.mark.parametrize("path, query, page", [
     ("/dataset-v2.html", "code=A", "/dataset/A/index.html"),
     ("/dataset-v2.html", "lang=en&code=A&f=%7B%7D", "/dataset/A/en.html"),
+    ("/dataset-v2.html", "code=A&lang=hu", "/dataset/A/hu.html"),
     ("/dataset-v2.html", "code=A&tchart=line", "/dataset/A/index.html"),
     ("/dataset-v2.html", "code=PARENT", None),          # no built page: the plain page handles it
     ("/dataset-v2.html", "", None),
@@ -42,4 +44,6 @@ def test_htaccess_has_the_rule_after_the_judet_redirects():
     text = (ROOT / "deploy" / "static" / ".htaccess").read_text()
     alias = text.index("RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/index.html [L]")
     assert "RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/en.html [L]" in text
+    assert "RewriteRule ^dataset-v2\\.html$ dataset/%{ENV:V2_CODE}/hu.html [L]" in text
+    assert "RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/hu.html [L]" in text
     assert alias > text.rindex("DP09_BASE")             # an old X_judet code still redirects first

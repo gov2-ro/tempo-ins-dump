@@ -351,7 +351,7 @@ Cite INS data with one of these sentences. <code> is the INS matrix code (withou
 
 
 def export_pages(conn, out: Path, codes: list[str], base_url: str) -> dict:
-    """Pre-rendered dataset pages (ro + en), sitemap, robots, llms.txt and .htaccess."""
+    """Pre-rendered dataset pages (ro, en, hu), sitemap, robots, llms.txt and .htaccess."""
     import shutil
     from fastapi.testclient import TestClient
     from app.main import app
@@ -359,7 +359,7 @@ def export_pages(conn, out: Path, codes: list[str], base_url: str) -> dict:
     base = base_url.rstrip("/")
     n = 0
     for code in codes:
-        for lang, name in (("ro", "index.html"), ("en", "en.html")):
+        for lang, name in (("ro", "index.html"), ("en", "en.html"), ("hu", "hu.html")):
             html = dataset_page_html(code, lang, base, indexable=True, static=True)
             if html is not None:
                 p = out / "dataset" / code / name

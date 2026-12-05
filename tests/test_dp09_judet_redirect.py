@@ -93,6 +93,8 @@ def site(tmp_path):
     ("/dataset/A_judet/", "lang=en&f=x", "/dataset/A_localitate?lang=en"),
     ("/dataset/B_judet", "", "/dataset/B"),
     ("/dataset-v2.html", "code=A_judet&lang=en", "/dataset/A_localitate?lang=en"),
+    ("/dataset/A_judet", "lang=hu", "/dataset/A_localitate?lang=hu"),
+    ("/dataset-v2.html", "code=A_judet&lang=hu&f=x", "/dataset/A_localitate?lang=hu"),
     ("/dataset-v2.html", "lang=ro&code=A_judet", "/dataset/A_localitate"),
     ("/dataset-v2.html", "code=B_judet", None),          # the parent: left to the page's JS fallback
     ("/dataset/Z_judet", "", None),

@@ -427,11 +427,12 @@ def check_static(site: Path, rep: Report, source: Path | None = None, cases: Pat
         code = pol.name[:-len(".json.gz")]
         need = [f"data/{code}.index.json" if code in parts else f"data/{code}.bin.gz",
                 f"rec/datasets/{code}.ro.json.gz", f"rec/datasets/{code}.en.json.gz",
-                f"rec/insights/{code}.ro.json.gz", f"dataset/{code}/index.html", f"dataset/{code}/en.html"]
+                f"rec/insights/{code}.ro.json.gz", f"dataset/{code}/index.html", f"dataset/{code}/en.html",
+                f"dataset/{code}/hu.html"]
         missing += [n for n in need if n not in files]
     n_ds = len(list((site / "policy").glob("*.json.gz")))
     (rep.ok if not missing and n_ds == build.get("datasets") else rep.fail)(
-        f"{n_ds} datasets complete (data, policy, metadata ro/en, insights, pages)"
+        f"{n_ds} datasets complete (data, policy, metadata ro/en, insights, pages ro/en/hu)"
         + (f"; missing {missing[:4]}" if missing else ""))
     for rel in (".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "index.html", "dataset-v2.html",
                 "rec/catalog.json.gz", "search/concepts.json.gz", "search/index.json.gz"):

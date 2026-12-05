@@ -1,5 +1,19 @@
 # Activity History
 
+## 2026-12-05 — Pre-rendered Hungarian dataset pages
+
+- Owner decision: the static site pre-renders `dataset/<code>/hu.html` next to `index.html` (ro) and `en.html`.
+  Measured on 150 random datasets: 10.5 KiB a page, about 34 MiB for 3,333 pages (gzip about 10 MiB).
+- `concept_search.dataset_facts` reads `matrix_name_hu` and `definitie_hu` for `hu` (else Romanian, never English).
+  So the hu title also reaches the other callers of the facts (search cards, the tools). The server-rendered block
+  has Hungarian labels; every page now lists a `hreflang="hu"` alternate. `/dataset/X?lang=hu` serves it on the app.
+- `.htaccess` and its mirror `tools/static-engine/serve.py` serve `hu.html` for `lang=hu`, and the old `X_judet`
+  redirects keep `lang=hu`. `release-check.py --static` now requires `hu.html` for every dataset.
+- Not changed: the licence sentence stays Romanian on hu pages (its wording is official). The en page still shows
+  the Romanian definition, although `definitie_en` exists (that was already so).
+- The local `metadata.duckdb` has no `*_hu` columns (only the deployed generation has them), so the local hu pages
+  show Romanian texts. The tests add the columns to a synthetic corpus.
+
 ## 2026-12-05 — Top bar: flag language choices, content width, narrow-screen menu
 
 - The bar shows the two languages the page is not in, each with an SVG flag (emoji flags do not render on

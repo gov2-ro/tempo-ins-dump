@@ -35,12 +35,16 @@ RewriteRule ^dataset\.html$ /dataset-v2.html [R=301,L]
 
 # Old county datasets (DP-09): the X_judet children were removed; their counties are in
 # X_localitate. Redirect to the built page of X_localitate, else of X. The -f tests need no
-# code list: with no built page the rule does not fire. Keep only lang=en (the filters `f`
+# code list: with no built page the rule does not fire. Keep only lang=en or lang=hu (the filters `f`
 # may name other columns). tools/static-engine/serve.py mirrors these rules.
 RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_localitate/index.html -f
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
 RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1_localitate?lang=en [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_localitate/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1_localitate?lang=hu [R=301,L]
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_localitate/index.html -f
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
 RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1_localitate [R=301,L,QSD]
@@ -48,6 +52,10 @@ RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1/index.html -f
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
 RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1?lang=en [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1/index.html -f
+RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
+RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1?lang=hu [R=301,L]
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1/index.html -f
 RewriteCond %{DOCUMENT_ROOT}/dataset/$1_judet/index.html !-f
 RewriteRule ^dataset/([A-Za-z0-9_]+)_judet/?$ /dataset/$1 [R=301,L,QSD]
@@ -59,6 +67,11 @@ RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_judet/index.html !-f
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_localitate/index.html -f
 RewriteRule ^dataset-v2\.html$ /dataset/%{ENV:DP09_BASE}_localitate?lang=en [R=301,L]
+RewriteCond %{ENV:DP09_BASE} .
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_judet/index.html !-f
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_localitate/index.html -f
+RewriteRule ^dataset-v2\.html$ /dataset/%{ENV:DP09_BASE}_localitate?lang=hu [R=301,L]
 RewriteCond %{ENV:DP09_BASE} .
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_judet/index.html !-f
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:DP09_BASE}_localitate/index.html -f
@@ -78,12 +91,18 @@ RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/en.html -f
 RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/en.html [L]
 RewriteCond %{ENV:V2_CODE} .
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/hu.html -f
+RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/hu.html [L]
+RewriteCond %{ENV:V2_CODE} .
 RewriteCond %{DOCUMENT_ROOT}/dataset/%{ENV:V2_CODE}/index.html -f
 RewriteRule ^dataset-v2\.html$ dataset/%{ENV:V2_CODE}/index.html [L]
 
-# Canonical dataset pages, pre-rendered in Romanian and English.
+# Canonical dataset pages, pre-rendered in Romanian, English and Hungarian.
 RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/en.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/hu.html [L]
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/index.html [L]
 
 # Place pages are one page that reads the URL.

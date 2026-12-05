@@ -50,6 +50,31 @@ def test_english_page(client):
     assert '<html lang="en">' in h and "Periods with data" in h
 
 
+def test_hungarian_page_without_hu_columns_reads_romanian(client):
+    h = client.get("/dataset/INCX?lang=hu").text
+    assert '<html lang="hu">' in h and "Adatokkal rendelkező időszakok" in h
+    assert "<title>Venitul disponibil pe sexe (INCX) — INS+</title>" in h   # never English
+    assert '<link rel="alternate" hreflang="hu" href="http://testserver/dataset/INCX?lang=hu">' in h
+
+
+def test_hungarian_page_reads_the_hu_texts(tmp_path, monkeypatch):
+    import duckdb
+    import app.config as config
+    c = make_client(tmp_path, monkeypatch)
+    db = duckdb.connect(str(config.DB_PATH))
+    db.execute("ALTER TABLE matrices ADD COLUMN matrix_name_hu VARCHAR")
+    db.execute("ALTER TABLE matrices ADD COLUMN definitie_hu VARCHAR")
+    db.execute("UPDATE matrices SET matrix_name_hu = 'Rendelkezésre álló jövedelem nemek szerint', "
+               "definitie_hu = 'Felnőtt-egyenértékesre jutó jövedelem.' WHERE matrix_code = 'INCX'")
+    db.close()
+    h = c.get("/dataset/INCX?lang=hu").text
+    assert "<title>Rendelkezésre álló jövedelem nemek szerint (INCX) — INS+</title>" in h
+    ssr = re.search(r'<section class="dbv2-ssr".*?</section>', h, re.S).group(0)
+    assert "Meghatározás" in ssr and "Felnőtt-egyenértékesre" in ssr
+    ro = c.get("/dataset/INCX").text                    # the ro page keeps the Romanian texts
+    assert "<title>Venitul disponibil pe sexe (INCX) — INS+</title>" in ro
+
+
 def test_sitemap_lists_canonical_urls_only(client):
     r = client.get("/sitemap.xml")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/xml")

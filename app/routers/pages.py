@@ -20,6 +20,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
+from app import langs
 from app.config import PARQUET_DIR
 from app.db import get_conn
 from app.services import attribution as att
@@ -30,6 +31,21 @@ _STATIC = Path(__file__).parent.parent / "static"
 _CODE_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 _STATE_PARAMS = ("f", "g", "t", "place")
 _JUDET_RE = re.compile(r"^([A-Za-z0-9_]+)_judet$")
+
+# Labels of the server-rendered block. hu is machine-translated metadata, but these labels are ours.
+_UI = {
+    "ro": {"code": "Cod", "unit": "Unitate de măsură", "periods": "Perioade cu date",
+           "updated": "Actualizat la sursă", "about": "Despre set", "definition": "Definiție",
+           "more": "(mai mult)", "notes": "Note",
+           "freq": {"annual": "anual", "monthly": "lunar", "quarterly": "trimestrial"}},
+    "en": {"code": "Code", "unit": "Unit", "periods": "Periods with data",
+           "updated": "Source updated", "about": "About this dataset", "definition": "Definition",
+           "more": "(more)", "notes": "Notes", "freq": {}},
+    "hu": {"code": "Kód", "unit": "Mértékegység", "periods": "Adatokkal rendelkező időszakok",
+           "updated": "Frissítve a forrásnál", "about": "Az adatkészletről", "definition": "Meghatározás",
+           "more": "(tovább)", "notes": "Megjegyzések",
+           "freq": {"annual": "éves", "monthly": "havi", "quarterly": "negyedéves"}},
+}
 
 
 @lru_cache(maxsize=1)
@@ -98,6 +114,7 @@ def _head(base: str, code: str, facts: dict, lang: str, indexable: bool, static:
         f'<link rel="canonical" href="{e(canonical)}">',
         f'<link rel="alternate" hreflang="ro" href="{e(canonical)}">',
         f'<link rel="alternate" hreflang="en" href="{e(canonical)}?lang=en">',
+        f'<link rel="alternate" hreflang="hu" href="{e(canonical)}?lang=hu">',
         f'<meta property="og:title" content="{e(title)}">',
         f'<meta property="og:description" content="{e(short)}">',
         f'<meta property="og:url" content="{e(canonical)}">',
@@ -109,24 +126,22 @@ def _head(base: str, code: str, facts: dict, lang: str, indexable: bool, static:
 def _summary(code: str, facts: dict, lang: str, static: bool = False) -> str:
     """Server-rendered dataset facts, readable without JavaScript."""
     e = html.escape
-    en = lang == "en"
+    ui = _UI[langs.norm(lang)]
     cov = facts.get("coverage") or {}
-    rows = [(("Cod" if not en else "Code"), code)]
+    rows = [(ui["code"], code)]
     if facts.get("unit"):
-        rows.append(("Unitate de măsură" if not en else "Unit", facts["unit"]))
+        rows.append((ui["unit"], facts["unit"]))
     if cov.get("first"):
-        freq = {"annual": "anual", "monthly": "lunar", "quarterly": "trimestrial"}.get(cov.get("frequency"), cov.get("frequency")) \
-            if not en else cov.get("frequency")
-        rows.append(("Perioade cu date" if not en else "Periods with data",
-                     f"{cov['first']} – {cov['last']} ({freq}, {cov.get('periods')})"))
+        freq = ui["freq"].get(cov.get("frequency"), cov.get("frequency"))
+        rows.append((ui["periods"], f"{cov['first']} – {cov['last']} ({freq}, {cov.get('periods')})"))
     if facts.get("source_updated"):
-        rows.append(("Actualizat la sursă" if not en else "Source updated", facts["source_updated"]))
+        rows.append((ui["updated"], facts["source_updated"]))
     dl = "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in rows)
     definition = facts.get("definition")
-    return (f'<section class="dbv2-ssr" id="dbv2-ssr" aria-label="{"Despre set" if not en else "About this dataset"}">'
+    return (f'<section class="dbv2-ssr" id="dbv2-ssr" aria-label="{ui["about"]}">'
             f'<h1 class="dbv2-ssr-title">{e(facts["title"])}</h1>'
-            + (_definition_html(definition, en) if definition else "")
-            + _notes_html(code, en)
+            + (_definition_html(definition, lang) if definition else "")
+            + _notes_html(code, lang)
             + f'<dl class="dbv2-ssr-facts">{dl}</dl>'
             + ('<p class="dbv2-ssr-links">'
                + ("" if static else f'<a href="/api/datasets/{quote(code)}/download?format=csv">CSV</a> · '
@@ -145,14 +160,14 @@ def _source_line(code: str, facts: dict, lang: str) -> str:
     for words, url in (("TEMPO-Online", att.tempo_url(code, lang)), (licence, att.LICENCE_URL)):
         text = text.replace(words, f'<a href="{e(url)}" rel="noopener">{words}</a>', 1)
     return (f'<p class="dbv2-ssr-source">{text}.</p>'
-            f'<p class="dbv2-ssr-source dbv2-ssr-derived">{e(att.DERIVED_LINE["en" if lang == "en" else "ro"])}</p>')
+            f'<p class="dbv2-ssr-source dbv2-ssr-derived">{e(langs.pick(att.DERIVED_LINE, lang))}</p>')
 
 
-def _notes_html(code: str, en: bool) -> str:
+def _notes_html(code: str, lang: str) -> str:
     """Curated notes (series breaks, coverage, caveats) under the definition."""
     from app.services.dataset_meta import get_aggregation_context
     from app.services.dataset_notes import for_code, source_totals_note
-    lang = "en" if en else "ro"
+    lang = langs.norm(lang)
     notes = for_code(code, lang)
     conn = get_conn()
     try:
@@ -165,11 +180,11 @@ def _notes_html(code: str, en: bool) -> str:
     if not notes:
         return ""
     items = "".join(f'<li data-kind="{html.escape(n["kind"])}">{html.escape(n["text"])}</li>' for n in notes)
-    return (f'<div class="dbv2-ssr-notes"><strong>{"Note" if not en else "Notes"}:</strong>'
+    return (f'<div class="dbv2-ssr-notes"><strong>{_UI[lang]["notes"]}:</strong>'
             f'<ul>{items}</ul></div>')
 
 
-def _definition_html(definition: str, en: bool) -> str:
+def _definition_html(definition: str, lang: str) -> str:
     """First sentence visible, full official text one click away (long INS
     definitions would otherwise push the chart off a phone screen)."""
     e = html.escape
@@ -177,11 +192,12 @@ def _definition_html(definition: str, en: bool) -> str:
     first = re.split(r"(?<=[.;])\s", text, maxsplit=1)[0]
     if len(first) > 220:
         first = first[:220].rsplit(" ", 1)[0] + "…"
-    label = "Definiție" if not en else "Definition"
+    ui = _UI[langs.norm(lang)]
+    label = ui["definition"]
     if first == text:
         return f'<p class="dbv2-ssr-def"><strong>{label}:</strong> {e(text)}</p>'
     return (f'<details class="dbv2-ssr-def"><summary><strong>{label}:</strong> {e(first)} '
-            f'<span class="dbv2-ssr-more">{"(mai mult)" if not en else "(more)"}</span></summary>'
+            f'<span class="dbv2-ssr-more">{ui["more"]}</span></summary>'
             f'<p>{e(text)}</p></details>')
 
 
@@ -203,7 +219,7 @@ def dataset_page_html(code: str, lang: str, base: str, indexable: bool,
 
 
 def render_dataset_page(request: Request, code: str, *, canonical_route: bool) -> Response:
-    lang = "en" if request.query_params.get("lang") == "en" else "ro"
+    lang = langs.norm(request.query_params.get("lang"))
     indexable = canonical_route and not any(p in request.query_params for p in _STATE_PARAMS)
     page = dataset_page_html(code, lang, str(request.base_url).rstrip("/"), indexable)
     if page is None:

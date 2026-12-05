@@ -23,6 +23,7 @@ import threading
 import unicodedata
 from pathlib import Path
 
+from app import langs
 from app.config import PARQUET_DIR
 from app.services import generation
 
@@ -210,10 +211,15 @@ def dataset_facts(conn, code: str, lang: str = "ro") -> dict | None:
     with _lock:
         if ck in _cache:
             return _cache[ck]
-    row = conn.execute("""
+    # hu: the machine-translated `*_hu` texts, else Romanian (never English); en keeps the INS title only.
+    hu = lang == "hu"
+    name_hu = langs.sql_text(conn, "matrices", "matrix_name", "hu", "m") if hu else "NULL"
+    def_hu = (f"COALESCE(m.definitie_hu, pm.definitie_hu)"
+              if hu and langs.has_column(conn, "matrices", "definitie_hu") else "NULL")
+    row = conn.execute(f"""
         SELECT m.matrix_code, m.matrix_name, m.matrix_name_en, m.parent_matrix_code,
-               COALESCE(m.definitie, pm.definitie), COALESCE(m.ultima_actualizare, pm.ultima_actualizare),
-               p.primary_unit_type
+               COALESCE({def_hu}, m.definitie, pm.definitie), COALESCE(m.ultima_actualizare, pm.ultima_actualizare),
+               p.primary_unit_type, {name_hu}
         FROM matrices m
         LEFT JOIN matrices pm ON pm.matrix_code = m.parent_matrix_code
         LEFT JOIN matrix_profiles p ON p.matrix_code = m.matrix_code
@@ -241,7 +247,7 @@ def dataset_facts(conn, code: str, lang: str = "ro") -> dict | None:
         units = [r[0] for r in conn.execute(
             "SELECT DISTINCT UNIT_MEASURE FROM read_parquet(?) LIMIT 3", [str(path)]).fetchall()]
         unit = units[0] if len(units) == 1 else None
-    title = (row[2] if lang == "en" and row[2] else row[1]) or code
+    title = (row[2] if lang == "en" and row[2] else row[7] if hu and row[7] else row[1]) or code
     facts = {"code": code, "title": re.sub(r"\s*\[[^\]]*\]\s*$", "", title).strip(),
              "family": row[3] or code, "definition": (row[4] or "").strip() or None,
              "source_updated": str(row[5]) if row[5] else None, "unit": unit,

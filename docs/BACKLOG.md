@@ -22,10 +22,19 @@ see also [charting-ideas.md](charting-ideas.md)
     flag such as `--pages-only --reuse FROM_RELEASE` that copies the unchanged parts and rebuilds the pages.
   - Do not hand-patch the live static release: that skips the parity check, and the release no longer matches
     its recorded file hashes.
-  - Related: the static site pre-renders only `ro` and `en` dataset pages; `hu` readers get the ro page plus
-    client-side hu text. Decide whether `hu.html` pages are wanted (SEO for Hungarian).
+  - Since 2026-12-05 the build also writes `hu.html` (about 34 MiB more, 3,333 pages), so this mode rebuilds three
+    pages per dataset.
 
 ## Hungarian (`hu`) follow-ups (2026-12-02)
+
+- [ ] **Keep the in-browser translation path for later languages.** The dataset pages are now pre-rendered in ro, en
+  and hu (`dataset/<code>/hu.html`, owner decision 2026-12-05). The browser still fills every text from the API in the
+  page's language. Keep that path working: a new language can go live with in-browser text first and get its
+  pre-rendered pages later. Do not make the pages depend on the pre-rendered block.
+- [ ] **(In jest) Latin, `la`, as an April Fools' language.** "Numerus incolarum per comitatus", a 🏛️ flag,
+  machine-translated by the same pipeline as `hu`. It would test the in-browser path above with a fourth language
+  (`app/langs.py` + `js/langs.js` lists, a `*_la` column set, the bar's choices). Never indexed, never pre-rendered,
+  1 April only. Not before the hu human review.
 
 - [ ] **P2 Romanian text left on hu dataset pages** (2026-12-05, seen on POP107D): the definition when `definitie_hu`
   is missing, the unit ("Numar persoane"), tags, dimension names and level chips ("grupe de 5 ani"), the source/licence

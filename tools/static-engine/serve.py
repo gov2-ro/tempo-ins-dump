@@ -4,12 +4,12 @@ makes (dev and tests only; no Python app, no /api).
 
   python tools/static-engine/serve.py _static [--port 8090]
 
-  /dataset/{code}        -> dataset/{code}/index.html (en.html with lang=en)
+  /dataset/{code}        -> dataset/{code}/index.html (en.html / hu.html with lang=en / lang=hu)
   /place/{type}/{slug}   -> place.html          /places -> places.html
   /dataset.html?…        -> 301 /dataset-v2.html?…
   /dataset/X_judet, /dataset-v2.html?code=X_judet
                          -> 301 to a built X_localitate (else X) page (DP-09)
-  /dataset-v2.html?code=X -> dataset/X/index.html (en.html with lang=en), if built
+  /dataset-v2.html?code=X -> dataset/X/index.html (en.html / hu.html with lang=en / lang=hu), if built
   /api/…, /sdmx/…        -> 404 (and logged: a static page must never ask)
 """
 import argparse
@@ -22,13 +22,18 @@ from pathlib import Path
 
 _JUDET_PATH = re.compile(r"/dataset/([A-Za-z0-9_]+)_judet/?")
 _JUDET_CODE = re.compile(r"(?:^|&)code=([A-Za-z0-9_]+)_judet(?:&|$)")
-_LANG_EN = re.compile(r"(^|&)lang=en(&|$)")
+_LANG = re.compile(r"(?:^|&)lang=(en|hu)(?:&|$)")
+
+
+def _lang(query: str) -> str | None:
+    m = _LANG.search(query)
+    return m.group(1) if m else None
 
 
 def judet_redirect(path: str, query: str, root: Path) -> str | None:
     """DP-09, as the .htaccess rules: an old X_judet link goes to the built page of
-    X_localitate, else X (the path form only). Keeps only lang=en; drops the rest."""
-    lang = "?lang=en" if _LANG_EN.search(query) else ""
+    X_localitate, else X (the path form only). Keeps only lang=en|hu; drops the rest."""
+    lang = f"?lang={_lang(query)}" if _lang(query) else ""
     built = lambda c: (root / "dataset" / c / "index.html").is_file()
     m = _JUDET_PATH.fullmatch(path)
     if m:
@@ -49,11 +54,11 @@ _CODE = re.compile(r"(?:^|&)code=([A-Za-z0-9_]+)(?:&|$)")
 
 def v2_page(path: str, query: str, root: Path) -> str | None:
     """As the .htaccess rules: /dataset-v2.html?code=X serves X's pre-rendered page (en.html
-    with lang=en), so the page has its server-rendered block. None: no built page."""
+    with lang=en, hu.html with lang=hu), so the page has its server-rendered block. None: no built page."""
     m = _CODE.search(query) if path == "/dataset-v2.html" else None
     if not m:
         return None
-    page = f"/dataset/{m.group(1)}/{'en' if _LANG_EN.search(query) else 'index'}.html"
+    page = f"/dataset/{m.group(1)}/{_lang(query) or 'index'}.html"
     return page if (root / page.lstrip("/")).is_file() else None
 
 
@@ -87,8 +92,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         m = re.fullmatch(r"/dataset/([A-Za-z0-9_]+)/?", path)
         if m:
-            en = re.search(r"(^|&)lang=en(&|$)", query)
-            page = f"/dataset/{m.group(1)}/{'en' if en else 'index'}.html"
+            page = f"/dataset/{m.group(1)}/{_lang(query) or 'index'}.html"
             if not (Path(self.directory) / page.lstrip("/")).exists():
                 page = "/dataset-v2.html"          # partial builds: no pre-rendered page
             self.path = page + (f"?{query}" if query else "")
