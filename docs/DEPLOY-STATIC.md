@@ -111,7 +111,9 @@ Keep the login in `.env` (gitignored; template `.env.example`), not in commands.
 
 Each release goes to `releases/<gen12>-<commit12>/`. When a previous release exists, rsync gets
 `--link-dest=../<previous>`: it hard-links the unchanged files on the server and sends only the changed
-ones. Deleting the previous release later does not harm the new one. `current` is then
+ones. rsync links a file only when its content and its mtime match. A pages-only build keeps
+the mtimes of the reused files, so they link. A full build writes every file again: expect few links (not
+measured on DreamHost). Deleting the previous release later does not harm the new one. `current` is then
 switched atomically. Point the document root (or the subdomain) at
 `<root>/current`. The script keeps two releases, the new one and the one it
 replaced, and deletes the others. To roll back, re-point `current` at the

@@ -301,6 +301,11 @@ def test_a_new_release_links_unchanged_files_to_the_previous_one(tmp_path):
     assert "--link-dest" not in r.stdout                               # no previous release yet
 
     _make_build(tmp_path / "b2", "a", "c2", {**same, "index.html": "two", "new.html": "n"})
+    # rsync links a file only when its mtime matches too. In a pages-only build the unchanged files are
+    # hard links to the previous build, so they keep its mtimes: model that (else the test is flaky).
+    for rel in ("data/big.bin", "policy/A.json"):
+        st = (tmp_path / "b1" / rel).stat()
+        os.utime(tmp_path / "b2" / rel, ns=(st.st_atime_ns, st.st_mtime_ns))
     r = deploy(tmp_path / "b2")
     assert r.returncode == 0, r.stdout + r.stderr
     rel2 = remote / "releases" / ("a" * 12 + "-c2")
