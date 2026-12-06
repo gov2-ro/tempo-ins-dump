@@ -81,7 +81,21 @@ def test_sitemap_lists_canonical_urls_only(client):
     locs = re.findall(r"<loc>([^<]+)</loc>", r.text)
     assert "http://testserver/dataset/INCX" in locs and "http://testserver/" in locs
     assert "http://testserver/mcp-connect.html" in locs and "http://testserver/api.html" in locs
-    assert not any("?" in u for u in locs)
+    # The only query string is the language: no filtered or comparison states.
+    assert all(re.fullmatch(r"[^?]+(\?lang=(en|hu))?", u) for u in locs)
+
+
+def test_sitemap_lists_each_language_version_with_alternates(client):
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(client.get("/sitemap.xml").content)
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
+    by_loc = {u.findtext("s:loc", namespaces=ns): u for u in root.findall("s:url", ns)}
+    base = "http://testserver/dataset/INCX"
+    for loc in (base, base + "?lang=en", base + "?lang=hu"):
+        alts = {a.get("hreflang"): a.get("href") for a in by_loc[loc].findall("x:link", ns)}
+        assert alts == {"ro": base, "en": base + "?lang=en", "hu": base + "?lang=hu", "x-default": base}
+    assert "http://testserver/?lang=hu" in by_loc
+    assert "http://testserver/places?lang=en" not in by_loc     # one Romanian head: no language versions yet
 
 
 def test_robots_points_to_sitemap(client):

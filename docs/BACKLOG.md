@@ -55,7 +55,7 @@ see also [charting-ideas.md](charting-ideas.md)
   (reference only).
 - [x] **P2 SSR / static pages.** Done 2026-12-05: `hu.html` per dataset, and the home per language
   (`index.{en,hu}.html`). Still open: the SDMX registry has no `xml:lang="hu"` names.
-- [ ] **P2 Sitemap lists only the Romanian URLs.** Since 2026-12-05 each language version is its own canonical
+- [x] **P2 Sitemap lists only the Romanian URLs.** *Done 2026-12-06: the home and every dataset page have one `<url>` per language, each with `xhtml:link` alternates for ro/en/hu and x-default (ro). Places, Ask and the other standalone pages stay Romanian-only until they get per-language heads.* Since 2026-12-05 each language version is its own canonical
   (`?lang=en`, `?lang=hu`). Add the en/hu URLs, or `xhtml:link` alternates, to `/sitemap.xml`, so that search engines
   find them without following the `hreflang` links.
 - [ ] **P3 Hungarian starter questions on the home.** `theme-overviews.js` has ro/en questions only, so `?lang=hu`
