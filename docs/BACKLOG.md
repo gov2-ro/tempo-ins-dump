@@ -6,7 +6,7 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
-- [ ] Waits for owner: push `c9fc8c8` (docs only: the brief `docs/plans/fast-pages-release.md`). Not urgent. The share-preview release (bc53fae, pushed) is with the VPS session tempo-vps-0612. (2026-12-06)
+- [ ] Waits for owner: push the local commits after bc53fae: the brief `docs/plans/fast-pages-release.md` (c9fc8c8) and the sitemap en/hu URLs (04df703; goes live with the next static build). Not urgent. The share-preview release (bc53fae, pushed) is with the VPS session tempo-vps-0612. (2026-12-06)
 - [ ] **Fast front-end-only release mode in `refresh-run.py`.** Brief: [fast-pages-release.md](plans/fast-pages-release.md) (Sonnet, 2026-12-06). A navbar-only commit (1c89ed1, run 20261205-1112)
   costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
   dataset pages and records their API answers again), manifest 7.6 min, audit 7.3 min, api-cases +
@@ -97,7 +97,7 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 - [ ] **P2 Largest CSV exports fail or stall (audit 1.4).**
 - [ ] **P2 Content-Security-Policy on both hosts.** No CSP exists. It would have contained the XSS, which could read a
   visitor's own Ask key from browser storage. Static: `.htaccess`; API: a middleware header.
-- [ ] **P3 `app/static/js/datasets-page.js` is loaded by no page.** Remove it, or record why it stays.
+- [x] **P3 `app/static/js/datasets-page.js` is loaded by no page.** Removed 2026-12-06; only `_obsolete/datasets.html` loaded it.
 
 ## Refresh candidate summary (2026-11-29)
 
@@ -1171,7 +1171,7 @@ acceptance checks and capability proposals:
 - [ ] **PA-01 — Unavailable dataset pages explain too little**. On TUR105E_judet (conflicting grain) every tile is refused and the page says only "Nicio vizualizare nu are date pentru filtrele curente". It should say why (repeated observations in the source) and point to Tabel/CSV for raw rows or to TUR105D_judete. Applies to any page whose tiles are all refused (PA-02 copy).
 - [ ] **PA-01 — Per-capita transform still uses the nearest year**. `dashboard-v2.js::normalizePerCapita` falls back to the nearest population year without saying so. Default to the same year (approved Q4 rule), and make any fallback an explicit, labelled approximation. Belongs with PA-03's denominator contract.
 - [ ] **PA-01 — Ask remains excluded**. A07 (option search/period bounds), A13 (UI uses `ask-models.json`, not `/api/ask/config` models) and A14 (claim binding) are open. Own-key Ask is now off unless `TEMPO_ASK_BYOK_ENABLED` is set (ab4edc2); re-enable only after the gate passes.
-- [ ] **Dead code: `app/static/js/datasets-page.js`** is loaded by no page and still links `/dataset.html`. Remove it or wire it up.
+- [x] **Dead code: `app/static/js/datasets-page.js`** (removed 2026-12-06) is loaded by no page and still links `/dataset.html`. Remove it or wire it up.
 
 - [ ] **PA-02 — Comparison entry from the dataset page**. The selection headline compares chosen counties at a common period, but there is no "Compare with…" control near the header (and no compatibility preview). Build it on `/api/search` + `ComparePage.alignCounties`.
 - [ ] **PA-02 — Search vocabulary beyond Q1–Q4**. `app/data/concepts.json` covers four families and their look-alikes. Long natural questions about other topics still depend on BM25 over stopword-stripped text. Add reviewed concepts as new guided questions are chosen (inflation, doctors, births…), each with judgments.
