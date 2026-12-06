@@ -93,6 +93,18 @@ Object.assign(window.INSHu, {
         slice: 'szelet',
         openTitle: 'Az adatkészlet irányítópultjának megnyitása',
     },
+    compareRecipe: {
+        year: 'Év', latest: 'legutóbbi közös év', all: 'összes megye', areas: 'Megyék',
+        area: 'Megye', between: 'között',
+        evidence: 'A bizonyítékok letöltése (ZIP)', copy: 'Link másolása', copied: 'Link másolva',
+        sources: 'Források', excluded: 'Kizárva', reasons: { numerator_missing: 'nincs vendégéjszaka', denominator_missing: 'nincs népesség',
+            denominator_not_positive: 'népesség ≤ 0', nonfinite: 'érvénytelen érték', not_in_denominator: 'nincs megyei lakónépesség',
+            not_in_data: 'nem szerepel az adatokban', value_missing: 'hiányzik egy súlyozott érték', no_weights: 'nincsenek súlyok',
+            group_missing: 'az egyik nem adatai hiányoznak', rate_zero: 'nulla ráta munkanélküliekkel', no_base: 'nincs bázis', not_published: 'az INS nem közli az értéket' },
+        check: (k, n, d) => `Ellenőrzés: a közzétett bontásból újraszámolt érték kerekítés után ${n} megyéből ${k} esetében azonos (legnagyobb eltérés ${d}); az eltérések a közzétett értékek kerekítéséből adódnak.`,
+        linkNote: 'A link a mindenkori adatokkal számol újra; a ZIP-fájl a mostani eredményt őrzi.',
+        unavailable: 'Az eredmény nem érhető el', generation: 'Adatgeneráció', updated: 'frissítve',
+    },
     number: {
         loading: 'Betöltés…',
         invalid: 'A hivatkozás érvénytelen.',
