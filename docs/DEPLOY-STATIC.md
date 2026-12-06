@@ -36,6 +36,28 @@ parity tests use. `_static/` is gitignored.
 A full build of the 2026-10-05 copy takes about 30 minutes; see the activity
 log for its size and file count.
 
+### Pages-only build
+
+When only the pages change, do not record the API answers again:
+
+```bash
+TEMPO_DATA_DIR=<generation>/data python scripts/build-static.py --pages-only --reuse <gated build> --out _static2
+```
+
+- `--reuse` names a complete, gated build (it has `static-manifest.json` and `build.json`).
+- The build hard-links that folder into `--out`. Then it writes again: the `app/static` copy, the view
+  profiles, `js/config.js`, the pages (home x3, dataset pages x3), `sitemap.xml`, `robots.txt`,
+  `llms.txt` and `.htaccess`. It removes the files that `app/static` no longer has since the commit in the
+  reused `build.json`. It writes `static-manifest.json` again and adds `pages_only` to `build.json`.
+- The pages cover the codes that the reused build has (`policy/*.json.gz`).
+- The build refuses a reused build of another generation than `TEMPO_DATA_DIR` serves.
+- **Hard-link trap:** the reused build is the one behind the live site. Every write unlinks its target
+  first, so the reused build keeps its bytes. Never write into a path of `--out` without that unlink.
+- `refresh-run.py --pages-only` wraps this build and the gates (see its docstring). It accepts only
+  changes under `app/static/`, `app/routers/pages.py`, `deploy/static/`, `docs/`, `tests/` and `*.md`.
+  Promote with `promote.sh --apply --static-only <run-id>`; that call writes `PROMOTED`, so the next
+  pages-only run reuses this build.
+
 ## Gate
 
 ```bash
@@ -87,7 +109,9 @@ scripts/deploy-static.sh _static user@host <root> [--go]   # explicit host and r
 
 Keep the login in `.env` (gitignored; template `.env.example`), not in commands.
 
-Each release goes to `releases/<gen12>-<commit12>/`. `current` is then
+Each release goes to `releases/<gen12>-<commit12>/`. When a previous release exists, rsync gets
+`--link-dest=../<previous>`: it hard-links the unchanged files on the server and sends only the changed
+ones. Deleting the previous release later does not harm the new one. `current` is then
 switched atomically. Point the document root (or the subdomain) at
 `<root>/current`. The script keeps two releases, the new one and the one it
 replaced, and deletes the others. To roll back, re-point `current` at the

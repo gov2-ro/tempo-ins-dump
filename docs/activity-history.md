@@ -1,5 +1,36 @@
 # Activity History
 
+## 2026-12-06 — Pages-only release (`refresh-run.py --pages-only`), branch `feat/fast-pages-release`
+
+- **Done:**
+  - `build-static.py --pages-only --reuse DIR`: it hard-links the gated build `DIR` into `--out`. Then it
+    writes the `app/static` copy, view profiles, `js/config.js`, the 3 home and 3 dataset pages per code,
+    `sitemap.xml`, `robots.txt`, `llms.txt`, `.htaccess`, `build.json` (with `pages_only`) and the manifest.
+  - It removes the files that `app/static` lost since the reused commit (`git diff --name-status -M`, D and old side of R).
+  - It refuses another generation. It keeps the Ask origin that the reused `js/config.js` names.
+  - `refresh-run.py --pages-only`: steps static-build, api-cases, release-check-static. Allowlist in `PAGES_ONLY_ALLOWED`. Kind `pages`.
+    `pending_since`, `last_success`, `last_candidate_run_id` stay as they were. `_prune` protects the base run.
+  - `promote.sh`: a pages run takes only `--static-only`; it must match the generation of `pipeline/data`; it writes `PROMOTED` after the upload.
+  - `deploy-static.sh`: `--link-dest=../<previous release>` (optional section 4).
+  - Tests: `tests/test_fast_pages_release.py`, `tests/test_pages_only_release.py`.
+- **Measured (Mac, corpus gen 82da1042, `--limit 50`):**
+  - Full small build: 241 s (50 datasets, 150 pages, 10,115 files, 37.7 MB).
+  - Pages-only from it: 9.7 s. Link 2.3 s, site assets and view profiles 1.7 s, pages 3.3 s (150 dataset pages, 3 homes,
+    sitemap), then the manifest. That is about 22 ms per page, sitemap included.
+  - Estimate for 3,333 datasets x 3 pages (10,000 pages): about 220 s for the pages (upper bound), about 20 s for the links
+    (47,000 files), a minute or less for the manifest hashes. About 5 min for the build plus about 4 min for the gates. Target was 10-20 min.
+  - The VPS CPU and disk are not measured.
+- **Hard** (the trap): `shutil.copy2` and `Path.write_text` write through a hard link. Two defences: the link step does not
+  link any file that the build rewrites, and every write helper (`_write_text`, `_json_dump`, the asset copy) unlinks first.
+  A mutation check (both defences removed) makes the byte-for-byte test fail.
+- **Decided:**
+  - Allowlist excludes `app/services/attribution.py`, `app/langs.py` and `app/config.py`, which `pages.py` imports: the API answers use them too. Cost: a change there needs `--code-only`.
+  - The base commit comes from the base build's `build.json`, not from `status.json`: it is the commit that made the files.
+  - A refusal exits 1 before any run folder and leaves `status.json` unchanged.
+  - A pages run has no candidate summary step (`candidate-summary.py` reads a release that does not exist).
+  - Section 4 done, because a local test is possible: a fake `ssh` runs rsync on a local folder. Not measured against DreamHost.
+- **Assumed, not measured:** DreamHost allows hard links in the user's home (rsync falls back to a copy when a link fails; not tested);
+  that the VPS ratio of speed to the Mac is near 1.
 ## 2026-12-05 — Share previews per language; language kept in the URL
 
 - **OG images:** `img/og-ro.png`, `og-en.png`, `og-hu.png` (2400×1260, about 250 KB each) replace `landing.png`.

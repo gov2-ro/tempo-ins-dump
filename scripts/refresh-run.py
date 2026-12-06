@@ -29,8 +29,17 @@ previous due run is still pending (INS did not answer, or a step failed). It giv
 not contact INS: no probe, feed, sweep, cleanup or KPI checks. It rebuilds the rest (Hungarian
 texts, DB, static site, gates) and keeps a pending data refresh pending.
 
+`--pages-only` releases a change that touches only the site's pages (PAGES_ONLY_ALLOWED lists the
+paths). It reuses the static build behind the live site, so the recorded API answers, the data and the
+policies stay as they are. Steps: static-build (build-static.py --pages-only --reuse) -> api-cases ->
+release-check-static. Time on the VPS: minutes, not hours. It refuses when there is no promoted full
+static build, when the generation changed, when the checkout is dirty, or when the code diff since
+the base build touches a path outside the list (use `--code-only` then). The run has kind `pages`
+and nothing to release on the API: its notification names `promote.sh --apply --static-only <run-id>`.
+It does not change `pending_since` or `last_success`.
+
   python scripts/refresh-run.py --base BASE [--since DD.MM.YYYY] [--matrix A,B] [--force] [--code-only]
-         [--static-codes A,B] [--simulate-probe-failure] [--dry-run]
+         [--pages-only] [--static-codes A,B] [--simulate-probe-failure] [--dry-run]
 Environment: TEMPO_NOTIFY_URL (a webhook; POST of a short text; unset: stdout only).
 """
 import argparse
@@ -60,6 +69,11 @@ API_CASES_CODES = "POP105A_judete_grupe,FOM106E_judete,SOM103A_judete,TUR105D_ju
 SWEEP_EVERY_DAYS = 28
 FEED_ABORTED = 4     # update-pipeline.py EXIT_ABORTED: stopped before any matrix (news, probe, state)
 MIN_FREE_GB = 5
+# --pages-only: the only paths a code diff may touch. A module that the API answers also use (for
+# example app/services/attribution.py or app/langs.py, which pages.py imports) is not on the list: a
+# change there can change the recorded answers, and needs a full or --code-only run.
+PAGES_ONLY_ALLOWED = ("app/static/", "app/routers/pages.py", "deploy/static/", "docs/", "tests/")
+PAGES_ONLY_ALLOWED_SUFFIX = (".md",)
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -244,9 +258,12 @@ def feed_aborted(rc: int, last_run: dict, started_iso: str) -> str | None:
 
 
 # --------------------------------------------------------------------------- pieces
-def promote_command(run_id: str, static_scope: str) -> str:
+def promote_command(run_id: str, static_scope: str, kind: str = "") -> str:
     """The approval command for the notification. A subset static build must never be uploaded
-    over the whole site, so its command promotes the API and data only."""
+    over the whole site, so its command promotes the API and data only. A pages run has no API
+    release: its command uploads the static site only."""
+    if kind == "pages":
+        return f"bash scripts/deploy/hetzner/promote.sh --apply --static-only {run_id}"
     flag = "" if static_scope == "full" else " --no-static"
     return f"bash scripts/deploy/hetzner/promote.sh --apply{flag} {run_id}"
 
@@ -356,6 +373,151 @@ def run_summary(runner, status: dict, run_dir: Path, data: Path, py: str) -> tup
 
 def generation_id(stage: Path) -> str:
     return read_json(stage / "MANIFEST.json", {}).get("generation", {}).get("id", "")
+
+
+# --------------------------------------------------------------------------- pages-only run
+def find_base_build(base: Path) -> tuple[Path | None, str]:
+    """(run folder, "") of the newest promoted run with a gated full static build, else (None, why).
+    "Newest" is the time in its PROMOTED file: that run's build is the one behind the live site."""
+    best = None
+    runs = base / "runs"
+    for p in sorted(runs.iterdir()) if runs.is_dir() else []:
+        mark = p / "PROMOTED"
+        if not mark.is_file():
+            continue
+        st = read_json(p / "status.json", {})
+        if st.get("static_scope") != "full" or not (p / "static" / "static-manifest.json").is_file():
+            continue
+        stamp = mark.read_text().strip()
+        if best is None or stamp > best[0]:
+            best = (stamp, p)
+    if best is None:
+        return None, (f"no base build: no run under {runs} has a PROMOTED file, a static/static-manifest.json "
+                      "and static_scope full. Do a full or --code-only run first.")
+    return best[1], ""
+
+
+def disallowed_paths(changed: list[str]) -> list[str]:
+    return [f for f in changed if not (f.startswith(PAGES_ONLY_ALLOWED) or f.endswith(PAGES_ONLY_ALLOWED_SUFFIX))]
+
+
+def pages_only_refusal(base: Path, data: Path, code_dir: Path) -> tuple[Path | None, str]:
+    """(base run folder, "") when a pages-only run is allowed, else (None, the reason)."""
+    sha, dirty = git_commit(code_dir)
+    if sha is None:
+        return None, "cannot read the git state of the checkout"
+    if dirty:
+        return None, "the checkout has uncommitted changes: commit them first"
+    base_run, why = find_base_build(base)
+    if base_run is None:
+        return None, why
+    build = read_json(base_run / "static" / "build.json", {})
+    old_commit = build.get("commit")
+    served = (read_json(data / "corpus" / "generation-manifest.json", {}) or {}).get("generation_id")
+    old_gen = (build.get("generation") or {}).get("id")
+    if not served or old_gen != served:
+        return None, (f"the base build {base_run.name} is generation {str(old_gen)[:8]}, but {data} serves "
+                      f"{str(served)[:8]}. Do a full or --code-only run.")
+    if not old_commit:
+        return None, f"the base build {base_run.name} names no commit"
+    r = subprocess.run(["git", "-C", str(code_dir), "diff", "--name-only", old_commit, "HEAD"],
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        return None, f"git diff {old_commit[:12]}..HEAD failed: {r.stderr.strip()[:200]}"
+    bad = disallowed_paths(r.stdout.splitlines())
+    if bad:
+        return None, (f"{len(bad)} changed path(s) since the base build {old_commit[:12]} are not pages-only "
+                      f"(first: {', '.join(bad[:5])}). Use --code-only.")
+    return base_run, ""
+
+
+def run_pages_only(args) -> int:
+    base = Path(args.base).resolve()
+    data = base / "data"
+    base.mkdir(parents=True, exist_ok=True)
+    lock = open(base / "run.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        log("another run holds the lock; exiting")
+        return 0
+    base_run, why = pages_only_refusal(base, data, CODE)
+    if base_run is None:
+        print(f"refresh-run --pages-only refused: {why}", file=sys.stderr)
+        return 1
+    prev = read_json(base / "status.json", {})
+    run_id = args.run_id or datetime.now().strftime("%Y%m%d-%H%M")
+    run_dir = base / "runs" / run_id
+    base_build = read_json(base_run / "static" / "build.json", {})
+    served = (read_json(data / "corpus" / "generation-manifest.json", {}) or {}).get("generation_id")
+    status = {"run_id": run_id, "started": datetime.now().isoformat(timespec="seconds"),
+              "reason": "pages-only", "outcome": "running", "steps": [], "notes": [], "kind": "pages",
+              "pending_since": prev.get("pending_since"), "last_sweep": prev.get("last_sweep"),
+              "last_success": prev.get("last_success"), "last_candidate_run_id": prev.get("last_candidate_run_id"),
+              "args": vars(args).copy(), "static_scope": "full", "static_codes": [],
+              "base_generation": served, "generation": served,
+              "pages_only": {"run_id": base_run.name, "commit": base_build.get("commit")}}
+    status["code_commit"], status["code_dirty"] = git_commit(CODE)
+    free_before = free_gb(base)
+    if args.dry_run:
+        log(f"dry run: a pages-only run would reuse {base_run.name} (commit {str(base_build.get('commit'))[:12]})")
+        return 0
+    run_dir.mkdir(parents=True)
+    runner = Runner(run_dir, status, {**os.environ, "TEMPO_PIPELINE_DATA_DIR": str(data),
+                                      "TEMPO_DATA_DIR": str(data), "TEMPO_LANG": "ro"})
+    py = args.python
+
+    def finish(outcome: str, msg: str) -> int:
+        status["outcome"] = outcome
+        status["finished"] = datetime.now().isoformat(timespec="seconds")
+        status["seconds"] = round((datetime.fromisoformat(status["finished"]) -
+                                   datetime.fromisoformat(status["started"])).total_seconds())
+        status["run_dir_bytes"] = dir_bytes(run_dir)
+        status["disk"] = {"free_before_gb": round(free_before, 2), "free_after_gb": round(free_gb(base), 2),
+                          "peak_used_gb": round(free_before - runner.min_free, 2)}
+        status["message"] = msg
+        atomic_json(base / "status.json", status)
+        atomic_json(run_dir / "status.json", status)
+        return 0 if outcome == "candidate" else 1
+
+    before = snapshot(data)
+    try:
+        if free_gb(base) < args.min_free_gb:
+            raise RuntimeError(f"only {free_gb(base):.1f} GB free under {base}; need {args.min_free_gb}")
+        static = run_dir / "static"
+        runner.step("static-build", [py, CODE / "scripts/build-static.py", "--pages-only", "--reuse",
+                                     base_run / "static", "--out", static, "--base-url", args.static_base_url])
+        gate = [py, CODE / "scripts/release-check.py", "--static", static, "--source", data / "corpus", "--skip-tests"]
+        if shutil.which("node") and not args.no_api_parity:
+            cases = run_dir / "api-cases.jsonl"
+            runner.step("api-cases", [py, CODE / "scripts/gen-api-cases.py", "--out", cases, "--n", args.api_cases_n,
+                                      "--codes", args.api_cases_codes])
+            gate += ["--api-cases", cases]
+            status["api_parity"] = "run"
+        else:
+            status["api_parity"] = "SKIPPED (node missing or --no-api-parity): the static gate is not complete"
+            status["notes"].append(status["api_parity"])
+        runner.step("release-check-static", gate)
+        changed = changed_files(before, snapshot(data))
+        status["live_tree_changed"] = changed[:20]
+        if changed:
+            raise RuntimeError(f"the working generation changed during the run ({len(changed)} files, e.g. {changed[:3]})")
+        status["promote"] = promote_command(run_id, "full", "pages")
+        _prune(base, keep=args.keep_runs, protect=(run_id, base_run.name))
+        msg = (f"TEMPO pages-only release {run_id}: candidate. Generation {str(served)[:8]}, pages rebuilt on the "
+               f"build of {base_run.name}. Gates passed. Approve: {status['promote']}")
+        rc = finish("candidate", msg)
+        notify(msg)
+        return rc
+    except (StepFailed, RuntimeError, OSError) as e:
+        status["error"] = str(e)
+        if isinstance(e, StepFailed):
+            status["failed_step"] = e.step
+            status["failed_tail"] = Path(e.logf).read_text(errors="replace")[-1500:]
+        _prune(base, keep=args.keep_runs, protect=(run_id, base_run.name))
+        rc = finish("failed", str(e))
+        notify(f"TEMPO pages-only release {run_id} FAILED: {e}. Run folder kept: {run_dir}. The site is untouched.")
+        return rc
 
 
 # --------------------------------------------------------------------------- main run
@@ -664,15 +826,16 @@ def run(args) -> int:
         return rc
 
 
-def _prune(base: Path, keep: int, protect: str) -> None:
+def _prune(base: Path, keep: int, protect: str | tuple = ()) -> None:
     """Keep the newest `keep` runs, the protected one and the last promoted one (it holds the build behind
     the live release; promote.sh writes its PROMOTED file). Newest by mtime, not by name: hand-named
     folders such as fulltest-* sort after every dated run id."""
     runs = sorted((p for p in (base / "runs").iterdir() if p.is_dir()), key=lambda p: (p.stat().st_mtime, p.name))
     promoted = [p for p in runs if (p / "PROMOTED").is_file()]
     live = max(promoted, key=lambda p: (p / "PROMOTED").read_text().strip(), default=None)
+    protect = (protect,) if isinstance(protect, str) else protect
     for p in runs[:-keep] if keep else runs:
-        if p.name != protect and p != live:
+        if p.name not in protect and p != live:
             shutil.rmtree(p, ignore_errors=True)
 
 
@@ -687,6 +850,9 @@ def main(argv=None) -> int:
     ap.add_argument("--code-only", action="store_true",
                     help="release the current code on the served data: no INS probe, feed, sweep or KPI checks "
                          "(implies --force; a pending data refresh stays pending)")
+    ap.add_argument("--pages-only", action="store_true",
+                    help="release a change that touches only the site's pages: reuse the static build behind "
+                         "the live site, rebuild the pages, run the static gates. Refuses any other change")
     ap.add_argument("--max-retry-days", type=int, default=7)
     ap.add_argument("--keep-runs", type=int, default=2)
     ap.add_argument("--min-free-gb", type=float, default=MIN_FREE_GB)
@@ -706,7 +872,10 @@ def main(argv=None) -> int:
     ap.add_argument("--run-id")
     ap.add_argument("--simulate-probe-failure", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    return run(ap.parse_args(argv))
+    args = ap.parse_args(argv)
+    if args.pages_only and (args.code_only or args.matrix or args.static_codes):
+        ap.error("--pages-only does not combine with --code-only, --matrix or --static-codes")
+    return run_pages_only(args) if args.pages_only else run(args)
 
 
 if __name__ == "__main__":
