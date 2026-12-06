@@ -138,6 +138,7 @@ Object.assign(window.INSHu, {
         featAsk: ['Kérdezzen (Ask)', 'Tegyen fel kérdést természetes nyelven; a válasz forrásokkal érkezik. Ugyanezek az adatok az MCP-összekötőn keresztül a Claude-ban és más MI-asszisztensekben is használhatók.', 'Az Ask megnyitása', 'béta · saját API-kulcsot kérhet', 'Az MCP-összekötő'],
         featDev: ['Fejlesztőknek', 'Hozzáférés kódból és MI-asszisztensekből.', 'SDMX API-dokumentáció', 'MCP-kiszolgáló'],
         featDims: ['Dimenzió-böngésző', 'Nézze meg, milyen dimenziói vannak az adatkészleteknek, és hol fordulnak elő.', 'A böngésző megnyitása'],
+        noticeText: 'Alfa/előzetes verzió. Ez nem a román kormány hivatalos projektje. Független projekt; nem az INS hivatalos oldala. Az adatok forrása: <a href="http://statistici.insse.ro:8077/tempo-online/" target="_blank">insse.ro</a>.',
         recentlyUpdated: 'Nemrég frissítve',
         otherSubcategories: 'További alkategóriák:',
         searchPlaceholder: 'Adatkészletek, mutatók, kódok keresése...',

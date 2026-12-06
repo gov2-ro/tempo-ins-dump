@@ -41,6 +41,11 @@ see also [charting-ideas.md](charting-ideas.md)
   is missing, the unit ("Numar persoane"), tags, dimension names and level chips ("grupe de 5 ani"), the source/licence
   line, the alpha banner on the home page, and the dataset notes (ro/en only). Decide per item: translate, or keep the
   Romanian on purpose.
+  Decided 2026-12-06: the source/licence line stays Romanian (official wording; decided 2026-12-05). The alpha
+  banner is now Hungarian (`i18n-hu.js` `explore.noticeText`). A missing `definitie_hu` reads Romanian (the hu
+  fallback rule). Still open, all data: the unit, tags, dimension names and level chips come from the corpus
+  (`dimension_structure` level names such as "grupe de 5 ani"), so they need the hu translation run (P1 below).
+  The dataset notes need a human translation, not MT: they are curated caveats.
 
 - [ ] **P1 Run the translation.** `scripts/translate-labels-hu.py --db <copy> --dry-run` for the unique-string count and
   cost, then `--batch`; check the first 200 outputs by hand, then promote the copy through the normal generation
