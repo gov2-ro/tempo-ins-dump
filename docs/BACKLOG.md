@@ -122,7 +122,7 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 - [x] **P3 — OGL follow-up: say which numbers are ours.** Done 2026-11-29 on `fix/ogl-derived-note` (not deployed);
   see activity-history. SDMX XML and CSV/XLSX carry no attribution: the owner accepts this (2026-11-29), no change.
 
-- [ ] **P3 — Home page scrolls sideways at 360 px.** The page is 8 px (RO) and 68 px (EN) wider than the screen.
+- [x] **P3 — Home page scrolls sideways at 360 px.** Fixed 2026-12-06: `.footer-links` did not wrap (+8 px), and in EN the `.landing-search` button kept its label's min-content width (+68 px); now `flex-wrap` and `min-width: 0`. Measured scroll width 360 at 360 px on the home (ro/en/hu) and 7 other pages. The page is 8 px (RO) and 68 px (EN) wider than the screen.
   Measured 2026-11-29 on main and on `fix/ogl-derived-note` with the same result; cause not traced.
 
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
