@@ -53,8 +53,8 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P1 Human review of Hungarian terminology.** `scripts/glossary-hu.json`, `services/tools/messages_hu.py`,
   `static/js/i18n-hu.js`, `insights.T['hu']`, headline config. Reviewed rows get `hu_source = 'reviewed'` and are
   then never overwritten without `--force`.
-- [ ] **P2 Hungarian UI left on Romanian.** (The `compare.js` recipe-panel strings are Hungarian since 2026-12-06: `INSHu.compareRecipe`.) Still Romanian for `hu`: the
-  `dashboard-v2.js` recipe relation names, `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
+- [ ] **P2 Hungarian UI left on Romanian.** (The `compare.js` recipe-panel strings and the `dashboard-v2.js` relation names are Hungarian since 2026-12-06:
+  `INSHu.compareRecipe`, `INSHu.dashboard.relations`.) Still Romanian for `hu`: `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
   public, `notes.html` (the developer-notes tool, ro/en only), Hungarian concept aliases beyond the common inflections
   (Hungarian is agglutinative: add forms as real queries show gaps) and the Hungarian place names of the glossary
   (reference only).

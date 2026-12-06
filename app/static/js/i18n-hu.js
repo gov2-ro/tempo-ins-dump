@@ -28,6 +28,11 @@ window.INSHu = {
         all: 'Összes',
         brief: 'Röviden:',
         noDataTile: 'Nincs adat ehhez a kijelöléshez',
+        relations: {   // ids from app/services/dataset_search.py RELATION_LABELS
+            alternate_breakdown: 'más szint vagy bontás', different_population_definition: 'eltérő népességfogalom',
+            same_concept_different_date: 'ugyanaz a mutató, más eszmei időpont', gross_vs_net: 'bruttó és nettó',
+            survey_vs_registered: 'felvétel (ILO) és nyilvántartott', different_frequency: 'eltérő gyakoriság',
+            same_theme: 'azonos téma' },
         latest: 'Legutóbbi érték', yoy: 'Az előző időszakhoz képest', overall: 'Teljes változás',
         byOptionMore: n => `+${n} további`, byOptionNote: 'Az INS nem közöl végösszeget ehhez a dimenzióhoz.',
         selection: 'Az Ön kijelölése', wholeDataset: 'a teljes adatkészlet (kijelölés nélkül)',
