@@ -6,6 +6,7 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
+- [ ] Waits for owner: push `c9fc8c8` (docs only: the brief `docs/plans/fast-pages-release.md`). Not urgent. The share-preview release (bc53fae, pushed) is with the VPS session tempo-vps-0612. (2026-12-06)
 - [ ] **Fast front-end-only release mode in `refresh-run.py`.** Brief: [fast-pages-release.md](plans/fast-pages-release.md) (Sonnet, 2026-12-06). A navbar-only commit (1c89ed1, run 20261205-1112)
   costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
   dataset pages and records their API answers again), manifest 7.6 min, audit 7.3 min, api-cases +
