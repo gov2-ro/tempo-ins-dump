@@ -1,5 +1,34 @@
 # Activity History
 
+## 2026-12-08 — Pinz notes widget from jsDelivr (branch `feat/share-previews-standalone`)
+
+- **Done:** the Pinz script tag (`pax/pinz@v0.1.0` from jsDelivr) is before `</body>` in all 11 pages of
+  `app/static/`. The app and the static build render every page from these files, so no generator changed.
+  `tests/test_pinz.py` holds `PINZ_VERSION`, checks the tag on every page and in the rendered ro/en/hu pages, and pins
+  the root of each page. The v1 explorer calls `Pinz.refresh()` after the about, browse and dataset views render.
+  The About view (`/?page=about`) shows the owner's privacy text in ro, en and hu (owner decision, relayed by Zeus).
+- **Fixed values (never change them after launch; a change orphans the notes of every visitor):**
+  `data-site="ins"` (Zeus key list); `data-root="main"`; `data-query-keys="code,lang"`; `data-email="cancelarie@gov2.ro"`.
+- **Decided:**
+  - `data-root="main"`: each page has at most one `<main>`, and it holds the content, not the top bar. ask, place and
+    places have no `<main>`, so Pinz uses `body` there. The root id is part of the note key: `index.html` gives
+    `app` and `notes.html` gives `dn-page` (the `<main>` ids). Adding a `<main>` to ask, place or places, or an id
+    to a `<main>`, orphans the notes of that page. The test pins each root, so such a change fails loudly.
+  - `data-query-keys="code,lang"`: `?code=` selects the dataset in the v1 explorer, `dimensions-explorer` and
+    `/dataset-v2.html`. Without it, every v1 dataset view would share one page key. `lang` keeps highlights per
+    language, because a highlight anchors to the text. Filter parameters (`schart`, `cat`, ...) stay out.
+  - The version is in one constant in the test, not in one place in the pages. One generated tag would need a
+    rewrite step in the app, the static build and the plain StaticFiles pages (dimensions-explorer, notes,
+    number). An update is the constant plus one `sed`; the test fails until both agree.
+  - No CSP exists on the site, and the pages already load ECharts from jsDelivr.
+- **Measured (local app, Playwright, Chromium):** all 11 pages show the launcher. On `/dataset/POP107D`, a page
+  note and an element note save, the badge shows 2, the highlight toolbar opens after the first launcher click,
+  and both notes stay after a reload. `?lang=en` has its own notes (badge hidden). v1: home note, then
+  `showDashboardV1` (pushState) shows no badge, and Back shows the home note again. `pinz.js`, `pinz-annotate.js`,
+  `pinz-list.js`, `pinz-markers.js`, 4 `chunk-*.js` files and `penciled.css` load from cdn.jsdelivr.net.
+  No console errors come from Pinz.
+- **Limit:** Pinz has only en and ro text, so hu pages show the Pinz panel in English.
+
 ## 2026-12-08 — Share previews per language for the standalone pages (branch `feat/share-previews-standalone`)
 
 - **Done:** places, place, compare, Ask, API and MCP-connect now have a title, a description and a share preview

@@ -105,6 +105,8 @@ const UI = {
             <p>Documentație, exemple și configurarea conectorului: <a href="/api.html">API și MCP</a>.</p>
             <h3>Întreabă direct pe site</h3>
             <p>Pe pagina <a href="ask.html">Întreabă</a> poți pune întrebări cu propria cheie (Anthropic, OpenAI, Gemini, Mistral, DeepSeek sau xAI). Cheia trece prin serverul nostru spre furnizor și nu este salvată. Întrebările și răspunsurile sunt înregistrate, fără cheie și fără adresa IP.</p>
+            <h3>Notițe și evidențieri</h3>
+            <p>Pentru notițe și evidențieri, acest site folosește Pinz, încărcat de la jsDelivr (cdn.jsdelivr.net). Ca orice server care trimite fișiere, jsDelivr vede adresa IP a vizitatorului. Notițele rămân în browserul vizitatorului. Ele pleacă doar când vizitatorul le trimite prin e-mail.</p>
             <img src="img/tempo-ins.png" alt="Tempo online" style="max-width:100%; border-radius:8px; margin:16px 0;"><div style="font-size: 4rem; text-align: center;">🤷🏻‍♀️ 🏋🏻‍♀️ 🧚‍♂️ ✨ </div>
         `,
     },
@@ -206,6 +208,8 @@ const UI = {
             <p>Documentation, examples and connector setup: <a href="/api.html">API and MCP</a>.</p>
             <h3>Ask on the site</h3>
             <p>On the <a href="ask.html">Ask</a> page you can ask questions with your own key (Anthropic, OpenAI, Gemini, Mistral, DeepSeek or xAI). The key goes through our server to the provider and is not stored. Questions and answers are logged, without the key and without your IP address.</p>
+            <h3>Notes and highlights</h3>
+            <p>For notes and highlights, this site uses Pinz, loaded from jsDelivr (cdn.jsdelivr.net). Like any server that sends files, jsDelivr sees the visitor's IP address. The notes stay in the visitor's browser. They leave it only when the visitor sends them by email.</p>
             <img src="img/tempo-ins.png" alt="Tempo online" style="max-width:100%; border-radius:8px; margin:16px 0;">
             <div style="font-size: 4rem; text-align: center;">🤷🏻‍♀️ 🏋🏻‍♀️ 🧚‍♂️ ✨ </div>
         `,
@@ -566,6 +570,7 @@ class LensApp {
         // Update footer link label
         const lnk = document.getElementById('about-link');
         if (lnk) lnk.textContent = this.ui.aboutLink;
+        window.Pinz && window.Pinz.refresh();  // Pinz: repaint notes for the new view
     }
 
     // --- Browse view --------------------------------------------------------
@@ -605,6 +610,7 @@ class LensApp {
             this._urlCat = null;
             await this._restoreDrillFromUrl(target);
         }
+        window.Pinz && window.Pinz.refresh();
     }
 
     showCategoryGrid() {
@@ -1497,6 +1503,7 @@ class LensApp {
             this.highlightSidebarDataset(code);
             await this.fetchAndRender();
             this._urlFilters = {}; // consume after first render
+            window.Pinz && window.Pinz.refresh();
         } catch (err) {
             // Old `X_judet` link: the dataset was folded into X_localitate (DP-07)
             const next = err.status === 404 ? await API.judetSuccessor(code) : null;

@@ -4,6 +4,12 @@ Future tasks and intentions for the TEMPO INS data explorer.
 
 see also [charting-ideas.md](charting-ideas.md)
 
+## Pinz notes widget (2026-12-08)
+
+- [x] Pinz v0.1.0 from jsDelivr on all 11 pages, with the privacy text on the About page (brief `docs/briefs/2026-12-08-zeus-pinz-cdn.md`). It is on branch `feat/share-previews-standalone` and ships with its release. `data-site="ins"` and `data-root="main"` are fixed: a change orphans the notes of every visitor.
+- [ ] Pinz shows its panel in English on hu pages (Pinz has only en and ro). Ask the Pinz project for Hungarian when hu visitors use it.
+- [ ] Pinz cannot hide its Feedback and All notes tabs yet (`data-features` is a Pinz backlog item). Hide them if the owner wants notes only.
+
 ## Release speed (2026-12-05)
 
 - [ ] Waits for owner: the share-preview and Hungarian-pages release is not live. On 2026-12-08 ins.gov2.ro still served commit 1c89ed1 (built 2026-12-05 10:08 UTC). The code-only release of bc53fae was handed to the VPS session tempo-vps-0612 on 2026-12-06; check that session. Best order: merge `feat/fast-pages-release` first, then one `--code-only` run carries everything on main and becomes the base for the fast path.
