@@ -1,6 +1,6 @@
 """The landing lists each recent update under its theme or category: the corpus
-summary keeps the last 30 days, at most 3 per second-level category, and says
-where each dataset sits in the category tree."""
+summary keeps the 30 days before the corpus's newest update (not today), at most
+3 per second-level category, and says where each dataset sits in the category tree."""
 from datetime import date, timedelta
 
 import duckdb
@@ -57,7 +57,8 @@ def test_latest_updates_are_the_two_newest_whatever_their_age(tmp_path, monkeypa
     import app.routers.categories as categories
     monkeypatch.setattr(categories, "compute_headlines", lambda *a, **k: [])
     summary = env.client.get("/api/corpus/summary").json()
-    assert summary["recently_updated"] == []
+    # The window ends at the newest canonical update (P2, day 101), not today: days 101..131 stay.
+    assert [r["matrix_code"] for r in summary["recently_updated"]] == ["P2", "P3", "P4", "T1", "T2", "OLD"]
     assert [(r["matrix_code"], r["ultima_actualizare"]) for r in summary["latest_updates"]] == [
         ("P2", str(date.today() - timedelta(days=101))), ("P4", str(date.today() - timedelta(days=103)))]
     english = env.client.get("/api/corpus/summary", params={"lang": "en"}).json()["latest_updates"]
