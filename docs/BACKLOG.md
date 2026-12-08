@@ -6,6 +6,10 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
+- [ ] Waits for owner: the share-preview and Hungarian-pages release is not live. On 2026-12-08 ins.gov2.ro still served commit 1c89ed1 (built 2026-12-05 10:08 UTC). The code-only release of bc53fae was handed to the VPS session tempo-vps-0612 on 2026-12-06; check that session. Best order: merge `feat/fast-pages-release` first, then one `--code-only` run carries everything on main and becomes the base for the fast path.
+- [ ] Waits for owner: merge and push `feat/fast-pages-release` (8a4c224; `refresh-run.py --pages-only`, reviewed, tests pass). See the item below.
+- [ ] Waits for owner: Hungarian starter questions on the home. Search does not read Hungarian, so Hungarian question links would find nothing. Choose: (a) Hungarian text that runs the Romanian query (recommended), or (b) hide the questions on hu pages.
+- [x] *Pushed 2026-12-06 (origin/main 1639050).* Push the local commits after bc53fae: the brief `docs/plans/fast-pages-release.md` (c9fc8c8) and the sitemap en/hu URLs (04df703; goes live with the next static build). Not urgent. The share-preview release (bc53fae, pushed) is with the VPS session tempo-vps-0612. (2026-12-06)
 - [~] **Fast front-end-only release mode in `refresh-run.py`.** Built on branch `feat/fast-pages-release` (not merged, not deployed; Waits for owner: merge and push. The merge changes `scripts/`, so the first `--pages-only` run is refused until one `--code-only` (or weekly) release with this code is promoted; that build becomes the base. Then measure a `--pages-only` run on the VPS. Reviewed by Opus 2026-12-06; full non-slow suite: 2958 passed, 1 flaky test fixed in 5c8dd0f). Brief: [fast-pages-release.md](plans/fast-pages-release.md) (Sonnet, 2026-12-06). A navbar-only commit (1c89ed1, run 20261205-1112)
   costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
   dataset pages and records their API answers again), manifest 7.6 min, audit 7.3 min, api-cases +
@@ -40,6 +44,11 @@ see also [charting-ideas.md](charting-ideas.md)
   is missing, the unit ("Numar persoane"), tags, dimension names and level chips ("grupe de 5 ani"), the source/licence
   line, the alpha banner on the home page, and the dataset notes (ro/en only). Decide per item: translate, or keep the
   Romanian on purpose.
+  Decided 2026-12-06: the source/licence line stays Romanian (official wording; decided 2026-12-05). The alpha
+  banner is now Hungarian (`i18n-hu.js` `explore.noticeText`). A missing `definitie_hu` reads Romanian (the hu
+  fallback rule). Still open, all data: the unit, tags, dimension names and level chips come from the corpus
+  (`dimension_structure` level names such as "grupe de 5 ani"), so they need the hu translation run (P1 below).
+  The dataset notes need a human translation, not MT: they are curated caveats.
 
 - [ ] **P1 Run the translation.** `scripts/translate-labels-hu.py --db <copy> --dry-run` for the unique-string count and
   cost, then `--batch`; check the first 200 outputs by hand, then promote the copy through the normal generation
@@ -47,14 +56,14 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P1 Human review of Hungarian terminology.** `scripts/glossary-hu.json`, `services/tools/messages_hu.py`,
   `static/js/i18n-hu.js`, `insights.T['hu']`, headline config. Reviewed rows get `hu_source = 'reviewed'` and are
   then never overwritten without `--force`.
-- [ ] **P2 Hungarian UI left on Romanian.** Still Romanian for `hu`: the `compare.js` recipe-panel strings, the
-  `dashboard-v2.js` recipe relation names, `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
+- [ ] **P2 Hungarian UI left on Romanian.** (The `compare.js` recipe-panel strings and the `dashboard-v2.js` relation names are Hungarian since 2026-12-06:
+  `INSHu.compareRecipe`, `INSHu.dashboard.relations`.) Still Romanian for `hu`: `discovery_defaults.json` prose, the 5 `dataset_notes.json` notes that are not
   public, `notes.html` (the developer-notes tool, ro/en only), Hungarian concept aliases beyond the common inflections
   (Hungarian is agglutinative: add forms as real queries show gaps) and the Hungarian place names of the glossary
   (reference only).
 - [x] **P2 SSR / static pages.** Done 2026-12-05: `hu.html` per dataset, and the home per language
   (`index.{en,hu}.html`). Still open: the SDMX registry has no `xml:lang="hu"` names.
-- [ ] **P2 Sitemap lists only the Romanian URLs.** Since 2026-12-05 each language version is its own canonical
+- [x] **P2 Sitemap lists only the Romanian URLs.** *Done 2026-12-06: the home and every dataset page have one `<url>` per language, each with `xhtml:link` alternates for ro/en/hu and x-default (ro). Places, Ask and the other standalone pages stay Romanian-only until they get per-language heads.* Since 2026-12-05 each language version is its own canonical
   (`?lang=en`, `?lang=hu`). Add the en/hu URLs, or `xhtml:link` alternates, to `/sitemap.xml`, so that search engines
   find them without following the `hreflang` links.
 - [ ] **P3 Hungarian starter questions on the home.** `theme-overviews.js` has ro/en questions only, so `?lang=hu`
@@ -96,7 +105,7 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 - [ ] **P2 Largest CSV exports fail or stall (audit 1.4).**
 - [ ] **P2 Content-Security-Policy on both hosts.** No CSP exists. It would have contained the XSS, which could read a
   visitor's own Ask key from browser storage. Static: `.htaccess`; API: a middleware header.
-- [ ] **P3 `app/static/js/datasets-page.js` is loaded by no page.** Remove it, or record why it stays.
+- [x] **P3 `app/static/js/datasets-page.js` is loaded by no page.** Removed 2026-12-06; only `_obsolete/datasets.html` loaded it.
 
 ## Refresh candidate summary (2026-11-29)
 
@@ -121,7 +130,7 @@ Source: [reports/site-audit-2026-11-29.md](reports/site-audit-2026-11-29.md). It
 - [x] **P3 — OGL follow-up: say which numbers are ours.** Done 2026-11-29 on `fix/ogl-derived-note` (not deployed);
   see activity-history. SDMX XML and CSV/XLSX carry no attribution: the owner accepts this (2026-11-29), no change.
 
-- [ ] **P3 — Home page scrolls sideways at 360 px.** The page is 8 px (RO) and 68 px (EN) wider than the screen.
+- [x] **P3 — Home page scrolls sideways at 360 px.** Fixed 2026-12-06: `.footer-links` did not wrap (+8 px), and in EN the `.landing-search` button kept its label's min-content width (+68 px); now `flex-wrap` and `min-width: 0`. Measured scroll width 360 at 360 px on the home (ro/en/hu) and 7 other pages. The page is 8 px (RO) and 68 px (EN) wider than the screen.
   Measured 2026-11-29 on main and on `fix/ogl-derived-note` with the same result; cause not traced.
 
 - [ ] **P3 — Decide: default period for monthly datasets (owner, open).** Since DP-10 the page and the KPIs start
@@ -1170,7 +1179,7 @@ acceptance checks and capability proposals:
 - [ ] **PA-01 — Unavailable dataset pages explain too little**. On TUR105E_judet (conflicting grain) every tile is refused and the page says only "Nicio vizualizare nu are date pentru filtrele curente". It should say why (repeated observations in the source) and point to Tabel/CSV for raw rows or to TUR105D_judete. Applies to any page whose tiles are all refused (PA-02 copy).
 - [ ] **PA-01 — Per-capita transform still uses the nearest year**. `dashboard-v2.js::normalizePerCapita` falls back to the nearest population year without saying so. Default to the same year (approved Q4 rule), and make any fallback an explicit, labelled approximation. Belongs with PA-03's denominator contract.
 - [ ] **PA-01 — Ask remains excluded**. A07 (option search/period bounds), A13 (UI uses `ask-models.json`, not `/api/ask/config` models) and A14 (claim binding) are open. Own-key Ask is now off unless `TEMPO_ASK_BYOK_ENABLED` is set (ab4edc2); re-enable only after the gate passes.
-- [ ] **Dead code: `app/static/js/datasets-page.js`** is loaded by no page and still links `/dataset.html`. Remove it or wire it up.
+- [x] **Dead code: `app/static/js/datasets-page.js`** (removed 2026-12-06) is loaded by no page and still links `/dataset.html`. Remove it or wire it up.
 
 - [ ] **PA-02 — Comparison entry from the dataset page**. The selection headline compares chosen counties at a common period, but there is no "Compare with…" control near the header (and no compatibility preview). Build it on `/api/search` + `ComparePage.alignCounties`.
 - [ ] **PA-02 — Search vocabulary beyond Q1–Q4**. `app/data/concepts.json` covers four families and their look-alikes. Long natural questions about other topics still depend on BM25 over stopword-stripped text. Add reviewed concepts as new guided questions are chosen (inflation, doctors, births…), each with judgments.

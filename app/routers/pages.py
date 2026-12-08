@@ -333,7 +333,8 @@ def dataset_page_alias(request: Request):
 
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap(request: Request):
-    """Home, places and one canonical URL per served dataset. No filtered or
+    """Home, places and the canonical URLs of each served dataset. The home and the dataset pages
+    have one URL per language (ro, ?lang=en, ?lang=hu), each with hreflang alternates. No filtered or
     comparison states: those are not separate documents."""
     from app.services.place_service import slugify
     base = str(request.base_url).rstrip("/")
@@ -356,7 +357,14 @@ def sitemap(request: Request):
         m = re.match(r"^(\d{2})-(\d{2})-(\d{4})$", str(v or ""))
         return f"<lastmod>{m.group(3)}-{m.group(2)}-{m.group(1)}</lastmod>" if m else ""
 
-    urls = [f"<url><loc>{html.escape(base)}/</loc></url>",
+    def lang_urls(url, extra=""):
+        """One <url> per language version, each listing every version (Google's hreflang rule)."""
+        alts = "".join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{html.escape(_lang_url(url, l))}"/>'
+                       for l in langs.SUPPORTED_LANGS)
+        alts += f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(url)}"/>'
+        return [f"<url><loc>{html.escape(_lang_url(url, l))}</loc>{extra}{alts}</url>" for l in langs.SUPPORTED_LANGS]
+
+    urls = [*lang_urls(f"{base}/"),
             f"<url><loc>{html.escape(base)}/places</loc></url>",
             f"<url><loc>{html.escape(base)}/api.html</loc></url>",
             f"<url><loc>{html.escape(base)}/mcp-connect.html</loc></url>"]
@@ -364,9 +372,10 @@ def sitemap(request: Request):
         urls.append(f"<url><loc>{html.escape(base)}/place/{level}/{html.escape(name)}</loc></url>")
     for code, upd in codes:
         if (PARQUET_DIR / f"{code}.parquet").exists():
-            urls.append(f"<url><loc>{html.escape(base)}/dataset/{quote(code)}</loc>{lastmod(upd)}</url>")
+            urls.extend(lang_urls(f"{base}/dataset/{quote(code)}", lastmod(upd)))
     body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
             + "\n".join(urls) + "\n</urlset>\n")
     return Response(body, media_type="application/xml")
 

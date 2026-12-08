@@ -131,7 +131,7 @@ class ComparePage {
      *  exclusions, a live link and an evidence bundle. */
     async renderRecipe() {
         const ro = this.lang !== 'en';
-        const T = ro ? {
+        const T_RO = {
             year: 'An', latest: 'ultimul an comun', all: 'toate județele', areas: 'Județe',
             rank: '#', area: 'Județ', between: 'între',
             evidence: 'Descarcă dovezile (ZIP)', copy: 'Copiază linkul', copied: 'Link copiat',
@@ -141,8 +141,9 @@ class ComparePage {
                 group_missing: 'lipsesc date pentru un sex', rate_zero: 'rată zero cu șomeri', no_base: 'fără bază', not_published: 'INS nu publică valoarea' },
             check: (k, n, d) => `Verificare: reconstituirea din date pe categorii dă aceeași valoare, după rotunjire, în ${k} din ${n} județe (diferență maximă ${d}); diferențele vin din rotunjirea valorilor publicate.`,
             linkNote: 'Linkul recalculează pe datele curente; fișierul ZIP păstrează rezultatul de acum.',
-            unavailable: 'Rezultat indisponibil', generation: 'Generația datelor',
-        } : {
+            unavailable: 'Rezultat indisponibil', generation: 'Generația datelor', updated: 'actualizat',
+        };
+        const T_EN = {
             year: 'Year', latest: 'latest common year', all: 'all counties', areas: 'Counties',
             rank: '#', area: 'County', between: 'between',
             evidence: 'Download evidence (ZIP)', copy: 'Copy link', copied: 'Link copied',
@@ -152,8 +153,11 @@ class ComparePage {
                 group_missing: 'data missing for one sex', rate_zero: 'zero rate with unemployed', no_base: 'no base', not_published: 'not published by INS' },
             check: (k, n, d) => `Check: rebuilding the value from the published breakdown gives the same value, once rounded, in ${k} of ${n} counties (largest gap ${d}); the gaps come from rounding of the published values.`,
             linkNote: 'The link recomputes on current data; the ZIP keeps this result.',
-            unavailable: 'Result unavailable', generation: 'Data generation',
+            unavailable: 'Result unavailable', generation: 'Data generation', updated: 'updated',
         };
+        // hu: Romanian wherever i18n-hu.js has no text (the hu fallback rule).
+        const HU = this.lang === 'hu' ? window.INSHu?.compareRecipe || {} : {};
+        const T = !ro ? T_EN : { ...T_RO, ...HU, reasons: { ...T_RO.reasons, ...HU.reasons } };
         const params = { lang: this.lang };
         if (this.recipeYear) params.year = this.recipeYear;
         if (this.recipeAreas?.length) params.areas = JSON.stringify(this.recipeAreas);
@@ -180,7 +184,7 @@ class ComparePage {
         const src = r.sources.map(s => {
             const f = JSON.stringify({ TIME_PERIOD: r.year });
             return `<li><a href="/dataset/${encodeURIComponent(s.dataset)}?${qs({ f, lang: this.lang === 'ro' ? null : this.lang })}">${_escHtml(s.dataset)}</a> — ${_escHtml(s.title || '')}
-                (${_escHtml(s.reference || '')}; ${_escHtml(s.unit || '')}${s.source_updated ? `; ${ro ? 'actualizat' : 'updated'} ${_escHtml(s.source_updated)}` : ''})</li>`;
+                (${_escHtml(s.reference || '')}; ${_escHtml(s.unit || '')}${s.source_updated ? `; ${T.updated} ${_escHtml(s.source_updated)}` : ''})</li>`;
         }).join('');
         const excl = r.excluded.length
             ? `<p class="rcp-excluded">${T.excluded}: ${r.excluded.map(e => `${_escHtml(e.label)} (${T.reasons[e.reason] || e.reason}${

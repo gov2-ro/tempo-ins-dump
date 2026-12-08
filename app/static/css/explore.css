@@ -2063,9 +2063,10 @@ body.sidebar-open #app {
 .footer-notice a:hover { color: var(--text-1); }
 .footer-links {
     display: flex;
+    flex-wrap: wrap;            /* at 360 px the five links are wider than the screen */
     align-items: center;
-    gap: 16px;
-    flex-shrink: 0;
+    gap: 8px 16px;
+    min-width: 0;
 }
 .footer-link {
     display: flex;

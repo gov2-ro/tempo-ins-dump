@@ -2450,7 +2450,8 @@ class DashboardV2 {
             const href = `/dataset-v2.html?code=${r.matrix_code}${langQ}`;
             // Name the difference, not a similarity score: "100%" across two
             // population definitions read as "the same thing" (audit A11).
-            const rel = r.relation ? (this.lang === 'en' ? r.relation.en : r.relation.ro) : '';
+            const rel = r.relation ? (this.lang === 'en' ? r.relation.en
+                : (this.lang === 'hu' && window.INSHu?.dashboard?.relations?.[r.relation.id]) || r.relation.ro) : '';
             const badge = r.relationship_type === 'sibling'
                 ? `<span class="dbv2-rel-sim sibling" title="${this.ui.sibling}">＝</span>`
                 : '';

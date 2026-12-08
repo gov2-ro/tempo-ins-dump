@@ -346,7 +346,7 @@ body:not(.landing-page) .landing-hero, body:not(.landing-page) .landing-home, bo
 .landing-hero-main { min-width: 0; }
 .landing-title { font-size: 1rem; line-height: 1.3; letter-spacing: -.01em; font-weight: 600; color: var(--text-0); margin: 0; }
 .landing-lead { margin: .85rem 0 0; font-size: 1.05rem; line-height: 1.55; color: var(--text-1); max-width: 38rem; }
-.landing-search { display: flex; align-items: center; gap: .75rem; flex: 1 1 18rem; max-width: 30rem; min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border-hover); border-radius: var(--radius); background: var(--bg-1); color: var(--text-2); font-size: .9rem; text-align: left; cursor: text; }
+.landing-search { display: flex; align-items: center; gap: .75rem; flex: 1 1 18rem; min-width: 0; max-width: 30rem; min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border-hover); border-radius: var(--radius); background: var(--bg-1); color: var(--text-2); font-size: .9rem; text-align: left; cursor: text; }
 .landing-search:hover { border-color: var(--accent); color: var(--text-1); }
 .landing-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .landing-search svg { flex-shrink: 0; color: var(--accent); }
