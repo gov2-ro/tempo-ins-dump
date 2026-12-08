@@ -12,6 +12,7 @@
 #   <remote-root>/releases/<gen12>-<commit12>/   one complete build per release
 #   <remote-root>/current -> releases/<…>        switched atomically (ln -sfn + mv -T)
 # Rollback: re-point `current` at the previous release directory.
+# Upload size: unchanged files are hard-linked to the previous release on the server, not sent again.
 # The script keeps two releases (new + previous) and deletes the others.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,7 +29,11 @@ python3 scripts/release-check.py --static "$build" --skip-tests >/dev/null || { 
 prev=$(ssh "$target" "readlink '$root/current' 2>/dev/null || true")
 echo "current release: ${prev:-none}"
 run ssh "$target" "mkdir -p '$root/releases'"
-run rsync -a --delete --checksum "$build/" "$target:$root/$rel/"
+# A previous release makes rsync hard-link the unchanged files on the server (--link-dest, relative to the
+# new folder) and upload only the changed ones. A deleted previous release keeps the data: the links stay.
+link=()
+if [[ -n "$prev" && "$prev" != "$rel" ]]; then link=(--link-dest="../$(basename "$prev")"); fi
+run rsync -a --delete --checksum ${link[@]+"${link[@]}"} "$build/" "$target:$root/$rel/"
 run ssh "$target" "cd '$root' && ln -sfn '$rel' current.new && mv -T current.new current && ls -l current"
 # Keep two releases: the new one and the one it replaced (the rollback target).
 # Skip when re-deploying the same release, so the older rollback target survives.

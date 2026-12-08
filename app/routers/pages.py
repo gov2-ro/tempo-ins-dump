@@ -85,16 +85,20 @@ def _lang_url(url: str, lang: str) -> str:
     return url if lang == langs.DEFAULT_LANG else f"{url}?lang={lang}"
 
 
-def _share_tags(base: str, url: str, lang: str) -> list[str]:
+def _share_tags(base: str, url: str | None, lang: str) -> list[str]:
     """Language links and the share preview of one page. Each language version is its own canonical,
-    so a shared or indexed hu/en link keeps its language. ro is the x-default."""
+    so a shared or indexed hu/en link keeps its language. ro is the x-default. url None: a page with no
+    fixed URL (place.html serves every place; compare's state is in the query): no canonical,
+    language links or og:url, so the share preview names the shared URL itself."""
     e = html.escape
     lang = langs.norm(lang)
-    return ([f'<link rel="canonical" href="{e(_lang_url(url, lang))}">']
-            + [f'<link rel="alternate" hreflang="{l}" href="{e(_lang_url(url, l))}">' for l in langs.SUPPORTED_LANGS]
-            + [f'<link rel="alternate" hreflang="x-default" href="{e(url)}">',
-               f'<meta property="og:url" content="{e(_lang_url(url, lang))}">',
-               f'<meta property="og:image" content="{e(base)}/img/og-{lang}.png">',
+    links = [] if url is None else (
+        [f'<link rel="canonical" href="{e(_lang_url(url, lang))}">']
+        + [f'<link rel="alternate" hreflang="{l}" href="{e(_lang_url(url, l))}">' for l in langs.SUPPORTED_LANGS]
+        + [f'<link rel="alternate" hreflang="x-default" href="{e(url)}">',
+           f'<meta property="og:url" content="{e(_lang_url(url, lang))}">'])
+    return (links
+            + [f'<meta property="og:image" content="{e(base)}/img/og-{lang}.png">',
                '<meta property="og:image:width" content="2400">',
                '<meta property="og:image:height" content="1260">',
                f'<meta property="og:locale" content="{_OG_LOCALE[lang]}">',
@@ -280,6 +284,96 @@ def home_page_html(lang: str, base: str) -> str:
 @router.get("/", include_in_schema=False)
 def home_page(request: Request):
     return HTMLResponse(home_page_html(request.query_params.get("lang"), str(request.base_url).rstrip("/")))
+
+
+# Standalone pages: file -> (public path or None, og:type, {lang: (title, description)}). The head block
+# between <!-- share --> and <!-- /share --> is generated; the committed file holds the ro block.
+# Path None: no fixed URL (see _share_tags). The static build writes <stem>.en.html and <stem>.hu.html.
+STANDALONE_PAGES = {
+    "places.html": ("/places", "website", {
+        "ro": ("Locuri — INS+", "Profiluri statistice pentru județele, regiunile, macroregiunile și orașele mari "
+                                "ale României, din datele INS TEMPO Online."),
+        "en": ("Places — INS+", "Statistical profiles of Romania's counties, regions, macroregions and large "
+                                "cities, from the INS TEMPO Online data."),
+        "hu": ("Helyek — INS+", "Románia megyéinek, régióinak, makrorégióinak és nagyvárosainak statisztikai "
+                                "profiljai az INS TEMPO Online adataiból.")}),
+    "place.html": (None, "website", {
+        "ro": ("Profil loc — INS+", "Cifrele-cheie ale unui județ, unei regiuni sau unui oraș mare, din datele "
+                                    "INS TEMPO Online."),
+        "en": ("Place profile — INS+", "Key figures of a county, a region or a large city, from the INS TEMPO "
+                                       "Online data."),
+        "hu": ("Helyprofil — INS+", "Egy megye, régió vagy nagyváros kulcsszámai az INS TEMPO Online "
+                                    "adataiból.")}),
+    "compare.html": (None, "website", {
+        "ro": ("INS+ — Comparație", "Comparați două județe sau regiuni pe aceiași indicatori oficiali INS "
+                                    "TEMPO Online."),
+        "en": ("INS+ — Compare", "Compare two counties or regions on the same official INS TEMPO Online "
+                                 "indicators."),
+        "hu": ("INS+ — Összehasonlítás", "Két megye vagy régió összehasonlítása ugyanazokon a hivatalos INS "
+                                         "TEMPO Online mutatókon.")}),
+    "ask.html": ("/ask.html", "website", {
+        "ro": ("INS+ — Întreabă 🤖", "Puneți o întrebare despre statistica oficială a României. Răspunsul "
+                                     "numește seturile de date INS pe care le folosește."),
+        "en": ("INS+ — Ask 🤖", "Ask a question about Romania's official statistics. The answer names the INS "
+                                "datasets it uses."),
+        "hu": ("INS+ — Kérdezz 🤖", "Kérdezzen Románia hivatalos statisztikáiról. A válasz megnevezi a "
+                                    "felhasznált INS-adatkészleteket.")}),
+    "api.html": ("/api.html", "website", {
+        "ro": ("API și MCP — INS+", "API public, gratuit și fără cheie pentru datele INS TEMPO Online: REST JSON, "
+                                    "SDMX 2.1 și server MCP pentru asistenți AI."),
+        "en": ("API and MCP — INS+", "A free public API with no key for the INS TEMPO Online data: REST JSON, "
+                                     "SDMX 2.1 and an MCP server for AI assistants."),
+        "hu": ("API és MCP — INS+", "Ingyenes, kulcs nélküli nyilvános API az INS TEMPO Online adataihoz: REST "
+                                    "JSON, SDMX 2.1 és MCP-szerver MI-asszisztensekhez.")}),
+    "mcp-connect.html": ("/mcp-connect.html", "article", {
+        "ro": ("Conectare MCP: Claude, ChatGPT, Gemini, Cursor, VS Code — INS+",
+               "Fișă rapidă: cum conectați un server MCP la distanță (Streamable HTTP) în Claude, ChatGPT, Gemini, "
+               "Grok, Cursor, VS Code, Codex, OpenCode și alți clienți. Comenzi și configurări gata de copiat."),
+        "en": ("Connect to MCP: Claude, ChatGPT, Gemini, Cursor, VS Code — INS+",
+               "Quick sheet: how to connect a remote MCP server (Streamable HTTP) in Claude, ChatGPT, Gemini, Grok, "
+               "Cursor, VS Code, Codex, OpenCode and other clients. Copy-ready commands and settings."),
+        "hu": ("MCP-csatlakozás: Claude, ChatGPT, Gemini, Cursor, VS Code — INS+",
+               "Gyors útmutató: távoli MCP-szerver (Streamable HTTP) csatlakoztatása a Claude, ChatGPT, Gemini, "
+               "Grok, Cursor, VS Code, Codex, OpenCode és más kliensekben. Másolható parancsok és beállítások.")}),
+}
+_SHARE_BLOCK_RE = re.compile(r"<!-- share -->.*?<!-- /share -->", re.S)
+
+
+def standalone_page_html(name: str, lang: str, base: str) -> str:
+    """A standalone page with the title, description and share preview of one language. Same body."""
+    lang = langs.norm(lang)
+    e = html.escape
+    path, og_type, texts = STANDALONE_PAGES[name]
+    title, desc = texts[lang]
+    head = "\n    ".join([
+        "<!-- share -->",
+        f"<title>{e(title)}</title>",
+        f'<meta name="description" content="{e(desc)}">',
+        f'<meta property="og:title" content="{e(title)}">',
+        f'<meta property="og:description" content="{e(desc)}">',
+        f'<meta property="og:type" content="{og_type}">',
+        f'<meta name="twitter:title" content="{e(title)}">',
+        f'<meta name="twitter:description" content="{e(desc)}">',
+        *_share_tags(base, None if path is None else f"{base}{path}", lang),
+        "<!-- /share -->",
+    ])
+    page = (_STATIC / name).read_text(encoding="utf-8")
+    page, n = _SHARE_BLOCK_RE.subn(lambda _m: head, page, count=1)
+    if n != 1:
+        raise RuntimeError(f"{name}: the <!-- share --> ... <!-- /share --> block was not found")
+    return page.replace('<html lang="ro">', f'<html lang="{lang}">', 1)
+
+
+def _standalone_route(name: str):
+    def route(request: Request):
+        return HTMLResponse(standalone_page_html(name, request.query_params.get("lang"),
+                                                 str(request.base_url).rstrip("/")))
+    return route
+
+
+# places.html and place.html are served by the places router (/places, /place/{type}/{slug}).
+for _name in ("compare.html", "ask.html", "api.html", "mcp-connect.html"):
+    router.add_api_route(f"/{_name}", _standalone_route(_name), methods=["GET"], include_in_schema=False)
 
 
 def render_dataset_page(request: Request, code: str, *, canonical_route: bool) -> Response:

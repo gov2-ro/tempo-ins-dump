@@ -1,5 +1,90 @@
 # Activity History
 
+## 2026-12-08 — Pinz notes widget from jsDelivr (branch `feat/share-previews-standalone`)
+
+- **Done:** the Pinz script tag (`pax/pinz@v0.1.0` from jsDelivr) is before `</body>` in all 11 pages of
+  `app/static/`. The app and the static build render every page from these files, so no generator changed.
+  `tests/test_pinz.py` holds `PINZ_VERSION`, checks the tag on every page and in the rendered ro/en/hu pages, and pins
+  the root of each page. The v1 explorer calls `Pinz.refresh()` after the about, browse and dataset views render.
+  The About view (`/?page=about`) shows the owner's privacy text in ro, en and hu (owner decision, relayed by Zeus).
+- **Fixed values (never change them after launch; a change orphans the notes of every visitor):**
+  `data-site="ins"` (Zeus key list); `data-root="main"`; `data-query-keys="code,lang"`; `data-email="cancelarie@gov2.ro"`.
+- **Decided:**
+  - `data-root="main"`: each page has at most one `<main>`, and it holds the content, not the top bar. ask, place and
+    places have no `<main>`, so Pinz uses `body` there. The root id is part of the note key: `index.html` gives
+    `app` and `notes.html` gives `dn-page` (the `<main>` ids). Adding a `<main>` to ask, place or places, or an id
+    to a `<main>`, orphans the notes of that page. The test pins each root, so such a change fails loudly.
+  - `data-query-keys="code,lang"`: `?code=` selects the dataset in the v1 explorer, `dimensions-explorer` and
+    `/dataset-v2.html`. Without it, every v1 dataset view would share one page key. `lang` keeps highlights per
+    language, because a highlight anchors to the text. Filter parameters (`schart`, `cat`, ...) stay out.
+  - The version is in one constant in the test, not in one place in the pages. One generated tag would need a
+    rewrite step in the app, the static build and the plain StaticFiles pages (dimensions-explorer, notes,
+    number). An update is the constant plus one `sed`; the test fails until both agree.
+  - No CSP exists on the site, and the pages already load ECharts from jsDelivr.
+- **Measured (local app, Playwright, Chromium):** all 11 pages show the launcher. On `/dataset/POP107D`, a page
+  note and an element note save, the badge shows 2, the highlight toolbar opens after the first launcher click,
+  and both notes stay after a reload. `?lang=en` has its own notes (badge hidden). v1: home note, then
+  `showDashboardV1` (pushState) shows no badge, and Back shows the home note again. `pinz.js`, `pinz-annotate.js`,
+  `pinz-list.js`, `pinz-markers.js`, 4 `chunk-*.js` files and `penciled.css` load from cdn.jsdelivr.net.
+  No console errors come from Pinz.
+- **Limit:** Pinz has only en and ro text, so hu pages show the Pinz panel in English.
+- **Update to v0.2.0 (same day, owner request via Zeus):** `PINZ_VERSION` and the `sed` on the pages. Pinz 0.2.0
+  keeps the stored data of 0.1.0. Checked in one browser profile: a page note saved with 0.1.0 shows after the
+  update, the panel opens on "This page" (Pagina), the files load from cdn.jsdelivr.net, no console errors.
+- **Switch to the major alias `@1` (2026-12-09, owner decision for all owner sites, via Zeus):** each 1.x release
+  reaches the site with no change here. Pinz 1.x keeps the stored data, the `data-*` attributes and `window.Pinz`.
+  jsDelivr caches the alias (`s-maxage=43200`, `max-age=604800`), so a new 1.x reaches visitors in up to 7 days.
+  Never `@latest`. Checked in the same browser profile: `Pinz.version` 1.0.0, the panel opens on "This page", the
+  note saved with 0.1.0 shows, `pinz.js` loads from `@1` and the lazy files from `@v1.0.0`, no console errors.
+
+## 2026-12-08 — Share previews per language for the standalone pages (branch `feat/share-previews-standalone`)
+
+- **Done:** places, place, compare, Ask, API and MCP-connect now have a title, a description and a share preview
+  (`og:*`, `twitter:*`, `og-{lang}.png`) in ro, en and hu. Before, only mcp-connect had a preview (Romanian, for
+  every language); the others had none. `pages.STANDALONE_PAGES` holds the texts. `standalone_page_html` replaces the
+  block between `<!-- share -->` and `<!-- /share -->`. The committed files hold the ro block (a test checks it).
+- The app serves the language head at `/places`, `/place/{type}/{slug}`, `/compare.html`, `/ask.html`, `/api.html` and
+  `/mcp-connect.html`. The static build writes `<stem>.en.html` and `<stem>.hu.html`; `.htaccess` and `serve.py`
+  route `lang=en|hu` to them, and `release-check --static` requires them.
+- **Decided:** place and compare get no canonical, language links or `og:url`. One `place.html` serves every place,
+  and compare keeps its state in the query string, so a fixed URL would be wrong; the crawler then uses the shared
+  URL. Compare stays `noindex`. The mcp-connect description keeps the client names (search terms), per language.
+- **Assumed, not checked:** `%{DOCUMENT_ROOT}` on DreamHost points at the served release, so the `-f` checks fire.
+  The home rules of 2026-12-05 make the same assumption and are not live yet either. If the check fails, the rules
+  do not fire and the Romanian page serves (safe).
+- Built on `feat/fast-pages-release` (merged with main at 8a1483f), because both change `export_pages`.
+
+## 2026-12-06 — Pages-only release (`refresh-run.py --pages-only`), branch `feat/fast-pages-release`
+
+- **Done:**
+  - `build-static.py --pages-only --reuse DIR`: it hard-links the gated build `DIR` into `--out`. Then it
+    writes the `app/static` copy, view profiles, `js/config.js`, the 3 home and 3 dataset pages per code,
+    `sitemap.xml`, `robots.txt`, `llms.txt`, `.htaccess`, `build.json` (with `pages_only`) and the manifest.
+  - It removes the files that `app/static` lost since the reused commit (`git diff --name-status -M`, D and old side of R).
+  - It refuses another generation. It keeps the Ask origin that the reused `js/config.js` names.
+  - `refresh-run.py --pages-only`: steps static-build, api-cases, release-check-static. Allowlist in `PAGES_ONLY_ALLOWED`. Kind `pages`.
+    `pending_since`, `last_success`, `last_candidate_run_id` stay as they were. `_prune` protects the base run.
+  - `promote.sh`: a pages run takes only `--static-only`; it must match the generation of `pipeline/data`; it writes `PROMOTED` after the upload.
+  - `deploy-static.sh`: `--link-dest=../<previous release>` (optional section 4).
+  - Tests: `tests/test_fast_pages_release.py`, `tests/test_pages_only_release.py`.
+- **Measured (Mac, corpus gen 82da1042, `--limit 50`):**
+  - Full small build: 241 s (50 datasets, 150 pages, 10,115 files, 37.7 MB).
+  - Pages-only from it: 9.7 s. Link 2.3 s, site assets and view profiles 1.7 s, pages 3.3 s (150 dataset pages, 3 homes,
+    sitemap), then the manifest. That is about 22 ms per page, sitemap included.
+  - Estimate for 3,333 datasets x 3 pages (10,000 pages): about 220 s for the pages (upper bound), about 20 s for the links
+    (47,000 files), a minute or less for the manifest hashes. About 5 min for the build plus about 4 min for the gates. Target was 10-20 min.
+  - The VPS CPU and disk are not measured.
+- **Hard** (the trap): `shutil.copy2` and `Path.write_text` write through a hard link. Two defences: the link step does not
+  link any file that the build rewrites, and every write helper (`_write_text`, `_json_dump`, the asset copy) unlinks first.
+  A mutation check (both defences removed) makes the byte-for-byte test fail.
+- **Decided:**
+  - Allowlist excludes `app/services/attribution.py`, `app/langs.py` and `app/config.py`, which `pages.py` imports: the API answers use them too. Cost: a change there needs `--code-only`.
+  - The base commit comes from the base build's `build.json`, not from `status.json`: it is the commit that made the files.
+  - A refusal exits 1 before any run folder and leaves `status.json` unchanged.
+  - A pages run has no candidate summary step (`candidate-summary.py` reads a release that does not exist).
+  - Section 4 done, because a local test is possible: a fake `ssh` runs rsync on a local folder. Not measured against DreamHost.
+- **Assumed, not measured:** DreamHost allows hard links in the user's home (rsync falls back to a copy when a link fails; not tested);
+  that the VPS ratio of speed to the Mac is near 1.
 ## 2026-12-05 — Share previews per language; language kept in the URL
 
 - **OG images:** `img/og-ro.png`, `og-en.png`, `og-hu.png` (2400×1260, about 250 KB each) replace `landing.png`.

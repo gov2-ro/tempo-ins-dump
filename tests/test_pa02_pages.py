@@ -136,3 +136,35 @@ def test_committed_index_html_has_the_romanian_head():
     assert index.read_text(encoding="utf-8") == home_page_html("ro", "https://ins.gov2.ro")
     for lang in ("ro", "en", "hu"):
         assert (index.parent / "img" / f"og-{lang}.png").is_file()
+
+
+@pytest.mark.parametrize("path, name", [("/places", "places.html"), ("/place/county/cluj", "place.html"),
+                                        ("/compare.html", "compare.html"), ("/ask.html", "ask.html"),
+                                        ("/api.html", "api.html"), ("/mcp-connect.html", "mcp-connect.html")])
+@pytest.mark.parametrize("lang", ["ro", "en", "hu"])
+def test_standalone_pages_have_a_share_preview_per_language(client, path, name, lang):
+    from app.routers.pages import STANDALONE_PAGES
+    h = client.get(path + ("" if lang == "ro" else f"?lang={lang}")).text
+    public, _type, texts = STANDALONE_PAGES[name]
+    assert f'<html lang="{lang}">' in h and f"<title>{texts[lang][0]}</title>" in h
+    assert f'<meta name="twitter:image" content="http://testserver/img/og-{lang}.png">' in h
+    assert h.count("<title>") == 1 and h.count('property="og:image"') == 1 and h.count('name="description"') == 1
+    if public is None:          # one file for many URLs (place) or a query-string state (compare)
+        assert "canonical" not in h and "og:url" not in h
+    else:
+        url = f"http://testserver{public}" + ("" if lang == "ro" else f"?lang={lang}")
+        assert f'<link rel="canonical" href="{url}">' in h and f'<meta property="og:url" content="{url}">' in h
+
+
+def test_committed_standalone_pages_have_the_romanian_head():
+    """The static site copies app/static as-is; keep each committed head equal to the generated ro one."""
+    from pathlib import Path
+    from app.routers.pages import STANDALONE_PAGES, standalone_page_html
+    static = Path(__file__).resolve().parent.parent / "app" / "static"
+    for name in STANDALONE_PAGES:
+        assert (static / name).read_text(encoding="utf-8") == standalone_page_html(name, "ro", "https://ins.gov2.ro"), name
+
+
+def test_compare_stays_noindex_in_every_language(client):
+    for q in ("", "?lang=en", "?lang=hu"):
+        assert '<meta name="robots" content="noindex">' in client.get("/compare.html" + q).text

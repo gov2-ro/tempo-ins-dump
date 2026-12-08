@@ -113,6 +113,27 @@ RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/hu.html [L]
 RewriteRule ^dataset/([A-Za-z0-9_]+)/?$ dataset/$1/index.html [L]
 
-# Place pages are one page that reads the URL.
+# Standalone pages, pre-rendered per language (title, description and share preview; same body).
+# $1 in a RewriteCond is the RewriteRule's group. Without the built file the rule does not fire.
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/$1.en.html -f
+RewriteRule ^(compare|ask|api|mcp-connect)\.html$ $1.en.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/$1.hu.html -f
+RewriteRule ^(compare|ask|api|mcp-connect)\.html$ $1.hu.html [L]
+
+# Place pages are one page that reads the URL (place.en.html / place.hu.html: the head per language).
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/place.en.html -f
+RewriteRule ^place/[a-z]+/[a-z0-9-]+/?$ place.en.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/place.hu.html -f
+RewriteRule ^place/[a-z]+/[a-z0-9-]+/?$ place.hu.html [L]
 RewriteRule ^place/[a-z]+/[a-z0-9-]+/?$ place.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteCond %{DOCUMENT_ROOT}/places.en.html -f
+RewriteRule ^places/?$ places.en.html [L]
+RewriteCond %{QUERY_STRING} (^|&)lang=hu(&|$)
+RewriteCond %{DOCUMENT_ROOT}/places.hu.html -f
+RewriteRule ^places/?$ places.hu.html [L]
 RewriteRule ^places/?$ places.html [L]

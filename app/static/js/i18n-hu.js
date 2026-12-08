@@ -229,6 +229,8 @@ Object.assign(window.INSHu, {
             <p>Dokumentáció, példák és az összekötő beállítása: <a href="/api.html">API és MCP</a>.</p>
             <h3>Kérdezzen közvetlenül az oldalon</h3>
             <p>A <a href="ask.html">Kérdezzen</a> oldalon saját kulccsal (Anthropic, OpenAI, Gemini, Mistral, DeepSeek vagy xAI) tehet fel kérdéseket. A kulcs a mi kiszolgálónkon át jut el a szolgáltatóhoz, és nem kerül mentésre. A kérdéseket és válaszokat kulcs és IP-cím nélkül naplózzuk.</p>
+            <h3>Jegyzetek és kiemelések</h3>
+            <p>A jegyzetekhez és kiemelésekhez ez az oldal a Pinzt használja, amely a jsDelivrről (cdn.jsdelivr.net) töltődik be. Mint minden szerver, amely fájlokat küld, a jsDelivr is látja a látogató IP-címét. A jegyzetek a látogató böngészőjében maradnak. Csak akkor hagyják el, amikor a látogató e-mailben elküldi őket.</p>
             <img src="img/tempo-ins.png" alt="Tempo online" style="max-width:100%; border-radius:8px; margin:16px 0;"><div style="font-size: 4rem; text-align: center;">🤷🏻‍♀️ 🏋🏻‍♀️ 🧚‍♂️ ✨ </div>
         `,
     },

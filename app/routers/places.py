@@ -1,10 +1,9 @@
 """Place profile routes — directory listing and individual place profiles."""
 import threading
 from collections import OrderedDict
-from pathlib import Path
 from urllib.parse import unquote
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from app import config
 from app.db import get_conn
 from app.services import generation
@@ -15,25 +14,24 @@ from app.services.place_service import (
 
 router = APIRouter()
 
-_STATIC = Path(__file__).parent.parent / "static"
-
 GEO_LEVELS = ("county", "region", "macroregion", "locality")
 
 
+def _page(request: Request, name: str) -> HTMLResponse:
+    """The page with the head (title, share preview) of the request's language."""
+    from app.routers.pages import standalone_page_html
+    return HTMLResponse(standalone_page_html(name, request.query_params.get("lang"),
+                                             str(request.base_url).rstrip("/")))
+
+
 @router.get("/places", include_in_schema=False)
-def places_directory_html():
-    path = _STATIC / "places.html"
-    if not path.exists():
-        raise HTTPException(404, "places.html not yet created")
-    return FileResponse(path)
+def places_directory_html(request: Request):
+    return _page(request, "places.html")
 
 
 @router.get("/place/{place_type}/{slug}", include_in_schema=False)
-def place_profile_html(place_type: str, slug: str):
-    path = _STATIC / "place.html"
-    if not path.exists():
-        raise HTTPException(404, "place.html not yet created")
-    return FileResponse(path)
+def place_profile_html(request: Request, place_type: str, slug: str):
+    return _page(request, "place.html")
 
 
 @router.get("/api/places")

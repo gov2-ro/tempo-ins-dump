@@ -436,7 +436,9 @@ def check_static(site: Path, rep: Report, source: Path | None = None, cases: Pat
         + (f"; missing {missing[:4]}" if missing else ""))
     for rel in (".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "index.html", "index.en.html",
                 "index.hu.html", "img/og-ro.png", "img/og-en.png", "img/og-hu.png", "dataset-v2.html",
-                "rec/catalog.json.gz", "search/concepts.json.gz", "search/index.json.gz"):
+                "rec/catalog.json.gz", "search/concepts.json.gz", "search/index.json.gz",
+                *(f"{stem}.{lang}.html" for stem in ("places", "place", "compare", "ask", "api", "mcp-connect")
+                  for lang in ("en", "hu"))):
         (rep.ok if rel in files else rep.fail)(f"{rel} present")
     idx = json.loads(gzip.decompress((site / "search" / "index.json.gz").read_bytes())) \
         if "search/index.json.gz" in files else {}

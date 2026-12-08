@@ -4,6 +4,7 @@
 #
 # Usage: bash scripts/deploy/hetzner/promote.sh [--apply] [--base /opt/tempo] [--no-static] <run-id>
 #        bash scripts/deploy/hetzner/promote.sh [--apply] --static-only <run-id>   (retry a failed upload)
+#        bash scripts/deploy/hetzner/promote.sh --apply --static-only <run-id>     (a pages-only run: see below)
 #
 # <run-id> names a finished run of scripts/refresh-run.py: <base>/pipeline/runs/<run-id>/, with its
 # candidate release (release/code, release/data) and static build (static/).
@@ -20,6 +21,10 @@
 #   6. Upload the static site with scripts/deploy-static.sh --go (credentials: .env in the code folder,
 #      STATIC_SSH and STATIC_ROOT). A failed upload leaves everything above in place: rerun with --static-only.
 #   7. Keep two releases (lib.sh).
+# A pages-only run (`refresh-run.py --pages-only`, status kind "pages") has no release/ and no data:
+# only --static-only applies. A full --apply refuses it. The run's generation must equal the one in
+# pipeline/data (a promotion of new data makes the run stale). After the upload, the run gets a
+# PROMOTED file, so the next pages-only run reuses this build.
 # Environment for rehearsals (defaults are the VPS values): TEMPO_HEALTH_URL, TEMPO_RESTART_CMD, TEMPO_SMOKE_PORT.
 set -euo pipefail
 
@@ -62,6 +67,10 @@ if [ "$APPLY" = 0 ] && [ -f "$RUN/summary.md" ]; then
 fi
 OUTCOME="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('outcome',''))" "$RUN/status.json" 2>/dev/null || true)"
 case "$OUTCOME" in candidate|candidate_with_failures) ;; *) die "run $RUN_ID has outcome '${OUTCOME:-unknown}', not a candidate" ;; esac
+KIND="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('kind') or '')" "$RUN/status.json" 2>/dev/null || true)"
+if [ "$KIND" = pages ] && [ "$STATIC_ONLY" = 0 ]; then
+    die "run $RUN_ID is a pages-only run: use --static-only (it has no API release to promote)."
+fi
 if [ "$STATIC_ONLY" = 0 ]; then
     [ -f "$RUN/release/data/MANIFEST.json" ] && [ -d "$RUN/release/code/app" ] || die "$RUN has no staged candidate (promoted already?)"
 fi
@@ -70,6 +79,12 @@ BASE_GEN="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get(
 NOW_GEN="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('generation_id') or '')" "$PIPE/data/corpus/generation-manifest.json" 2>/dev/null || true)"
 if [ "$STATIC_ONLY" = 0 ] && [ -n "$BASE_GEN" ] && [ "$BASE_GEN" != "$NOW_GEN" ]; then
     die "run $RUN_ID was built on generation ${BASE_GEN:0:8}, but $PIPE/data is ${NOW_GEN:0:8}: another run was promoted since. Start a new run."
+fi
+if [ "$KIND" = pages ]; then
+    RUN_GEN="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('generation') or '')" "$RUN/status.json" 2>/dev/null || true)"
+    if [ -z "$RUN_GEN" ] || [ "$RUN_GEN" != "$NOW_GEN" ]; then
+        die "pages-only run $RUN_ID was built on generation ${RUN_GEN:0:8}, but $PIPE/data is ${NOW_GEN:0:8}: new data was promoted since. Start a new run."
+    fi
 fi
 [ "$STATIC" = 0 ] || [ -f "$RUN/static/static-manifest.json" ] || die "$RUN has no gated static build (use --no-static to skip it)"
 # A --static-codes build holds a few datasets; uploading it would replace the whole public site
@@ -128,6 +143,10 @@ upload_static() {
 if [ "$STATIC_ONLY" = 1 ]; then
     say "=== Static upload only: $RUN_ID ($([ "$APPLY" = 1 ] && echo APPLY || echo dry run)) ==="
     upload_static
+    if [ "$KIND" = pages ] && [ "$APPLY" = 1 ] && [ "$STATIC" = 1 ]; then
+        date -u +%Y-%m-%dT%H:%M:%SZ > "$RUN/PROMOTED"     # the next pages-only run reuses this build
+        say "Pages-only run promoted: $RUN/PROMOTED written."
+    fi
     exit 0
 fi
 
