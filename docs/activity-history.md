@@ -1,5 +1,22 @@
 # Activity History
 
+## 2026-12-09 — Hungarian starter questions (option a)
+
+- **Done:** every starter question in `app/static/js/theme-overviews.js` has a Hungarian text (54 entries, now
+  `[ro, en, hu]`). The six topic questions have Hungarian forms. `questionHTML` shows the Hungarian text on `?lang=hu`.
+  Each hu link goes to `/?q=<Romanian question>&lang=hu`. The aria-label reads "Példakérdések". The `?v=` of the script
+  is 4 in `index.html` and `place.html`. `tests/test_static_parity.py` checks 3 non-empty texts per question and the
+  hu link. The module exports `questionBank` for this test.
+- **Decided:** owner chose option (a): Hungarian text, Romanian query, because search does not read Hungarian. In the
+  topic questions, `${topic}` stays the Romanian category name. The Hungarian sentences put it after a colon
+  ("Legfrissebb adatok: ${topic}"), so a Romanian noun phrase reads acceptably. Cluj is "Kolozs megye"; Iași, Brașov and
+  Constanța keep the Romanian names with Hungarian suffixes only where natural; Bukarest is Hungarian.
+- **Hard:** the hu texts are machine-written by the agent. No Hungarian speaker reviewed them. Review them with the hu
+  terminology pass.
+- **Measured:** Playwright on a local app (port 8097): on `?lang=hu` the questions show Hungarian and link to the
+  Romanian query. A click opens the results for Cluj population with `lang=hu` in the URL. ro and en links did not
+  change. No console errors. Full suite (not slow): 2999 passed, 153 skipped in 900 s.
+
 ## 2026-12-08 — Pinz notes widget from jsDelivr (branch `feat/share-previews-standalone`)
 
 - **Done:** the Pinz script tag (`pax/pinz@v0.1.0` from jsDelivr) is before `</body>` in all 11 pages of
