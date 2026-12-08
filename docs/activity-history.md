@@ -1,5 +1,21 @@
 # Activity History
 
+## 2026-12-09 — "Recently updated" window ends at the newest update, not today
+
+- **Done:** `/api/corpus/summary` `recently_updated` keeps the 30 days before the newest canonical
+  `ultima_actualizare`, not the 30 days before today (`app/routers/categories.py`). The answer now depends only on
+  the generation.
+- **Why (measured on the VPS):** code-only run 20261206-2115 failed 1 of 488 API parity cases: case 487,
+  `GET /api/corpus/summary`, `.recently_updated.length` server 32, static 37. The static build recorded the answer
+  on 2026-12-06 at 21:33. The api-cases step ran at 00:34 on 2026-12-07. Midnight moved the window, and 5 datasets
+  dropped out. The weekly run 20261208-0300 (same code) did not cross midnight and passed 488/488.
+- **Decided:** anchor to the corpus's newest update, not to the generation's build time. It needs no manifest read,
+  and the static site shows the recorded answer for its whole life anyway. Side effect: between INS refreshes the
+  API list no longer shrinks to empty. On the local corpus (newest update 2026-11-18), the window holds 530
+  canonical datasets instead of 182, before the cap of 3 per category. The home shows the same number of items.
+- **Not changed:** the evidence bundle's `created_at`, `sdmx` `Prepared` and Ask timestamps also read the clock. They
+  passed parity, so they stay.
+
 ## 2026-12-08 — Pinz notes widget from jsDelivr (branch `feat/share-previews-standalone`)
 
 - **Done:** the Pinz script tag (`pax/pinz@v0.1.0` from jsDelivr) is before `</body>` in all 11 pages of

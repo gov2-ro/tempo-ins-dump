@@ -7,7 +7,7 @@ from app.services.headlines import compute_headlines
 
 router = APIRouter()
 
-RECENT_DAYS = 30            # landing "recently updated": update window
+RECENT_DAYS = 30            # landing "recently updated": the days before the corpus's newest update
 RECENT_PER_SECTION = 3      # and how many each landing section lists
 LATEST_UPDATES = 2          # home "latest updates" line: no age window
 
@@ -130,9 +130,12 @@ def get_corpus_summary(lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
     # Headline indicators from parquet files
     headlines = compute_headlines(conn, PARQUET_DIR, lang)
 
-    # Recently updated datasets: updated in the last RECENT_DAYS, at most
-    # RECENT_PER_SECTION per second-level category (A.1, B.18, ...). Every landing
-    # section is a union of such categories, so its own top 3 is always here.
+    # Recently updated datasets: updated in the RECENT_DAYS before the newest update of
+    # the corpus, at most RECENT_PER_SECTION per second-level category (A.1, B.18, ...).
+    # Every landing section is a union of such categories, so its own top 3 is always here.
+    # The window ends at the corpus's newest update, not today: the answer depends only on
+    # the generation. The static build records it once; with today's date the API drifted
+    # from that record (a release run that crossed midnight failed its parity check).
     name_col = langs.sql_text(conn, "matrices", "matrix_name", lang, "m")
     def_col = langs.sql_text(conn, "matrices", "definitie", lang, "m")
     recent_rows = conn.execute(f"""
@@ -146,7 +149,9 @@ def get_corpus_summary(lang: str = Query("ro", pattern=langs.LANG_PATTERN)):
         LEFT JOIN matrix_profiles p ON m.matrix_code = p.matrix_code
         LEFT JOIN contexts c ON c.context_code = m.context_code
         WHERE m.is_canonical = TRUE
-          AND TRY_CAST(m.ultima_actualizare AS DATE) >= current_date - INTERVAL {RECENT_DAYS} DAY
+          AND TRY_CAST(m.ultima_actualizare AS DATE) >= (
+              SELECT max(TRY_CAST(ultima_actualizare AS DATE)) FROM matrices WHERE is_canonical = TRUE
+          ) - INTERVAL {RECENT_DAYS} DAY
         QUALIFY row_number() OVER (
             PARTITION BY CASE WHEN c.level >= 2 THEN c.parent_code ELSE m.context_code END
             ORDER BY TRY_CAST(m.ultima_actualizare AS DATE) DESC, m.matrix_code) <= {RECENT_PER_SECTION}
