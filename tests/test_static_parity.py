@@ -286,10 +286,25 @@ insight.kpis[0].sparkline_periods=['Under 10 hours','10–20 hours','20+ hours']
 assert.equal(ThemeOverviews.fromInsight('X',insight,'Title'),null);
 assert.equal(ThemeOverviews.fromInsight('X',{kpis:[{key:'latest',value:2}]},'Title'),null);
 for(const theme of ['general','labour','economy','demography','tourism','health','education','agriculture','industry'])
- for(const lang of ['ro','en']) {
+ for(const lang of ['ro','en','hu']) {
   assert.equal((ThemeOverviews.questions(theme,lang).match(/href=/g)||[]).length,6);
   assert.equal((ThemeOverviews.questions(theme,lang,'Subtheme').match(/href=/g)||[]).length,6);
  }
+for(const [theme,list] of Object.entries(ThemeOverviews.questionBank)) {
+ assert.equal(list.length,6);
+ const hu=ThemeOverviews.questions(theme,'hu');
+ list.forEach(q => {
+  assert.equal(q.length,3);
+  q.forEach(t => assert(typeof t==='string' && t.trim()));
+  assert(hu.includes('href="/?q='+encodeURIComponent(q[0])+'&lang=hu"'));
+  assert(hu.includes(q[2]));
+ });
+}
+const huTopic=ThemeOverviews.questions('general','hu','Sănătate');
+assert(huTopic.includes('q='+encodeURIComponent('Care sunt cele mai recente date despre Sănătate?')+'&lang=hu'));
+assert(huTopic.includes('Legfrissebb adatok: Sănătate'));
+assert(!ThemeOverviews.questions('general','ro').includes('lang='));
+assert(ThemeOverviews.questions('general','en').includes('&lang=en'));
 '''])
 
 

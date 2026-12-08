@@ -2,76 +2,76 @@
 const ThemeOverviews = (() => {
     const questions = {
         general: [
-            ['Cum a evoluat populația rezidentă a județului Cluj?', "How has Cluj county's resident population changed?"],
-            ['Cum se compară salariul mediu net în Cluj, Iași și București?', 'Compare average net earnings in Cluj, Iași and Bucharest'],
-            ['În ce județe este cea mai mare rată a șomajului înregistrat?', 'Which counties have the highest registered unemployment rate?'],
-            ['Ce județe au cele mai multe înnoptări turistice pe locuitor?', 'Which counties have the most tourist overnight stays per resident?'],
-            ['Cum au evoluat prețurile de consum în România?', 'How have consumer prices in Romania changed?'],
-            ['Cum a evoluat numărul elevilor în România?', 'How has the number of pupils in Romania changed?'],
+            ['Cum a evoluat populația rezidentă a județului Cluj?', "How has Cluj county's resident population changed?", 'Hogyan változott Kolozs megye lakónépessége?'],
+            ['Cum se compară salariul mediu net în Cluj, Iași și București?', 'Compare average net earnings in Cluj, Iași and Bucharest', 'Hogyan hasonlítható össze az átlagos nettó kereset Kolozs és Iași megyében, valamint Bukarestben?'],
+            ['În ce județe este cea mai mare rată a șomajului înregistrat?', 'Which counties have the highest registered unemployment rate?', 'Mely megyékben a legmagasabb a nyilvántartott munkanélküliségi ráta?'],
+            ['Ce județe au cele mai multe înnoptări turistice pe locuitor?', 'Which counties have the most tourist overnight stays per resident?', 'Mely megyékben van a legtöbb vendégéjszaka egy lakosra vetítve?'],
+            ['Cum au evoluat prețurile de consum în România?', 'How have consumer prices in Romania changed?', 'Hogyan alakultak a fogyasztói árak Romániában?'],
+            ['Cum a evoluat numărul elevilor în România?', 'How has the number of pupils in Romania changed?', 'Hogyan változott a tanulók száma Romániában?'],
         ],
         demography: [
-            ['Cum a evoluat numărul nașterilor?', 'How has the number of births changed?'],
-            ['Care este rata natalității pe județe?', 'What is the birth rate by county?'],
-            ['Cum a evoluat numărul deceselor?', 'How has the number of deaths changed?'],
-            ['Câte căsătorii s-au înregistrat în România?', 'How many marriages were registered in Romania?'],
-            ['Cum a evoluat numărul divorțurilor?', 'How has the number of divorces changed?'],
-            ['Cum a evoluat sporul natural al populației?', 'How has natural population change evolved?'],
+            ['Cum a evoluat numărul nașterilor?', 'How has the number of births changed?', 'Hogyan változott a születések száma?'],
+            ['Care este rata natalității pe județe?', 'What is the birth rate by county?', 'Mekkora a születési arányszám megyénként?'],
+            ['Cum a evoluat numărul deceselor?', 'How has the number of deaths changed?', 'Hogyan változott a halálozások száma?'],
+            ['Câte căsătorii s-au înregistrat în România?', 'How many marriages were registered in Romania?', 'Hány házasságot jegyeztek be Romániában?'],
+            ['Cum a evoluat numărul divorțurilor?', 'How has the number of divorces changed?', 'Hogyan változott a válások száma?'],
+            ['Cum a evoluat sporul natural al populației?', 'How has natural population change evolved?', 'Hogyan alakult a népesség természetes szaporodása?'],
         ],
         labour: [
-            ['Cum se compară salariul mediu net în Cluj, Iași și București?', 'Compare average net earnings in Cluj, Iași and Bucharest'],
-            ['În ce județe este cea mai mare rată a șomajului înregistrat?', 'Which counties have the highest registered unemployment rate?'],
-            ['Cum a evoluat numărul salariaților?', 'How has the number of employees changed?'],
-            ['Cum a evoluat salariul mediu brut?', 'How have average gross earnings changed?'],
-            ['Cum a evoluat populația activă?', 'How has the economically active population changed?'],
-            ['Câte locuri de muncă vacante sunt pe regiuni?', 'How many job vacancies are there by region?'],
+            ['Cum se compară salariul mediu net în Cluj, Iași și București?', 'Compare average net earnings in Cluj, Iași and Bucharest', 'Hogyan hasonlítható össze az átlagos nettó kereset Kolozs és Iași megyében, valamint Bukarestben?'],
+            ['În ce județe este cea mai mare rată a șomajului înregistrat?', 'Which counties have the highest registered unemployment rate?', 'Mely megyékben a legmagasabb a nyilvántartott munkanélküliségi ráta?'],
+            ['Cum a evoluat numărul salariaților?', 'How has the number of employees changed?', 'Hogyan változott az alkalmazottak száma?'],
+            ['Cum a evoluat salariul mediu brut?', 'How have average gross earnings changed?', 'Hogyan változott a bruttó átlagkereset?'],
+            ['Cum a evoluat populația activă?', 'How has the economically active population changed?', 'Hogyan változott a gazdaságilag aktív népesség?'],
+            ['Câte locuri de muncă vacante sunt pe regiuni?', 'How many job vacancies are there by region?', 'Hány üres álláshely van régiónként?'],
         ],
         economy: [
-            ['Cum a evoluat PIB-ul României?', "How has Romania's GDP changed?"],
-            ['Care este PIB-ul pe locuitor pe regiuni?', 'What is GDP per resident by region?'],
-            ['Cum au evoluat prețurile de consum?', 'How have consumer prices changed?'],
-            ['Cum se compară PIB-ul nominal cu PIB-ul real?', 'How does nominal GDP compare with real GDP?'],
-            ['Cum a evoluat populația ocupată în conturile naționale?', 'How has employment in the national accounts changed?'],
-            ['Cum se compară PIB-ul între regiunile României?', 'How does GDP compare across Romanian regions?'],
+            ['Cum a evoluat PIB-ul României?', "How has Romania's GDP changed?", 'Hogyan változott Románia GDP-je?'],
+            ['Care este PIB-ul pe locuitor pe regiuni?', 'What is GDP per resident by region?', 'Mekkora az egy lakosra jutó GDP régiónként?'],
+            ['Cum au evoluat prețurile de consum?', 'How have consumer prices changed?', 'Hogyan alakultak a fogyasztói árak?'],
+            ['Cum se compară PIB-ul nominal cu PIB-ul real?', 'How does nominal GDP compare with real GDP?', 'Hogyan viszonyul a nominális GDP a reál GDP-hez?'],
+            ['Cum a evoluat populația ocupată în conturile naționale?', 'How has employment in the national accounts changed?', 'Hogyan változott a foglalkoztatottak száma a nemzeti számlákban?'],
+            ['Cum se compară PIB-ul între regiunile României?', 'How does GDP compare across Romanian regions?', 'Hogyan viszonyul a GDP Románia régiói között?'],
         ],
         tourism: [
-            ['Ce județe au cele mai multe înnoptări turistice pe locuitor?', 'Which counties have the most tourist overnight stays per resident?'],
-            ['Cum au evoluat sosirile turiștilor în Brașov?', 'How have tourist arrivals in Brașov changed?'],
-            ['Câte locuri de cazare sunt în Constanța?', 'How many accommodation places are there in Constanța?'],
-            ['Câți vizitatori străini vin în România?', 'How many foreign visitors arrive in Romania?'],
-            ['Cum au evoluat călătoriile românilor în străinătate?', 'How have trips by Romanians abroad changed?'],
-            ['Cum variază înnoptările turistice de la o lună la alta?', 'How do tourist overnight stays vary from month to month?'],
+            ['Ce județe au cele mai multe înnoptări turistice pe locuitor?', 'Which counties have the most tourist overnight stays per resident?', 'Mely megyékben van a legtöbb vendégéjszaka egy lakosra vetítve?'],
+            ['Cum au evoluat sosirile turiștilor în Brașov?', 'How have tourist arrivals in Brașov changed?', 'Hogyan alakult a turisták érkezése Brassó megyében?'],
+            ['Câte locuri de cazare sunt în Constanța?', 'How many accommodation places are there in Constanța?', 'Hány szálláshely van Konstanca megyében?'],
+            ['Câți vizitatori străini vin în România?', 'How many foreign visitors arrive in Romania?', 'Hány külföldi látogató érkezik Romániába?'],
+            ['Cum au evoluat călătoriile românilor în străinătate?', 'How have trips by Romanians abroad changed?', 'Hogyan változtak a románok külföldi útjai?'],
+            ['Cum variază înnoptările turistice de la o lună la alta?', 'How do tourist overnight stays vary from month to month?', 'Hogyan ingadozik a vendégéjszakák száma hónapról hónapra?'],
         ],
         health: [
-            ['Câți medici sunt în fiecare județ?', 'How many doctors are there in each county?'],
-            ['Cum a evoluat numărul paturilor de spital?', 'How has the number of hospital beds changed?'],
-            ['Câte farmacii sunt în România?', 'How many pharmacies are there in Romania?'],
-            ['Cum a evoluat numărul copiilor înscriși în creșe?', 'How has the number of children enrolled in nurseries changed?'],
-            ['Care sunt cele mai frecvente boli raportate de medicii de familie?', 'Which illnesses are most frequently reported by family doctors?'],
-            ['Cum a evoluat numărul personalului sanitar mediu?', 'How has the number of nursing and other mid-level health staff changed?'],
+            ['Câți medici sunt în fiecare județ?', 'How many doctors are there in each county?', 'Hány orvos van az egyes megyékben?'],
+            ['Cum a evoluat numărul paturilor de spital?', 'How has the number of hospital beds changed?', 'Hogyan változott a kórházi ágyak száma?'],
+            ['Câte farmacii sunt în România?', 'How many pharmacies are there in Romania?', 'Hány gyógyszertár van Romániában?'],
+            ['Cum a evoluat numărul copiilor înscriși în creșe?', 'How has the number of children enrolled in nurseries changed?', 'Hogyan változott a bölcsődébe beírt gyermekek száma?'],
+            ['Care sunt cele mai frecvente boli raportate de medicii de familie?', 'Which illnesses are most frequently reported by family doctors?', 'Melyek a leggyakoribb betegségek, amelyeket a háziorvosok jelentenek?'],
+            ['Cum a evoluat numărul personalului sanitar mediu?', 'How has the number of nursing and other mid-level health staff changed?', 'Hogyan változott a középszintű egészségügyi személyzet száma?'],
         ],
         education: [
-            ['Cum a evoluat numărul elevilor pe județe?', 'How has the number of pupils changed by county?'],
-            ['Câți studenți sunt în Cluj?', 'How many students are there in Cluj?'],
-            ['Cum a evoluat numărul cadrelor didactice?', 'How has the number of teachers changed?'],
-            ['Câte facultăți sunt în România?', 'How many faculties are there in Romania?'],
-            ['Cum a evoluat numărul absolvenților de bacalaureat?', 'How has the number of baccalaureate graduates changed?'],
-            ['Câte săli de clasă sunt în fiecare județ?', 'How many classrooms are there in each county?'],
+            ['Cum a evoluat numărul elevilor pe județe?', 'How has the number of pupils changed by county?', 'Hogyan változott a tanulók száma megyénként?'],
+            ['Câți studenți sunt în Cluj?', 'How many students are there in Cluj?', 'Hány egyetemi hallgató van Kolozs megyében?'],
+            ['Cum a evoluat numărul cadrelor didactice?', 'How has the number of teachers changed?', 'Hogyan változott a pedagógusok száma?'],
+            ['Câte facultăți sunt în România?', 'How many faculties are there in Romania?', 'Hány kar van Romániában?'],
+            ['Cum a evoluat numărul absolvenților de bacalaureat?', 'How has the number of baccalaureate graduates changed?', 'Hogyan változott az érettségizettek száma?'],
+            ['Câte săli de clasă sunt în fiecare județ?', 'How many classrooms are there in each county?', 'Hány tanterem van az egyes megyékben?'],
         ],
         agriculture: [
-            ['Cum a evoluat producția de grâu?', 'How has wheat production changed?'],
-            ['Care este suprafața cultivată cu porumb pe județe?', 'What is the area cultivated with maize by county?'],
-            ['Cum a evoluat numărul bovinelor?', 'How has the cattle population changed?'],
-            ['Cum a evoluat producția de fructe și struguri?', 'How has fruit and grape production changed?'],
-            ['Cum a evoluat forța de muncă din agricultură?', 'How has agricultural labour input changed?'],
-            ['Cum se împarte suprafața agricolă pe categorii de folosință?', 'How is agricultural land divided by land use?'],
+            ['Cum a evoluat producția de grâu?', 'How has wheat production changed?', 'Hogyan változott a búzatermelés?'],
+            ['Care este suprafața cultivată cu porumb pe județe?', 'What is the area cultivated with maize by county?', 'Mekkora a kukoricával bevetett terület megyénként?'],
+            ['Cum a evoluat numărul bovinelor?', 'How has the cattle population changed?', 'Hogyan változott a szarvasmarha-állomány?'],
+            ['Cum a evoluat producția de fructe și struguri?', 'How has fruit and grape production changed?', 'Hogyan változott a gyümölcs- és szőlőtermelés?'],
+            ['Cum a evoluat forța de muncă din agricultură?', 'How has agricultural labour input changed?', 'Hogyan változott a mezőgazdasági munkaerő?'],
+            ['Cum se împarte suprafața agricolă pe categorii de folosință?', 'How is agricultural land divided by land use?', 'Hogyan oszlik meg a mezőgazdasági terület hasznosítási kategóriák szerint?'],
         ],
         industry: [
-            ['Cum a evoluat producția industrială?', 'How has industrial production changed?'],
-            ['Cum au evoluat comenzile noi din industrie?', 'How have new industrial orders changed?'],
-            ['Cum au evoluat prețurile producției industriale?', 'How have industrial producer prices changed?'],
-            ['Cum a evoluat producția de electricitate?', 'How has electricity production changed?'],
-            ['Cum a evoluat cifra de afaceri din industrie?', 'How has industrial turnover changed?'],
-            ['Cum a evoluat producția de energie termică?', 'How has thermal energy production changed?'],
+            ['Cum a evoluat producția industrială?', 'How has industrial production changed?', 'Hogyan változott az ipari termelés?'],
+            ['Cum au evoluat comenzile noi din industrie?', 'How have new industrial orders changed?', 'Hogyan változtak az ipari új megrendelések?'],
+            ['Cum au evoluat prețurile producției industriale?', 'How have industrial producer prices changed?', 'Hogyan változtak az ipari termelői árak?'],
+            ['Cum a evoluat producția de electricitate?', 'How has electricity production changed?', 'Hogyan változott az áramtermelés?'],
+            ['Cum a evoluat cifra de afaceri din industrie?', 'How has industrial turnover changed?', 'Hogyan változott az ipar árbevétele?'],
+            ['Cum a evoluat producția de energie termică?', 'How has thermal energy production changed?', 'Hogyan változott a hőenergia-termelés?'],
         ],
     };
     // Additional indicators, resolved through the existing insights policy.
@@ -111,18 +111,27 @@ const ThemeOverviews = (() => {
     const clean = text => String(text || '').replace(/^[A-Z]\.\d+\s*|^\d+\.\s*/,'').replace(/\s*;\s*$/,'').trim();
 
     function questionHTML(theme, lang, topic = '') {
-        const en = lang === 'en';
-        const bank = topic ? (en ? [
-            `How have indicators about ${topic} changed?`, `How does ${topic} compare across counties?`,
-            `What are the latest data on ${topic}?`, `Which periods are available for ${topic}?`,
-            `Which indicators describe ${topic}?`, `How does ${topic} compare across regions?`,
-        ] : [
+        const en = lang === 'en', hu = lang === 'hu';
+        // Hungarian shows Hungarian text but links the Romanian query: search does not read Hungarian.
+        // In the topic bank, ${topic} stays the Romanian category name, so the Hungarian forms use a colon.
+        const ro = topic ? [
             `Cum au evoluat indicatorii despre ${topic}?`, `Cum se compară județele la ${topic}?`,
             `Care sunt cele mai recente date despre ${topic}?`, `Ce perioade acoperă datele despre ${topic}?`,
             `Ce indicatori descriu ${topic}?`, `Cum se compară regiunile la ${topic}?`,
-        ]) : (questions[theme] || questions.general).map(q => q[en ? 1 : 0]);
-        return `<div class="question-panel question-inline" aria-label="${en ? 'Sample questions' : 'Exemple de întrebări'}">${bank.map(q =>
-            `<a href="/?q=${encodeURIComponent(q)}${en ? '&lang=en' : ''}">${esc(q)} <span aria-hidden="true">↗</span></a>`).join('')}</div>`;
+        ] : (questions[theme] || questions.general).map(q => q[0]);
+        const shown = !topic ? (questions[theme] || questions.general).map(q => q[en ? 1 : hu ? 2 : 0])
+            : en ? [
+                `How have indicators about ${topic} changed?`, `How does ${topic} compare across counties?`,
+                `What are the latest data on ${topic}?`, `Which periods are available for ${topic}?`,
+                `Which indicators describe ${topic}?`, `How does ${topic} compare across regions?`,
+            ] : hu ? [
+                `Hogyan változtak a mutatók: ${topic}?`, `Hogyan viszonyulnak a megyék egymáshoz: ${topic}?`,
+                `Legfrissebb adatok: ${topic}`, `Mely időszakokra vannak adatok: ${topic}?`,
+                `Mely mutatók írják le: ${topic}?`, `Hogyan viszonyulnak a régiók egymáshoz: ${topic}?`,
+            ] : ro;
+        const label = en ? 'Sample questions' : hu ? 'Példakérdések' : 'Exemple de întrebări';
+        return `<div class="question-panel question-inline" aria-label="${label}">${shown.map((q, i) =>
+            `<a href="/?q=${encodeURIComponent(en ? q : ro[i])}${en ? '&lang=en' : hu ? '&lang=hu' : ''}">${esc(q)} <span aria-hidden="true">↗</span></a>`).join('')}</div>`;
     }
 
     function fromInsight(code, insight, label) {
@@ -246,5 +255,5 @@ const ThemeOverviews = (() => {
         }
         return cards;
     }
-    return { questions:questionHTML, theme, category, clean, picks, seriesPins, fromInsight };
+    return { questions:questionHTML, questionBank:questions, theme, category, clean, picks, seriesPins, fromInsight };
 })();
