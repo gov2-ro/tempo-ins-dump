@@ -28,6 +28,9 @@
   `pinz-list.js`, `pinz-markers.js`, 4 `chunk-*.js` files and `penciled.css` load from cdn.jsdelivr.net.
   No console errors come from Pinz.
 - **Limit:** Pinz has only en and ro text, so hu pages show the Pinz panel in English.
+- **Update to v0.2.0 (same day, owner request via Zeus):** `PINZ_VERSION` and the `sed` on the pages. Pinz 0.2.0
+  keeps the stored data of 0.1.0. Checked in one browser profile: a page note saved with 0.1.0 shows after the
+  update, the panel opens on "This page" (Pagina), the files load from cdn.jsdelivr.net, no console errors.
 
 ## 2026-12-08 — Share previews per language for the standalone pages (branch `feat/share-previews-standalone`)
 

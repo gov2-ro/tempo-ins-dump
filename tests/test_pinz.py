@@ -1,7 +1,7 @@
 """Pinz, the notes and highlights widget, on every page (docs/briefs/2026-12-08-zeus-pinz-cdn.md).
 
 PINZ_VERSION is the one place that names the Pinz release. To update Pinz, change it here, then run
-  sed -i '' 's#pax/pinz@v0.1.0/#pax/pinz@NEW/#' app/static/*.html
+  sed -i '' 's#pax/pinz@OLD/#pax/pinz@NEW/#' app/static/*.html
 The test fails until every page carries the new tag.
 
 data-site, data-root and the page's root id are part of each stored note's key
@@ -14,7 +14,7 @@ from app.routers import pages
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
 
-PINZ_VERSION = "v0.1.0"   # an exact tag; never @latest or a range
+PINZ_VERSION = "v0.2.0"   # an exact tag; never @latest or a range
 PINZ_TAG = (f'<script src="https://cdn.jsdelivr.net/gh/pax/pinz@{PINZ_VERSION}/dist/pinz.js" defer\n'
             '  data-site="ins"\n  data-root="main"\n  data-query-keys="code,lang"\n'
             '  data-email="cancelarie@gov2.ro"></script>')

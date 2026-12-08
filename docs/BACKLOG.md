@@ -6,7 +6,7 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Pinz notes widget (2026-12-08)
 
-- [x] Pinz v0.1.0 from jsDelivr on all 11 pages, with the privacy text on the About page (brief `docs/briefs/2026-12-08-zeus-pinz-cdn.md`). It is on branch `feat/share-previews-standalone` and ships with its release. `data-site="ins"` and `data-root="main"` are fixed: a change orphans the notes of every visitor.
+- [x] Pinz v0.2.0 (first v0.1.0) from jsDelivr on all 11 pages, with the privacy text on the About page (brief `docs/briefs/2026-12-08-zeus-pinz-cdn.md`). It is on branch `feat/share-previews-standalone` and ships with its release. `data-site="ins"` and `data-root="main"` are fixed: a change orphans the notes of every visitor.
 - [ ] Pinz shows its panel in English on hu pages (Pinz has only en and ro). Ask the Pinz project for Hungarian when hu visitors use it.
 - [ ] Pinz cannot hide its Feedback and All notes tabs yet (`data-features` is a Pinz backlog item). Hide them if the owner wants notes only.
 
