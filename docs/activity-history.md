@@ -31,6 +31,11 @@
 - **Update to v0.2.0 (same day, owner request via Zeus):** `PINZ_VERSION` and the `sed` on the pages. Pinz 0.2.0
   keeps the stored data of 0.1.0. Checked in one browser profile: a page note saved with 0.1.0 shows after the
   update, the panel opens on "This page" (Pagina), the files load from cdn.jsdelivr.net, no console errors.
+- **Switch to the major alias `@1` (2026-12-09, owner decision for all owner sites, via Zeus):** each 1.x release
+  reaches the site with no change here. Pinz 1.x keeps the stored data, the `data-*` attributes and `window.Pinz`.
+  jsDelivr caches the alias (`s-maxage=43200`, `max-age=604800`), so a new 1.x reaches visitors in up to 7 days.
+  Never `@latest`. Checked in the same browser profile: `Pinz.version` 1.0.0, the panel opens on "This page", the
+  note saved with 0.1.0 shows, `pinz.js` loads from `@1` and the lazy files from `@v1.0.0`, no console errors.
 
 ## 2026-12-08 — Share previews per language for the standalone pages (branch `feat/share-previews-standalone`)
 

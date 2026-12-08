@@ -1,6 +1,9 @@
 """Pinz, the notes and highlights widget, on every page (docs/briefs/2026-12-08-zeus-pinz-cdn.md).
 
-PINZ_VERSION is the one place that names the Pinz release. To update Pinz, change it here, then run
+PINZ_VERSION is the one place that names the Pinz release. The pages load the major alias @1 (owner decision
+2026-12-09, all owner sites): jsDelivr serves the newest 1.x, so a 1.x release needs no change here. Pinz 1.x
+keeps the stored data, the data-* attributes and window.Pinz. jsDelivr caches the alias (12 h at the CDN, up to
+7 days in the browser), so a new 1.x reaches visitors with a delay. For a new major version, change PINZ_VERSION, then run
   sed -i '' 's#pax/pinz@OLD/#pax/pinz@NEW/#' app/static/*.html
 The test fails until every page carries the new tag.
 
@@ -14,7 +17,7 @@ from app.routers import pages
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
 
-PINZ_VERSION = "v0.2.0"   # an exact tag; never @latest or a range
+PINZ_VERSION = "1"   # the major alias (owner decision 2026-12-09); never @latest
 PINZ_TAG = (f'<script src="https://cdn.jsdelivr.net/gh/pax/pinz@{PINZ_VERSION}/dist/pinz.js" defer\n'
             '  data-site="ins"\n  data-root="main"\n  data-query-keys="code,lang"\n'
             '  data-email="cancelarie@gov2.ro"></script>')
@@ -51,8 +54,8 @@ def test_pinz_root_of_each_page_is_unchanged():
         assert _root_id((STATIC / name).read_text(encoding="utf-8")) == rid, name
 
 
-def test_pinz_version_is_exact():
-    assert re.fullmatch(r"v\d+\.\d+\.\d+", PINZ_VERSION)
+def test_pinz_version_is_a_major_alias_not_latest():
+    assert re.fullmatch(r"\d+", PINZ_VERSION)
 
 
 def test_rendered_pages_keep_the_pinz_tag():
