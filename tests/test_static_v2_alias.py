@@ -68,3 +68,32 @@ def test_htaccess_serves_the_home_per_language():
     text = (ROOT / "deploy" / "static" / ".htaccess").read_text()
     assert "RewriteRule ^(index\\.html)?$ index.en.html [L]" in text
     assert "RewriteRule ^(index\\.html)?$ index.hu.html [L]" in text
+
+
+@pytest.mark.parametrize("path, query, page", [
+    ("/places", "lang=en", "/places.en.html"), ("/places/", "lang=hu", "/places.hu.html"),
+    ("/place/county/cluj", "lang=hu", "/place.hu.html"), ("/compare.html", "a=x&lang=en", "/compare.en.html"),
+    ("/ask.html", "lang=hu", "/ask.hu.html"), ("/api.html", "lang=en", "/api.en.html"),
+    ("/mcp-connect.html", "lang=hu", "/mcp-connect.hu.html"),
+    ("/places", "", None), ("/ask.html", "lang=fr", None), ("/dataset-v2.html", "lang=en", None),
+    ("/api.html", "lang=en", "/api.en.html")])
+def test_standalone_lang_page_rule(site, path, query, page):
+    for stem in ("places", "place", "compare", "ask", "api", "mcp-connect"):
+        for lang in ("en", "hu"):
+            (site / f"{stem}.{lang}.html").write_text(f"{stem} {lang}")
+    assert _serve_module().lang_page(path, query, site) == page
+
+
+def test_lang_page_rule_needs_the_built_file(site):
+    assert _serve_module().lang_page("/places", "lang=en", site) is None
+
+
+def test_htaccess_serves_the_standalone_pages_per_language():
+    text = (ROOT / "deploy" / "static" / ".htaccess").read_text()
+    for lang in ("en", "hu"):
+        assert f"RewriteRule ^(compare|ask|api|mcp-connect)\\.html$ $1.{lang}.html [L]" in text
+        assert f"RewriteRule ^places/?$ places.{lang}.html [L]" in text
+        assert f"RewriteRule ^place/[a-z]+/[a-z0-9-]+/?$ place.{lang}.html [L]" in text
+    # the language rules come before the plain ones
+    assert text.index("places.hu.html [L]") < text.index("RewriteRule ^places/?$ places.html [L]")
+    assert text.index("place.hu.html [L]") < text.index("RewriteRule ^place/[a-z]+/[a-z0-9-]+/?$ place.html [L]")

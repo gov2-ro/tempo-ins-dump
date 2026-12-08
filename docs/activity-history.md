@@ -1,5 +1,22 @@
 # Activity History
 
+## 2026-12-08 — Share previews per language for the standalone pages (branch `feat/share-previews-standalone`)
+
+- **Done:** places, place, compare, Ask, API and MCP-connect now have a title, a description and a share preview
+  (`og:*`, `twitter:*`, `og-{lang}.png`) in ro, en and hu. Before, only mcp-connect had a preview (Romanian, for
+  every language); the others had none. `pages.STANDALONE_PAGES` holds the texts. `standalone_page_html` replaces the
+  block between `<!-- share -->` and `<!-- /share -->`. The committed files hold the ro block (a test checks it).
+- The app serves the language head at `/places`, `/place/{type}/{slug}`, `/compare.html`, `/ask.html`, `/api.html` and
+  `/mcp-connect.html`. The static build writes `<stem>.en.html` and `<stem>.hu.html`; `.htaccess` and `serve.py`
+  route `lang=en|hu` to them, and `release-check --static` requires them.
+- **Decided:** place and compare get no canonical, language links or `og:url`. One `place.html` serves every place,
+  and compare keeps its state in the query string, so a fixed URL would be wrong; the crawler then uses the shared
+  URL. Compare stays `noindex`. The mcp-connect description keeps the client names (search terms), per language.
+- **Assumed, not checked:** `%{DOCUMENT_ROOT}` on DreamHost points at the served release, so the `-f` checks fire.
+  The home rules of 2026-12-05 make the same assumption and are not live yet either. If the check fails, the rules
+  do not fire and the Romanian page serves (safe).
+- Built on `feat/fast-pages-release` (merged with main at 8a1483f), because both change `export_pages`.
+
 ## 2026-12-06 — Pages-only release (`refresh-run.py --pages-only`), branch `feat/fast-pages-release`
 
 - **Done:**

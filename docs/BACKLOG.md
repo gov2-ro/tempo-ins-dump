@@ -69,7 +69,7 @@ see also [charting-ideas.md](charting-ideas.md)
 - [ ] **P3 Hungarian starter questions on the home.** `theme-overviews.js` has ro/en questions only, so `?lang=hu`
   shows Romanian questions. The OG image `og-hu.png` hides that column for this reason. Translate them after the hu
   terminology review, and check that Ask and search accept the Hungarian wording.
-- [ ] **P3 Share previews for places, Ask, compare and the other standalone pages.** They have one Romanian head (or
+- [x] **P3 Share previews for places, Ask, compare and the other standalone pages.** *Done 2026-12-08 on branch `feat/share-previews-standalone` (on top of `feat/fast-pages-release`; not merged, not deployed).* They have one Romanian head (or
   none) for every language. Only the home and the dataset pages are pre-rendered per language.
 - [ ] **P3 Hungarian KPI notes in place_service.** The generated weighting notes (`note_en` strings built in
   `place_service`) have no `note_hu`; the place page shows the Romanian note.

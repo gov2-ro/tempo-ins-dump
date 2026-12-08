@@ -7,6 +7,7 @@ makes (dev and tests only; no Python app, no /api).
   /dataset/{code}        -> dataset/{code}/index.html (en.html / hu.html with lang=en / lang=hu)
   /?lang=en, /?lang=hu   -> index.en.html, index.hu.html (pre-rendered home), if built
   /place/{type}/{slug}   -> place.html          /places -> places.html
+  places, place, compare, ask, api, mcp-connect with lang=en|hu -> <stem>.en.html / <stem>.hu.html, if built
   /dataset.html?…        -> 301 /dataset-v2.html?…
   /dataset/X_judet, /dataset-v2.html?code=X_judet
                          -> 301 to a built X_localitate (else X) page (DP-09)
@@ -71,6 +72,20 @@ def home_page(path: str, query: str, root: Path) -> str | None:
     return None
 
 
+def lang_page(path: str, query: str, root: Path) -> str | None:
+    """A standalone page with lang=en|hu -> its pre-rendered <stem>.en.html / <stem>.hu.html, if built.
+    None: the plain page serves it (the routes below)."""
+    lang = _lang(query)
+    if not lang:
+        return None
+    m = re.fullmatch(r"/(compare|ask|api|mcp-connect)\.html", path)
+    stem = (m.group(1) if m else "place" if re.fullmatch(r"/place/[a-z]+/[a-z0-9-]+/?", path)
+            else "places" if path in ("/places", "/places/") else None)
+    if stem and (root / f"{stem}.{lang}.html").is_file():
+        return f"/{stem}.{lang}.html"
+    return None
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
@@ -107,6 +122,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.path = page + (f"?{query}" if query else "")
         elif home_page(path, query, Path(self.directory)):
             self.path = home_page(path, query, Path(self.directory)) + f"?{query}"
+        elif lang_page(path, query, Path(self.directory)):
+            self.path = lang_page(path, query, Path(self.directory)) + f"?{query}"
         elif re.fullmatch(r"/place/[a-z]+/[a-z0-9-]+/?", path):
             self.path = "/place.html" + (f"?{query}" if query else "")
         elif path in ("/places", "/places/"):

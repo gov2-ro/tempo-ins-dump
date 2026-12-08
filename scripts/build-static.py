@@ -370,13 +370,17 @@ Cite INS data with one of these sentences. <code> is the INS matrix code (withou
 
 
 def export_pages(conn, out: Path, codes: list[str], base_url: str) -> dict:
-    """Home and dataset pages pre-rendered in ro, en and hu; sitemap, robots, llms.txt and .htaccess."""
+    """Home, standalone and dataset pages pre-rendered in ro, en and hu; sitemap, robots, llms.txt and .htaccess."""
     from fastapi.testclient import TestClient
     from app.main import app
-    from app.routers.pages import dataset_page_html, home_page_html
+    from app.routers.pages import STANDALONE_PAGES, dataset_page_html, home_page_html, standalone_page_html
     base = base_url.rstrip("/")
     for lang, name in (("ro", "index.html"), ("en", "index.en.html"), ("hu", "index.hu.html")):
         _write_text(out / name, home_page_html(lang, base))
+    for page in STANDALONE_PAGES:                   # places.html, places.en.html, places.hu.html, ...
+        stem = page.removesuffix(".html")
+        for lang, name in (("ro", page), ("en", f"{stem}.en.html"), ("hu", f"{stem}.hu.html")):
+            _write_text(out / name, standalone_page_html(page, lang, base))
     n = 0
     for code in codes:
         for lang, name in (("ro", "index.html"), ("en", "en.html"), ("hu", "hu.html")):
