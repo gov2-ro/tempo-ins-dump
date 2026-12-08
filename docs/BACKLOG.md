@@ -6,6 +6,9 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
+- [ ] Waits for owner: the share-preview and Hungarian-pages release is not live. On 2026-12-08 ins.gov2.ro still served commit 1c89ed1 (built 2026-12-05 10:08 UTC). The code-only release of bc53fae was handed to the VPS session tempo-vps-0612 on 2026-12-06; check that session. Best order: merge `feat/fast-pages-release` first, then one `--code-only` run carries everything on main and becomes the base for the fast path.
+- [ ] Waits for owner: merge and push `feat/fast-pages-release` (8a4c224; `refresh-run.py --pages-only`, reviewed, tests pass). See the item below.
+- [ ] Waits for owner: Hungarian starter questions on the home. Search does not read Hungarian, so Hungarian question links would find nothing. Choose: (a) Hungarian text that runs the Romanian query (recommended), or (b) hide the questions on hu pages.
 - [x] *Pushed 2026-12-06 (origin/main 1639050).* Push the local commits after bc53fae: the brief `docs/plans/fast-pages-release.md` (c9fc8c8) and the sitemap en/hu URLs (04df703; goes live with the next static build). Not urgent. The share-preview release (bc53fae, pushed) is with the VPS session tempo-vps-0612. (2026-12-06)
 - [ ] **Fast front-end-only release mode in `refresh-run.py`.** Brief: [fast-pages-release.md](plans/fast-pages-release.md) (Sonnet, 2026-12-06). A navbar-only commit (1c89ed1, run 20261205-1112)
   costs about 2 h 55 min with `--code-only`. Timings of run 20261204-2321: static build 2 h 34 min (it rewrites all
