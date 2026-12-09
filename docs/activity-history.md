@@ -1,14 +1,19 @@
 # Activity History
 
-## 2026-12-09 — The MCP notice says that INS+ does not publish its records
+## 2026-12-09 — INS+ records questions and answers but does not publish them; Ask key settings in ro and hu
 
 - Why: the gov2.ro assistant (Igor) calls INS+ for its users and promises that nobody publishes the records. The INS+
   notice said that they "may be published". The owner chose "same as Igor" (relayed by Zeus, brief
   `docs/briefs/2026-12-09-zeus-records-not-published.md`).
 - What: the text of `LOGGING_NOTICE` (`public_mcp.py`), a test line, and `at-03-record.md`. What the server records does
   not change. This drops the MCP part of the 2026-10-27 plan to publish questions and answers.
-- Not changed: the Ask banner in `ask.html` still says "may be published". The owner answered about the MCP only.
-- Not deployed. The text is in the API, so it needs a code-only release; a pages-only release does not carry it.
+- The owner extended the rule to Ask the same day: "the questions and answers might be recorded but not published".
+  The Ask banner now says so in ro, en and hu. This drops the whole 2026-10-27 plan to publish questions and answers.
+- The Ask key settings were English on every page. `ask.html` now holds the Romanian text; `PAGE_TEXT` in `ask.js`
+  holds en and hu, keyed by `data-t`.
+- On phones the settings panel started 84 px left of a 390 px screen (audit A10). At 700 px and below it is fixed and fits.
+- Full non-slow suite: 3150 passed, 4 skipped.
+- Not deployed yet. The MCP text is in the API, so it needs a code-only release; a pages-only release does not carry it.
 
 ## 2026-12-09 — VPS releases 20261208-0300, 20261209-1136, 20261209-1651 (tempo-vps-0612)
 

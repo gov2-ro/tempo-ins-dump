@@ -217,6 +217,34 @@ function showAskUnavailable() {
 }
 
 // ---------------------------------------------------------------------------
+// Page texts: ask.html holds the Romanian text; these are its [en, hu] versions, by data-t key
+// ---------------------------------------------------------------------------
+
+const PAGE_TEXT = {
+    gear: ['API key settings', 'API-kulcs beállításai'],
+    badge: ['Using your API key', 'A saját API-kulcsát használja'],
+    title: ['API Key Settings', 'API-kulcs beállításai'],
+    provider: ['Provider', 'Szolgáltató'],
+    model: ['Model', 'Modell'],
+    key: ['API Key', 'API-kulcs'],
+    remember: ['Remember this key on this device', 'Kulcs megjegyzése ezen az eszközön'],
+    remember_note: ["Off by default: the key is kept only for this browser tab (sessionStorage) and disappears when the tab closes. If you tick this, the key is saved <strong>unencrypted</strong> in this browser's localStorage, readable by any script running on this page, until you press Clear.",
+        'Alapértelmezés szerint a kulcs csak ezen a böngészőlapon marad meg (sessionStorage), és a lap bezárásakor eltűnik. Ha bejelöli, a böngésző <strong>titkosítás nélkül</strong> menti a kulcsot a localStorage-ba, ahol az oldal bármely szkriptje olvashatja, amíg meg nem nyomja a Törlés gombot.'],
+    debug: ['Debug mode: show each step live and the raw response', 'Hibakeresési mód: minden lépés és a nyers válasz megjelenítése'],
+    clear: ['Clear', 'Törlés'],
+    save: ['Save', 'Mentés'],
+    transit: ['Your key is sent to this server with each question so the server can call the model provider on your behalf. The server does not store or log it, but it does pass through the server, so only use a key you are comfortable with that. Clear removes it from this browser (tab and device storage).',
+        'A kulcs minden kérdéssel eljut a szerverünkre, hogy a szerver az Ön nevében hívhassa a modell szolgáltatóját. A szerver nem tárolja és nem naplózza, de a kulcs áthalad rajta; csak olyan kulcsot használjon, amelynél ez elfogadható. A Törlés gomb eltávolítja ebből a böngészőből (a lapról és az eszközről).'],
+    logging: ["We record your questions, the answers and the data tool calls (credentials are redacted). A person may read them to improve the answers. We do not publish them. Don't submit personal or confidential information.",
+        'Rögzítjük a kérdéseket, a válaszokat és az adatlekérdezéseket (a hozzáférési kulcsok nélkül). Egy személy elolvashatja őket, hogy javítsuk a válaszokat. Nem tesszük közzé őket. Ne küldjön személyes vagy bizalmas adatokat.'],
+};
+
+function localizePage() {
+    for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = tr(el.innerHTML, ...PAGE_TEXT[el.dataset.t]);
+    for (const el of document.querySelectorAll('[data-t-title]')) el.title = tr(el.title, ...PAGE_TEXT[el.dataset.tTitle]);
+}
+
+// ---------------------------------------------------------------------------
 // BYOK — Bring Your Own Key settings (persisted in localStorage)
 // ---------------------------------------------------------------------------
 
@@ -285,9 +313,12 @@ function updateKeyBadge() {
     const keyless = KEYLESS.has(getBYOK().provider) && !!PROVIDER_MODELS[getBYOK().provider];
     const hasKey = scope !== 'none' || keyless;
     const status = document.getElementById('s-key-status');
-    if (status) status.textContent = keyless ? 'No key needed for a local model.'
-        : scope === 'device' ? 'A key is saved on this device (localStorage). Press Clear to remove it.'
-        : scope === 'tab' ? 'A key is set for this tab only.' : 'No key set.';
+    if (status) status.textContent = keyless ? tr('Un model local nu are nevoie de cheie.', 'No key needed for a local model.', 'Helyi modellhez nem kell kulcs.')
+        : scope === 'device' ? tr('Cheia este salvată pe acest dispozitiv (localStorage). Apasă Șterge ca să o elimini.',
+                                  'A key is saved on this device (localStorage). Press Clear to remove it.',
+                                  'A kulcs ezen az eszközön van mentve (localStorage). Az eltávolításhoz nyomja meg a Törlés gombot.')
+        : scope === 'tab' ? tr('Cheia este setată doar pentru această filă.', 'A key is set for this tab only.', 'A kulcs csak ezen a lapon érvényes.')
+        : tr('Nicio cheie setată.', 'No key set.', 'Nincs kulcs megadva.');
     const remember = document.getElementById('s-remember');
     if (remember) remember.checked = scope === 'device';
     const badge = document.getElementById('settings-badge');
@@ -1213,6 +1244,7 @@ function autoResize(el) {
 // ---------------------------------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', () => {
+    localizePage();
     initTheme();
     initSettings();
     initServerNotices();

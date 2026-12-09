@@ -62,7 +62,7 @@ def page(server):
         # the page pulls echarts from a CDN; the test must not depend on the network
         ctx.route("**/cdn.jsdelivr.net/**", lambda r: r.fulfill(status=200, body="", content_type="text/javascript"))
         pg = ctx.new_page()
-        pg.goto(f"{URL}/ask.html", wait_until="domcontentloaded")
+        pg.goto(f"{URL}/ask.html?lang=en", wait_until="domcontentloaded")
         pg.wait_for_selector("#settings-toggle")
         yield pg
         browser.close()
@@ -88,6 +88,28 @@ def test_disclosure_visible_and_remember_off_by_default(page):
     assert "sent to this server" in transit and "pass through" in transit
     assert "browser only" not in page.content()
     assert "unencrypted" in page.inner_text("#s-remember-note")
+
+
+@pytest.mark.parametrize("lang, texts", [
+    ("ro", ["Setări pentru cheia API", "Furnizor", "necriptată", "serverul nostru", "Salvează", "Nicio cheie setată"]),
+    ("hu", ["API-kulcs beállításai", "Szolgáltató", "titkosítás nélkül", "szerverünkre", "Mentés", "Nincs kulcs megadva"]),
+])
+def test_key_settings_follow_the_site_language(page, lang, texts):
+    page.goto(f"{URL}/ask.html?lang={lang}", wait_until="domcontentloaded")
+    open_settings(page)
+    page.wait_for_function("document.getElementById('s-key-status').textContent !== ''")
+    panel = page.inner_text("#ask-settings")
+    assert all(t.lower() in panel.lower() for t in texts), panel
+
+
+@pytest.mark.parametrize("width", [320, 390, 700])
+def test_key_settings_fit_a_phone_screen(page, width):
+    page.set_viewport_size({"width": width, "height": 640})
+    open_settings(page)
+    box = page.locator("#ask-settings").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width and box["y"] + box["height"] <= 640, box
+    page.locator("#s-save").scroll_into_view_if_needed()
+    page.click("#s-save")
 
 
 def test_default_submission_does_not_touch_localstorage(page):
@@ -167,9 +189,11 @@ def test_logging_banner_shown_when_enabled():
             ctx = browser.new_context()
             ctx.route("**/cdn.jsdelivr.net/**", lambda r: r.fulfill(status=200, body="", content_type="text/javascript"))
             pg = ctx.new_page()
-            pg.goto(f"{URL}/ask.html", wait_until="domcontentloaded")
-            pg.wait_for_selector("#ask-logging-banner:not(.hidden)", timeout=5000)
-            assert "logging is ON" in pg.inner_text("#ask-logging-banner")
+            # owner decision 2026-12-09: chats are recorded, never published
+            for lang, promise in (("ro", "Nu le publicăm"), ("en", "We do not publish them"), ("hu", "Nem tesszük közzé")):
+                pg.goto(f"{URL}/ask.html?lang={lang}", wait_until="domcontentloaded")
+                pg.wait_for_selector("#ask-logging-banner:not(.hidden)", timeout=5000)
+                assert promise in pg.inner_text("#ask-logging-banner")
             browser.close()
     finally:
         proc.terminate()

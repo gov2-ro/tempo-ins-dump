@@ -478,6 +478,10 @@
             gap: 12px;
         }
         .ask-settings-panel.hidden { display: none; }
+        @media (max-width: 700px) {   /* phones: the gear is not at the right edge, so fit the panel to the screen */
+            .ask-settings-panel { position: fixed; top: 104px; left: 12px; right: 12px; width: auto;
+                                  max-height: calc(100vh - 116px); overflow-y: auto; }
+        }
         .settings-title {
             font-size: 0.8rem;
             font-weight: 600;
@@ -568,40 +572,40 @@
     <nav class="topbar" id="topbar" data-active="ask" data-own="theme" style="position:relative;">
             <!-- BYOK settings toggle -->
             <div class="settings-toggle-wrap" data-slot="right">
-                <button class="toggle-btn" id="settings-toggle" title="API key settings">
+                <button class="toggle-btn" id="settings-toggle" title="Setări pentru cheia API" data-t-title="gear">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </button>
-                <span id="settings-badge" class="settings-badge hidden" title="Using your API key">🔑</span>
+                <span id="settings-badge" class="settings-badge hidden" title="Folosește cheia ta API" data-t-title="badge">🔑</span>
                 <!-- Settings panel -->
                 <div id="ask-settings" class="ask-settings-panel hidden">
-                    <div class="settings-title">API Key Settings</div>
+                    <div class="settings-title" data-t="title">Setări pentru cheia API</div>
                     <div class="settings-row">
-                        <label for="s-provider">Provider</label>
+                        <label for="s-provider" data-t="provider">Furnizor</label>
                         <select id="s-provider"></select>
                     </div>
                     <div class="settings-row">
-                        <label for="s-model">Model</label>
+                        <label for="s-model" data-t="model">Model</label>
                         <select id="s-model"></select>
                     </div>
                     <div class="settings-row">
-                        <label for="s-key">API Key</label>
+                        <label for="s-key" data-t="key">Cheie API</label>
                         <input id="s-key" type="password" placeholder="sk-ant-… or sk-proj-…" autocomplete="off">
                         <div id="s-key-status" class="settings-note" aria-live="polite"></div>
                     </div>
                     <div class="settings-row settings-check">
                         <label for="s-remember"><input id="s-remember" type="checkbox">
-                            Remember this key on this device</label>
-                        <div class="settings-note" id="s-remember-note">Off by default: the key is kept only for this browser tab (sessionStorage) and disappears when the tab closes. If you tick this, the key is saved <strong>unencrypted</strong> in this browser's localStorage, readable by any script running on this page, until you press Clear.</div>
+                            <span data-t="remember">Păstrează cheia pe acest dispozitiv</span></label>
+                        <div class="settings-note" id="s-remember-note" data-t="remember_note">Implicit, cheia rămâne doar în această filă a browserului (sessionStorage) și dispare când închizi fila. Dacă bifezi, browserul salvează cheia <strong>necriptată</strong> în localStorage, unde o poate citi orice script de pe această pagină, până când apeși Șterge.</div>
                     </div>
                     <div class="settings-row settings-check hidden" id="s-debug-row">
                         <label for="s-debug"><input id="s-debug" type="checkbox">
-                            Debug mode: show each step live and the raw response</label>
+                            <span data-t="debug">Mod de depanare: arată fiecare pas și răspunsul brut</span></label>
                     </div>
                     <div class="settings-actions">
-                        <button id="s-clear" class="s-btn">Clear</button>
-                        <button id="s-save" class="s-btn s-btn-primary">Save</button>
+                        <button id="s-clear" class="s-btn" data-t="clear">Șterge</button>
+                        <button id="s-save" class="s-btn s-btn-primary" data-t="save">Salvează</button>
                     </div>
-                    <div class="settings-note" id="s-transit-note">Your key is sent to this server with each question so the server can call the model provider on your behalf. The server does not store or log it, but it does pass through the server, so only use a key you are comfortable with that. Clear removes it from this browser (tab and device storage).</div>
+                    <div class="settings-note" id="s-transit-note" data-t="transit">Cheia ajunge la serverul nostru cu fiecare întrebare, ca serverul să apeleze furnizorul modelului în numele tău. Serverul nu o păstrează și nu o înregistrează, dar cheia trece prin el; folosește doar o cheie pentru care accepți asta. Butonul Șterge o elimină din acest browser (din filă și de pe dispozitiv).</div>
                 </div>
             </div>
     </nav>
@@ -627,14 +631,10 @@
         <!-- Input -->
         <div class="chat-input-area">
             <div id="ask-unavailable" class="hidden" role="status"></div>
-            <div id="ask-logging-banner" class="hidden" role="note">
-                Chat logging is ON for this server: your questions, the answers and the data tool calls
-                are recorded (credentials are redacted) and may be published to improve the answers.
-                Don't submit personal or confidential information.
-            </div>
+            <div id="ask-logging-banner" class="hidden" role="note" data-t="logging">Înregistrăm întrebările, răspunsurile și interogările de date (fără cheile de acces). O persoană le poate citi ca să îmbunătățim răspunsurile. Nu le publicăm. Nu trimite date personale sau confidențiale.</div>
             <div id="byok-notice" class="hidden">
                 <span id="byok-notice-text">Pentru a pune întrebări, adaugă întâi cheia ta API.</span>
-                <button id="byok-notice-btn">Open settings</button>
+                <button id="byok-notice-btn">Deschide setările</button>
             </div>
             <div class="chat-input-row">
                 <textarea id="chat-input" rows="1" placeholder="Întreabă ceva despre datele statistice…" autocomplete="off" spellcheck="false"></textarea>
@@ -664,7 +664,7 @@
     <script src="/js/utils.js?v=37"></script>
     <script src="/js/api.js?v=34"></script>
     <script src="/js/site-chrome.js?v=13"></script>
-    <script src="/js/ask.js?v=15"></script>
+    <script src="/js/ask.js?v=16"></script>
     <script>
         // Patch appendMessage to hide empty state on first message
         const _orig = window.appendMessage;
