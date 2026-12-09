@@ -12,6 +12,7 @@ see also [charting-ideas.md](charting-ideas.md)
 
 ## Release speed (2026-12-05)
 
+- [ ] `release-check.py --static`: fail when `js/config.js` has no `api_origin` for a production build (ins.gov2.ro). Runs 20261208-0300 and 20261209-1136 shipped or built a static Ask with no API, and every gate passed (2026-12-09).
 - [~] *Owner yes 2026-12-09: release main with one `--code-only` run, then promote.* the share-preview and Hungarian-pages release is not live. On 2026-12-08 ins.gov2.ro still served commit 1c89ed1 (built 2026-12-05 10:08 UTC). The code-only release of bc53fae was handed to the VPS session tempo-vps-0612 on 2026-12-06; check that session. Best order: merge `feat/fast-pages-release` first, then one `--code-only` run carries everything on main and becomes the base for the fast path.
 - [x] *Merged into main and pushed 2026-12-09 (owner yes).* merge and push `feat/share-previews-standalone` (f4426f0). It holds `feat/fast-pages-release` (8a4c224, `refresh-run.py --pages-only`, reviewed) plus main, per-language share previews for places, place, compare, Ask, API and MCP-connect, and the Pinz notes widget (`@1`) from jsDelivr on every page (2026-12-08). Non-slow suite: 2998 passed; browser smoke clean. Merging this one branch merges both. See the item below.
 - [x] Waits for owner: Hungarian starter questions on the home. *Owner chose (a) 2026-12-09.* Search does not read Hungarian, so Hungarian question links would find nothing. Choose: (a) Hungarian text that runs the Romanian query (recommended), or (b) hide the questions on hu pages.

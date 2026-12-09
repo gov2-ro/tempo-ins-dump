@@ -1,5 +1,17 @@
 # Activity History
 
+## 2026-12-09 — Static Ask lost its API: refresh-run.py now passes `--api-origin`
+
+- **Found (owner report):** ins.gov2.ro/ask.html said Ask is unavailable and showed no field for an own key. The
+  live `js/config.js` (bc53fae, run 20261208-0300) has no `api_origin`. Without it, `ask.js` reads the static
+  build's own `/ask/config` answer (unavailable) and hides the key settings. The API itself was fine:
+  `api-ins.gov2.ro/api/ask/config` said `byok_enabled: true`, and CORS allows https://ins.gov2.ro.
+- **Cause:** `refresh-run.py` never passed `--api-origin` to `build-static.py`. The hand-made static releases passed
+  it (DEPLOY-STATIC.md), so Ask worked until the VPS runs built the static site. The release gates do not check it.
+- **Done:** `refresh-run.py --api-origin` (default https://api-ins.gov2.ro) goes to the full and the pages-only
+  build. Two tests check the flag in both build commands.
+- **Not done:** no release gate checks that `js/config.js` names an Ask origin. Backlog item.
+
 ## 2026-12-09 — "Recently updated" window ends at the newest update, not today
 
 - **Done:** `/api/corpus/summary` `recently_updated` keeps the 30 days before the newest canonical

@@ -164,6 +164,9 @@ def test_full_run_records_full_scope(rr, tmp_path, monkeypatch):
     assert st["promote"] == "bash scripts/deploy/hetzner/promote.sh --apply r1"
     assert "promote.sh --apply r1" in msgs[0] and "subset" not in msgs[0]
     assert "--codes" not in seen["static-build"]
+    # the static Ask page reaches the API only when the build names its origin (lost from 2026-12 VPS builds)
+    sb = seen["static-build"]
+    assert sb[sb.index("--api-origin") + 1] == "https://api-ins.gov2.ro"
 
 
 # ------------------------------------------------------------------ the dataset count (second check)

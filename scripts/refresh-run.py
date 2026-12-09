@@ -486,7 +486,8 @@ def run_pages_only(args) -> int:
             raise RuntimeError(f"only {free_gb(base):.1f} GB free under {base}; need {args.min_free_gb}")
         static = run_dir / "static"
         runner.step("static-build", [py, CODE / "scripts/build-static.py", "--pages-only", "--reuse",
-                                     base_run / "static", "--out", static, "--base-url", args.static_base_url])
+                                     base_run / "static", "--out", static, "--base-url", args.static_base_url,
+                                     "--api-origin", args.api_origin])
         gate = [py, CODE / "scripts/release-check.py", "--static", static, "--source", data / "corpus", "--skip-tests"]
         if shutil.which("node") and not args.no_api_parity:
             cases = run_dir / "api-cases.jsonl"
@@ -749,7 +750,8 @@ def run(args) -> int:
 
         # ---- static build + gate
         static = run_dir / "static"
-        build = [py, CODE / "scripts/build-static.py", "--out", static, "--base-url", args.static_base_url]
+        build = [py, CODE / "scripts/build-static.py", "--out", static, "--base-url", args.static_base_url,
+                 "--api-origin", args.api_origin]
         # promote.sh uploads the static build over the whole site: it refuses a subset (VPS rehearsal 3).
         status["static_scope"] = "subset" if args.static_codes else "full"
         status["static_codes"] = [c.strip() for c in (args.static_codes or "").split(",") if c.strip()]
@@ -863,6 +865,9 @@ def main(argv=None) -> int:
                     help="the audit's grain check groups a big file in buckets of about this many rows")
     ap.add_argument("--static-codes", help="build the static site for these codes only (rehearsal)")
     ap.add_argument("--static-base-url", default="https://ins.gov2.ro")
+    ap.add_argument("--api-origin", default="https://api-ins.gov2.ro",
+                    help="the API that serves Ask to the static pages (build-static.py --api-origin). "
+                         "Without it, the static Ask page says Ask is off and offers no key field")
     ap.add_argument("--api-cases-n", default="60")
     ap.add_argument("--api-cases-codes", default=API_CASES_CODES,
                     help="datasets for the /options and /download parity cases. The default leaves out POP107D "

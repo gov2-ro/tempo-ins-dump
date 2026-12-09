@@ -130,6 +130,7 @@ def test_a_pages_run_runs_three_steps_and_prints_the_static_only_command(rr, wor
     assert list(seen) == ["static-build", "release-check-static"]
     sb = seen["static-build"]
     assert "--pages-only" in sb and sb[sb.index("--reuse") + 1] == str(world["base"] / "runs" / "r0" / "static")
+    assert sb[sb.index("--api-origin") + 1] == "https://api-ins.gov2.ro"
     gate = seen["release-check-static"]
     assert gate[gate.index("--source") + 1] == str(world["base"] / "data" / "corpus")
     st = json.loads((world["base"] / "status.json").read_text())
