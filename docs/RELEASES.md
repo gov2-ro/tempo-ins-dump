@@ -11,6 +11,8 @@ It has no internal names: no brief, ADR, session, file, function, commit, test o
 When a release changes nothing for a visitor, write no sub-line.
 gov2.ro collects these lines for its common changelog (brief `docs/briefs/2026-12-09-zeus-release-lines.md`).
 
+- **20261209-1651** (2026-12-09): code-only run on b71d6f0, generation da2492bc. The static site passes `--api-origin https://api-ins.gov2.ro`, so static Ask reaches its API.
+  - Vizitatori: Pagina Întreabă funcționează din nou pe site și îți permite să îți introduci propria cheie.
 - **20261209-1136** (2026-12-09): code-only run on ce3a44d, generation daa25c5f. Notes and highlights widget (Pinz, jsDelivr `@1`) on every page, with a privacy text on About in ro, en and hu. Per-language share previews for the standalone pages. Hungarian starter questions that run the Romanian query. The "recently updated" window ends at the corpus's newest update. Sitemap en/hu URLs with hreflang. No sideways scroll at 360 px. Hungarian home notice, compare recipe panel and relation names.
   - Vizitatori: Poți face notițe și evidențieri pe orice pagină; versiunea maghiară are acum exemple de întrebări și mai mult text tradus.
 - **20261208-0300** (2026-12-09): weekly data run on bc53fae, generation 899b8b70. New INS data. Pre-rendered Hungarian dataset pages. Per-language share previews and self canonicals; the language stays in the URL.

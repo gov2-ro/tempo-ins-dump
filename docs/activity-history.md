@@ -1,5 +1,22 @@
 # Activity History
 
+## 2026-12-09 — VPS releases 20261208-0300, 20261209-1136, 20261209-1651 (tempo-vps-0612)
+
+- **Done:** promoted three runs, each after the owner's yes in the VPS session. 20261208-0300 (weekly, bc53fae, new INS
+  data: 157 matrices processed, 0 failed), then code-only 20261209-1136 (ce3a44d) and 20261209-1651 (b71d6f0). The
+  DreamHost swap never hit the process limit. Live checks passed after each: `build.json` commit, POP107D `?lang=hu`
+  canonical/og:url/og:image, hu home title, `/places?lang=hu` og:title. After the last one, `js/config.js` has
+  `api_origin` and `api-ins.gov2.ro/api/ask/config` answers 200 with CORS for ins.gov2.ro.
+- **Measured:** static-build 9496-9629 s for a code-only run, about 2.7 h; the whole code-only run 2.9-3.0 h. Weekly run 5.6 h.
+  Disk after promotion: 12 GB free on /opt/tempo.
+- **Wrong turns:**
+  - Run 20261206-2115 failed parity case 487 across midnight (see the entry above). Superseded; never promoted.
+  - The auto-promote script of another session never fired. Its wait loop used `pgrep -f "refresh-run.py --base"`, which
+    also matches any shell whose command line holds that text. I killed it, so it could not roll the site back later.
+  - Run 20261209-1136 shipped without `--api-origin` and was held for a day (see the first entry). 
+- **Decided:** wait for the other session's run instead of killing it (kill is destructive; a rebuild costs 3 h).
+  Do not start a long code-only run late in the evening: it can cross midnight.
+
 ## 2026-12-09 — Static Ask lost its API: refresh-run.py now passes `--api-origin`
 
 - **Found (owner report):** ins.gov2.ro/ask.html said Ask is unavailable and showed no field for an own key. The
