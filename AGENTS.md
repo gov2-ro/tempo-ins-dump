@@ -364,5 +364,8 @@ default. Details: [docs/DEPLOY-STATIC.md](docs/DEPLOY-STATIC.md).
 ## Notes
 - **Backlog**: When detecting things to address later, add a `- [ ]` entry with title + enough context to `docs/BACKLOG.md`
 - **Activity log**: After meaningful work, add an entry at the top of `docs/activity-history.md` under `## YYYY-MM-DD — Short Title` (what + why + non-obvious decisions)
+- **Releases**: After each promotion to the live site, add an entry to `docs/RELEASES.md`: the release id, the date, and what changed.
+  If visitors can see or use the change, add one line `  - Vizitatori: <one Romanian sentence, max 25 words, no internal names>`.
+  If they cannot, add no line. gov2.ro collects these lines for its common changelog.
 - **Slim samples**: When sampling datasets, prefer `data/4-datasets-slim-samples/50` (or `/100`) for smaller records and lower context use
 - **Repo**: https://github.com/gov2-ro/tempo-ins-dump/
