@@ -797,8 +797,10 @@ are recorded next to each item.
     A reviewed recipe (population / area, county and municipality) would answer it; INS's own enrolment rate
     SCL102A (national, by sex) was also not found when a model built its own proxy.
   - **Ask page:** the "Set your API key" notice is English on the Romanian page.
-  - **Publish the dev questions and answers (owner decisions, 2026-10-27).** Capture exists (Ask
-    `TEMPO_ASK_LOG_CHATS`, MCP `TEMPO_MCP_LOG_CALLS`, both disclosed as "may be published"). Decided:
+  - **Waits for owner: publish the dev questions and answers (owner decisions, 2026-10-27).** *2026-12-09: the
+    owner chose "same as Igor" for the MCP records (relayed by Zeus): INS+ does not publish them, so the MCP part
+    below is dropped. The Ask part, with the banner text in `ask.html`, waits for the owner.* Capture exists (Ask
+    `TEMPO_ASK_LOG_CHATS`, MCP `TEMPO_MCP_LOG_CALLS`, first disclosed as "may be published"). Decided:
     - **Manual approval:** the owner approves each question before it is published; no automated
       personal-data scrub. Nothing is published without approval.
     - **Where:** a page on the site ("questions asked, with the answers given"), optionally with a downloadable file.

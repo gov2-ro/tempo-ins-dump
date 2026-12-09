@@ -282,3 +282,5 @@ def test_the_notice_does_not_claim_the_platform_keeps_no_ip():
     n = P.LOGGING_NOTICE
     assert "no IP address or client identity" in n and "access logs may keep connection metadata" in n
     assert "(arguments and result, no IP" not in n
+    # owner decision 2026-12-09: INS+ publishes no records, only counts and response times
+    assert "does not publish them" in n and "may be published" not in n

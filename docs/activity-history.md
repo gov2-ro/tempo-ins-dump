@@ -1,5 +1,15 @@
 # Activity History
 
+## 2026-12-09 — The MCP notice says that INS+ does not publish its records
+
+- Why: the gov2.ro assistant (Igor) calls INS+ for its users and promises that nobody publishes the records. The INS+
+  notice said that they "may be published". The owner chose "same as Igor" (relayed by Zeus, brief
+  `docs/briefs/2026-12-09-zeus-records-not-published.md`).
+- What: the text of `LOGGING_NOTICE` (`public_mcp.py`), a test line, and `at-03-record.md`. What the server records does
+  not change. This drops the MCP part of the 2026-10-27 plan to publish questions and answers.
+- Not changed: the Ask banner in `ask.html` still says "may be published". The owner answered about the MCP only.
+- Not deployed. The text is in the API, so it needs a code-only release; a pages-only release does not carry it.
+
 ## 2026-12-09 — VPS releases 20261208-0300, 20261209-1136, 20261209-1651 (tempo-vps-0612)
 
 - **Done:** promoted three runs, each after the owner's yes in the VPS session. 20261208-0300 (weekly, bc53fae, new INS

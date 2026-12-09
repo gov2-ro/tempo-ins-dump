@@ -83,8 +83,9 @@ INSTRUCTIONS = (
     f"EN \"{attribution.SENTENCE['en'].format(code='<code>', year=attribution.UPDATED['en'].format('<year>'))}\" "
     f"({attribution.LICENCE_URL}). INS+ is an independent project, not an official INS site.")
 # Appended when TEMPO_MCP_LOG_CALLS is on, so a client (and its user) is told before any call.
-LOGGING_NOTICE = (" This is a development server: every accepted tool call (arguments and result) is recorded "
-                  "and may be published to improve the answers. The record holds no IP address or client "
+LOGGING_NOTICE = (" This is a development server: every accepted tool call (arguments and result) is recorded. "
+                  "A person may read the records to improve the answers. INS+ does not publish them; it may "
+                  "publish only counts and response times. The record holds no IP address or client "
                   "identity, but the hosting platform's access logs may keep connection metadata for a limited "
                   "time. Do not send personal or confidential information.")
 CALL_LOG = "mcp-calls.jsonl"               # in TEMPO_ASK_LOG_DIR, next to Ask's ask-chats.jsonl
